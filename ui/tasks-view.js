@@ -1,0 +1,242 @@
+import * as D from './dates.js';
+import { agendaContext, isInboxItem } from './agenda-overview.js';
+
+const WEEKDAYS = [
+  { dow: 1, label: 'L' }, { dow: 2, label: 'M' }, { dow: 3, label: 'X' },
+  { dow: 4, label: 'J' }, { dow: 5, label: 'V' }, { dow: 6, label: 'S' }, { dow: 0, label: 'D' },
+];
+
+const CHECK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+const CLOCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+const ARROW_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>';
+const EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+export function renderTasksView(container, ctx) {
+  if (!container) return;
+  const {
+    data,
+    today = D.ymd(new Date()),
+    onJumpToDay,
+    onToggleDone,
+    onDelete,
+    openTaskForm,
+  } = ctx;
+
+  const things = data?.things || [];
+  const { subjects, isArchived } = agendaContext(data);
+
+  const prevDoneOpen = container.querySelector('.tasks-completed')?.open ?? false;
+  const scrollTop = container.firstElementChild?.scrollTop ?? 0;
+  container.replaceChildren();
+
+  const items = things.filter((t) => !t.draft && !isArchived(t));
+  const pendingParents = new Set(items.filter((t) => t.blockId && !t.struck).map((t) => t.blockId));
+
+  const scheduleBlocks = items
+    .filter((t) => (!t.struck || pendingParents.has(t.id)) && !t.blockId && !t.seriesId
+      && t.kind !== 'habito' && t.kind !== 'nota' && t.kind !== 'hueco' && (t.day || t.repeat))
+    .sort((a, b) => {
+      const da = a.day || '9999-99-99';
+      const db = b.day || '9999-99-99';
+      if (da !== db) return da.localeCompare(db);
+      return (a.start ?? 9999) - (b.start ?? 9999);
+    });
+
+  const formatBlockMeta = (b) => {
+    const bits = [];
+    if (b.repeat?.unit === 'weekdays' && b.repeat.days?.length) {
+      bits.push(WEEKDAYS.filter((w) => b.repeat.days.includes(w.dow)).map((w) => w.label).join(', '));
+    } else if (b.repeat?.unit === 'day') {
+      bits.push(b.repeat.every > 1 ? `Cada ${b.repeat.every} días` : 'Cada día');
+    } else if (b.repeat?.unit === 'week' && b.day) {
+      bits.push(`${D.DAY_LONG[D.fromYmd(b.day).getDay()]} · semanal`);
+    } else if (b.day) {
+      bits.push(D.prettyDay(b.day, today));
+    }
+    if (b.start != null) {
+      const end = b.minutes ? `–${D.endTimeLabel(b.start + b.minutes)}` : '';
+      bits.push(`${D.hhmm(b.start)}${end}`);
+    }
+    return bits.join(' · ');
+  };
+
+  const makeTaskRow = (task, { isCompleted = false } = {}) => {
+    const row = el('div', `task-clean-row${isCompleted ? ' is-completed' : ''}`);
+    row.dataset.taskId = task.id;
+    row.tabIndex = -1;
+
+    const chk = el('button', `task-subcheck${isCompleted ? ' is-checked' : ''}`);
+    chk.type = 'button';
+    chk.innerHTML = CHECK_SVG;
+    chk.title = isCompleted ? 'Marcar como pendiente' : 'Completar tarea';
+    chk.setAttribute('aria-label', isCompleted ? `Recuperar «${task.text}»` : `Completar «${task.text}»`);
+    chk.onclick = () => onToggleDone?.(task);
+
+    const body = el('div', 'task-clean-body');
+    body.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
+    if (task.notes) body.append(el('div', 'task-notes-body', task.notes));
+
+    const editBtn = el('button', 'task-subdel task-edit-btn');
+    editBtn.type = 'button';
+    editBtn.innerHTML = EDIT_SVG;
+    editBtn.title = `Editar «${task.text}»`;
+    editBtn.setAttribute('aria-label', editBtn.title);
+    editBtn.setAttribute('aria-haspopup', 'dialog');
+    editBtn.onclick = () => openTaskForm({ task });
+
+    const del = el('button', 'task-subdel', '✕');
+    del.type = 'button';
+    del.title = isCompleted ? 'Borrar definitivamente' : 'Eliminar tarea';
+    del.setAttribute('aria-label', `Eliminar «${task.text}»`);
+    del.onclick = () => onDelete?.(task);
+
+    row.append(chk, body, editBtn, del);
+    return row;
+  };
+
+  const root = el('div', 'tasks-view tasks-clean-page');
+
+  // --- Cabecera limpia: título + botón + Nueva tarea ---
+  const topBar = el('header', 'tasks-topbar tasks-topbar-row');
+  const titleWrap = el('div', 'tasks-header-title');
+  titleWrap.append(
+    el('h2', '', 'Tareas'),
+    el('p', 'tasks-subtitle', 'Tus pendientes organizados por bloque y en la bandeja general.'),
+  );
+  const addBtn = el('button', 'tasks-add-btn', '+ Nueva tarea');
+  addBtn.type = 'button';
+  addBtn.setAttribute('aria-haspopup', 'dialog');
+  addBtn.onclick = () => openTaskForm({
+    blocks: scheduleBlocks
+      .filter((b) => !b.struck)
+      .map((b) => ({ id: b.id, label: b.text })),
+  });
+  topBar.append(titleWrap, addBtn);
+  root.append(topBar);
+
+  // --- Espacio de trabajo directo en 2 columnas (sin sub-pestañas) ---
+  const workspace = el('div', 'tasks-workspace');
+
+  // Columna izquierda: Tareas dentro de bloques del horario
+  const colMain = el('div', 'tasks-col-main');
+  const secBlocks = el('section', 'tasks-section');
+  const blocksWithTasks = scheduleBlocks.filter((b) => pendingParents.has(b.id));
+  const totalBlockTasks = blocksWithTasks.reduce(
+    (sum, b) => sum + items.filter((x) => x.blockId === b.id && !x.struck).length,
+    0,
+  );
+  const blkHead = el('div', 'tasks-section-head');
+  blkHead.append(el('h3', '', 'En tus bloques'));
+  if (totalBlockTasks) blkHead.append(el('span', 'tasks-count', String(totalBlockTasks)));
+  secBlocks.append(blkHead);
+
+  if (!blocksWithTasks.length) {
+    secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes dentro de bloques del horario.'));
+  } else {
+    const groups = el('div', 'task-block-groups');
+    for (const block of blocksWithTasks) {
+      const subj = block.subject ? subjects.get(block.subject) : null;
+      const linked = items.filter((x) => x.blockId === block.id && !x.struck);
+      const isExam = block.kind === 'examen';
+      const isPrio = block.kind === 'entrega';
+      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (subj?.color || 'var(--accent)');
+
+      const group = el('article', 'task-block-group has-tasks');
+      group.dataset.taskId = block.id;
+      group.style.setProperty('--blk-color', color);
+
+      const head = el('div', 'task-block-head');
+      const left = el('div', 'task-block-left');
+      const info = el('div', 'task-main');
+      const titleLine = el('div', 'task-title-line');
+      titleLine.append(el('span', 'task-block-title', block.text));
+      if (isExam) titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
+      else if (isPrio) titleLine.append(el('span', 'task-kind-tag task-kind-priority', 'Prioritario'));
+      info.append(titleLine);
+
+      const metaStr = formatBlockMeta(block);
+      if (metaStr) {
+        const metaLine = el('div', 'task-meta');
+        const dateWrap = el('span', 'task-date-wrap');
+        dateWrap.innerHTML = CLOCK_SVG;
+        dateWrap.append(el('span', 'task-date', metaStr));
+        metaLine.append(dateWrap);
+        info.append(metaLine);
+      }
+      left.append(info);
+
+      const right = el('div', 'task-actions');
+      const targetDay = D.nextOccurrence(block, today);
+      if (targetDay) {
+        const jumpBtn = el('button', 'task-jump-btn');
+        jumpBtn.type = 'button';
+        jumpBtn.title = 'Ver en horario';
+        jumpBtn.append(el('span', '', 'Horario'));
+        const iconSpan = el('span', 'task-jump-icon');
+        iconSpan.innerHTML = ARROW_SVG;
+        jumpBtn.append(iconSpan);
+        jumpBtn.onclick = () => onJumpToDay?.(targetDay, block.id);
+        right.append(jumpBtn);
+      }
+      head.append(left, right);
+      group.append(head);
+
+      const subList = el('div', 'task-block-flat-list');
+      for (const t of linked) subList.append(makeTaskRow(t));
+      group.append(subList);
+
+      groups.append(group);
+    }
+    secBlocks.append(groups);
+  }
+  colMain.append(secBlocks);
+
+  // Columna derecha: Bandeja general (sin bloque) + Completadas plegable
+  const colSide = el('div', 'tasks-col-side');
+
+  const looseTasks = items.filter((t) => !t.struck && isInboxItem(t));
+  const secLoose = el('section', 'tasks-section');
+  const looseHead = el('div', 'tasks-section-head');
+  looseHead.append(el('h3', '', 'Bandeja general'));
+  if (looseTasks.length) looseHead.append(el('span', 'tasks-count', String(looseTasks.length)));
+  secLoose.append(looseHead);
+
+  if (!looseTasks.length) {
+    secLoose.append(el('p', 'tasks-empty', 'Sin tareas sueltas pendientes.'));
+  } else {
+    const list = el('div', 'tasks-list');
+    for (const t of looseTasks) list.append(makeTaskRow(t));
+    secLoose.append(list);
+  }
+  colSide.append(secLoose);
+
+  // Completadas plegable discreta al pie
+  const completed = things
+    .filter((t) => t.struck && !t.draft)
+    .sort((a, b) => String(b.struckAt || '').localeCompare(String(a.struckAt || '')));
+  if (completed.length) {
+    const details = el('details', 'tasks-section tasks-completed');
+    if (prevDoneOpen) details.open = true;
+    const summary = el('summary', 'tasks-completed-summary');
+    summary.append(el('span', '', 'Completadas'), el('span', 'tasks-count', String(completed.length)));
+    details.append(summary);
+
+    const list = el('div', 'tasks-list');
+    for (const t of completed) list.append(makeTaskRow(t, { isCompleted: true }));
+    details.append(list);
+    colSide.append(details);
+  }
+
+  workspace.append(colMain, colSide);
+  root.append(workspace);
+
+  container.append(root);
+  root.scrollTop = scrollTop;
+}

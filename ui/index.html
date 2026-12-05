@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:" />
+  <title>Entrehora</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
+  <link rel="stylesheet" href="paper.css" />
+  <link rel="stylesheet" href="views.css" />
+</head>
+<body>
+  <div class="win-titlebar" id="winTitlebar">
+    <div class="win-fs-controls" id="winFsControls" hidden>
+      <button type="button" class="win-ctrl-btn" id="winMinBtn" aria-label="Minimizar" title="Minimizar">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+      <button type="button" class="win-ctrl-btn" id="winFsBtn" aria-label="Salir de pantalla completa" title="Salir de pantalla completa (F11)">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><rect x="1.5" y="3" width="5.5" height="5.5" stroke="currentColor" stroke-width="1.1"/><path d="M3.5 3V1.5H8.5V6.5H7" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+      <button type="button" class="win-ctrl-btn win-ctrl-close" id="winCloseBtn" aria-label="Cerrar a la bandeja" title="Cerrar a la bandeja">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="1.1"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="app">
+    <header id="head">
+      <div class="head-bar">
+        <h1 class="brand"><img id="brandMark" src="../assets/identidad/entrehora/marca-oscura.svg" width="148" height="27" alt="Entrehora" /></h1>
+        <nav class="week" id="weekNav" aria-label="Navegación de fechas">
+          <div class="date-nav-group" role="group" aria-label="Cambiar de fecha">
+            <button type="button" class="nav" id="prev" aria-label="Anterior" title="Anterior">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <span id="weekLabel" aria-live="polite"></span>
+            <button type="button" class="nav" id="next" aria-label="Siguiente" title="Siguiente">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+          <div class="range-tabs" role="group" aria-label="Vista del horario">
+            <button type="button" class="range-btn" data-range="day">Día</button>
+            <button type="button" class="range-btn active" data-range="week">Semana</button>
+            <button type="button" class="range-btn" data-range="month">Mes</button>
+          </div>
+        </nav>
+        <nav class="page-tabs head-right" aria-label="Páginas">
+          <button type="button" class="page-tab" id="newBlockBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+N" title="Añadir al horario (Ctrl+N)"><span aria-hidden="true">+</span> Añadir al horario</button>
+          <button type="button" class="page-tab active" data-tab="schedule">Horario</button>
+          <button type="button" class="page-tab" data-tab="organize" aria-controls="organizeView">Organizar</button>
+          <button type="button" class="page-tab" data-tab="settings">Ajustes</button>
+        </nav>
+      </div>
+    </header>
+
+    <div id="scheduleView" class="view-pane">
+      <main id="page" aria-label="Agenda" aria-description="Pulsa Intro o Insertar para crear un bloque." aria-keyshortcuts="Enter Insert" tabindex="0"></main>
+    </div>
+
+    <section id="organizeView" class="view-pane organize-view" aria-label="Organizar" hidden>
+      <nav class="page-tabs organize-nav" aria-label="Vistas de Organizar">
+        <button type="button" class="page-tab" data-tab="tasks" aria-controls="tasksView">Tareas</button>
+        <button type="button" class="page-tab" data-tab="subjects" aria-controls="subjectsView">Categorías</button>
+        <button type="button" class="page-tab organize-search-btn" id="searchBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+F" title="Buscar en la agenda">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Buscar</span>
+        </button>
+      </nav>
+      <section id="tasksView" class="view-pane" aria-label="Todas tus tareas" hidden></section>
+      <section id="subjectsView" class="view-pane time-view" aria-label="Mis categorías" hidden>
+        <div id="subjectsPanel"></div>
+      </section>
+    </section>
+
+    <section id="settingsView" class="view-pane" aria-label="Ajustes" hidden>
+      <div class="settings-page">
+        <header class="tasks-header">
+          <div class="tasks-header-title">
+            <h2>Ajustes</h2>
+            <p class="tasks-subtitle">Personaliza la apariencia, tu horario, los avisos y tus datos.</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <section class="settings-card">
+            <h3 class="settings-card-title">Apariencia y horario</h3>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <label for="setName" class="settings-item-label">Tu nombre</label>
+                <span class="settings-item-desc">Aparece en el saludo inicial.</span>
+              </div>
+              <input id="setName" type="text" class="settings-input" maxlength="40" autocomplete="off" />
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Tema</span>
+                <span class="settings-item-desc">Oscuro o claro.</span>
+              </div>
+              <div class="range-tabs" role="group" aria-label="Tema">
+                <button type="button" class="range-btn" id="themeDark">Oscuro</button>
+                <button type="button" class="range-btn" id="themeLight">Claro</button>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Color de la app</span>
+                <span class="settings-item-desc">Negro y ámbar o azul.</span>
+              </div>
+              <div class="range-tabs" role="group" aria-label="Color de la app">
+                <button type="button" class="range-btn palette-btn" id="paletteAmber"><span class="palette-swatch palette-swatch-amber" aria-hidden="true"></span>Negro y ámbar</button>
+                <button type="button" class="range-btn palette-btn" id="paletteBlue"><span class="palette-swatch palette-swatch-blue" aria-hidden="true"></span>Azul</button>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Tamaño del texto</span>
+                <span class="settings-item-desc">Preajuste o píxeles exactos (11–26 px).</span>
+              </div>
+              <div class="settings-font-controls">
+                <div class="range-tabs" role="group" aria-label="Tamaño del texto">
+                  <button type="button" class="range-btn" data-font-px="14">Normal</button>
+                  <button type="button" class="range-btn" data-font-px="16">Grande</button>
+                  <button type="button" class="range-btn" data-font-px="18">Muy grande</button>
+                </div>
+                <label class="settings-px-wrap">
+                  <input id="setFontPx" type="number" class="settings-px-input" min="11" max="26" step="1" aria-label="Tamaño en píxeles" />
+                  <span>px</span>
+                </label>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Vista al abrir</span>
+                <span class="settings-item-desc">Vista predeterminada del horario.</span>
+              </div>
+              <div class="range-tabs" role="group" aria-label="Vista al abrir">
+                <button type="button" class="range-btn" data-default-view="day">Día</button>
+                <button type="button" class="range-btn" data-default-view="week">Semana</button>
+                <button type="button" class="range-btn" data-default-view="month">Mes</button>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Horario del día</span>
+                <span class="settings-item-desc">Franja de horas visible en el calendario.</span>
+              </div>
+              <div class="settings-hours">
+                <select id="setDayStart" class="settings-select" aria-label="Hora de inicio"></select>
+                <span>a</span>
+                <select id="setDayEnd" class="settings-select" aria-label="Hora de fin"></select>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <label for="setDefaultDuration" class="settings-item-label">Duración por defecto</label>
+                <span class="settings-item-desc">Duración inicial al crear un bloque nuevo.</span>
+              </div>
+              <select id="setDefaultDuration" class="settings-select">
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">1 hora</option>
+                <option value="90">1 h 30</option>
+                <option value="120">2 horas</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="settings-card">
+            <h3 class="settings-card-title">Avisos y sistema</h3>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <label for="setLead" class="settings-item-label">Avisar antes de cada bloque</label>
+                <span class="settings-item-desc">Notificación de Windows antes de empezar.</span>
+              </div>
+              <select id="setLead" class="settings-select">
+                <option value="-1">Desactivado</option>
+                <option value="0">A la hora exacta</option>
+                <option value="5">5 min antes</option>
+                <option value="10">10 min antes</option>
+                <option value="15">15 min antes</option>
+                <option value="30">30 min antes</option>
+                <option value="60">1 hora antes</option>
+              </select>
+            </div>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Resumen del día al encender el PC</span>
+                <span class="settings-item-desc">Un aviso 2 minutos después de encender el ordenador.</span>
+              </div>
+              <input id="setMorningSummary" type="checkbox" class="toggle-switch" />
+            </label>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Resumen al abrir la app</span>
+                <span class="settings-item-desc">Muestra tu saludo y entregas o exámenes pendientes.</span>
+              </div>
+              <input id="setOpeningReminder" type="checkbox" class="toggle-switch" />
+            </label>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Sonido al abrir</span>
+                <span class="settings-item-desc">Reproduce el tono suave al mostrar el resumen inicial.</span>
+              </div>
+              <input id="setOpeningSound" type="checkbox" class="toggle-switch" />
+            </label>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Abrir en pantalla completa</span>
+                <span class="settings-item-desc">Oculta la barra de tareas al abrir (alternable con F11).</span>
+              </div>
+              <input id="setFullscreenOnStart" type="checkbox" class="toggle-switch" />
+            </label>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Iniciar con Windows</span>
+                <span class="settings-item-desc">Arranca en segundo plano para que lleguen tus avisos.</span>
+              </div>
+              <input id="setAutoStart" type="checkbox" class="toggle-switch" />
+            </label>
+          </section>
+
+          <section class="settings-card settings-card-full">
+            <div class="settings-backup-row">
+              <div class="settings-item-info">
+                <h3 class="settings-card-title">Datos y copias de seguridad</h3>
+                <span class="settings-item-desc">Tus datos viven solo en este ordenador, con copia automática diaria.</span>
+              </div>
+              <div class="settings-inline-actions">
+                <button type="button" class="add-cancel-btn" id="clearCompletedBtn">Limpiar completadas</button>
+                <button type="button" class="add-cancel-btn" id="exportDataBtn">Exportar copia</button>
+                <button type="button" class="add-cancel-btn" id="importDataBtn">Importar copia</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="confirmDialog" class="clean-dialog confirm-dialog" aria-labelledby="confirmTitle">
+    <div class="confirm-body">
+      <h2 id="confirmTitle">¿Eliminar este bloque?</h2>
+      <p id="confirmMsg" class="clean-dialog-text"></p>
+    </div>
+    <div class="confirm-footer">
+      <button type="button" class="add-cancel-btn" id="confirmCancel">Cancelar</button>
+      <button type="button" class="primary-btn danger-btn" id="confirmOk">Eliminar</button>
+    </div>
+  </dialog>
+
+  <dialog id="seriesDialog" class="clean-dialog" aria-labelledby="seriesTitle">
+    <div class="clean-dialog-body">
+      <h2 id="seriesTitle">¿Qué bloques quieres cambiar?</h2>
+      <p class="clean-dialog-text">Puedes cambiar solo este bloque o abrir los ajustes de toda la serie.</p>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="seriesCancel" autofocus>Cancelar</button>
+        <button type="button" class="add-cancel-btn" id="seriesAll">Editar toda la serie</button>
+        <button type="button" class="primary-btn" id="seriesOne">Solo este bloque</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="deleteOccurrenceDialog" class="clean-dialog edit-dialog" aria-labelledby="deleteOccurrenceTitle">
+    <div class="clean-dialog-body">
+      <h2 id="deleteOccurrenceTitle">¿Qué quieres eliminar?</h2>
+      <p class="clean-dialog-text" id="deleteOccurrenceDate"></p>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="deleteOccurrenceCancel" autofocus>Cancelar</button>
+        <button type="button" class="add-cancel-btn" id="deleteOccurrenceSeries">Toda la serie</button>
+        <button type="button" class="primary-btn" id="deleteOccurrenceOnly">Solo esta fecha</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="skippedDatesDialog" class="clean-dialog edit-dialog" aria-labelledby="skippedDatesTitle">
+    <div class="clean-dialog-body">
+      <h2 id="skippedDatesTitle">Fechas omitidas</h2>
+      <p id="skippedDatesBlock" class="clean-dialog-text"></p>
+      <ul class="skipped-dates-list" id="skippedDatesList" aria-label="Fechas"></ul>
+      <p class="clean-dialog-text" id="skippedDatesEmpty" role="status" hidden>No hay fechas omitidas.</p>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="skippedDatesClose" autofocus>Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="searchDialog" class="clean-dialog finder-dialog" aria-labelledby="finderTitle">
+    <div class="clean-dialog-body">
+      <header class="finder-head">
+        <h2 id="finderTitle">Buscar en tu agenda</h2>
+        <button type="button" class="add-cancel-btn" id="searchClose">Cerrar</button>
+      </header>
+      <label for="agendaQuery">Nombre, notas o categoría</label>
+      <input id="agendaQuery" class="settings-input" type="search" autocomplete="off" autofocus />
+      <div class="finder-filters">
+        <label for="searchType">Tipo
+          <select class="settings-select" id="searchType">
+            <option value="all">Todos</option>
+            <option value="task">Tareas</option>
+            <option value="block">Bloques del horario</option>
+            <option value="subject">Categorías</option>
+          </select>
+        </label>
+        <label for="searchStatus">Estado
+          <select class="settings-select" id="searchStatus">
+            <option value="all">Todos</option>
+            <option value="active">Activos</option>
+            <option value="completed">Completados</option>
+            <option value="archived">Archivados</option>
+          </select>
+        </label>
+      </div>
+      <p class="tasks-subtitle finder-status" id="searchStatusMessage" role="status"></p>
+      <ul class="finder-results" id="searchResults" aria-label="Resultados"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="taskDialog" class="clean-dialog edit-dialog" aria-labelledby="taskDialogTitle">
+    <form class="clean-dialog-body" id="taskForm">
+      <h2 id="taskDialogTitle">Nueva tarea</h2>
+      <label for="taskName">Nombre</label>
+      <input type="text" class="settings-input" id="taskName" required pattern=".*\S.*" autofocus />
+      <label for="taskBlock" id="taskBlockField">Bloque (opcional)
+        <select class="settings-select" id="taskBlock"></select>
+      </label>
+      <label for="taskNotes">Planificación o notas (opcional)</label>
+      <textarea class="settings-input" id="taskNotes" rows="4"></textarea>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="taskCancel">Cancelar</button>
+        <button type="submit" class="primary-btn" id="taskSubmit">Añadir tarea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast">
+    <span id="toastText" role="status"></span>
+    <button type="button" class="add-cancel-btn" id="undoBtn" hidden disabled aria-keyshortcuts="Control+Z" title="Deshacer (Ctrl+Z)">Deshacer</button>
+  </div>
+  <dialog id="openingReminder" aria-labelledby="openingTitle"></dialog>
+  <span id="openingAnnouncement" class="activity-sr" role="status"></span>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

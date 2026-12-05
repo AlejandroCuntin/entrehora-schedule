@@ -1,0 +1,87 @@
+import { addDaysYmd, isDone, minutesOf, nextOccurrence, occursOn, timedSegments, ymd } from './dates.js';
+
+const isDeadline = ({ kind }) => kind === 'examen' || kind === 'entrega';
+export const isInboxItem = (item) => !item.blockId && (item.kind === 'nota'
+  || (!item.day && !item.repeat && !['habito', 'objetivo', 'hueco'].includes(item.kind)));
+const normalized = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const subjectAliases = (subject) => Array.isArray(subject?.short) ? subject.short.join(' ') : subject?.short;
+
+export function agendaContext(data) {
+  const subjects = new Map((data.subjects ?? []).map((subject) => [subject.id, subject]));
+  const blocks = new Map((data.things ?? []).filter((item) => !item.blockId).map((item) => [item.id, item]));
+  const parentOf = (item) => blocks.get(item.blockId || item.seriesId);
+  const isArchived = (item) => subjects.get(item.subject)?.active === false
+    || subjects.get(parentOf(item)?.subject)?.active === false;
+  return { subjects, parentOf, isArchived };
+}
+
+export function searchAgenda(data, { query, type, status }, today) {
+  const { subjects, parentOf, isArchived } = agendaContext(data);
+  const words = normalized(query).trim().split(/\s+/).filter(Boolean);
+  const matches = (entry, ...fields) => (type === 'all' || type === entry.type)
+    && (status === 'all' || status === entry.status)
+    && words.every((word) => normalized([entry.title, ...fields].join(' ')).includes(word));
+  const entries = [];
+  for (const item of data.things) {
+    if (item.draft || item.kind === 'habito' || item.kind === 'objetivo') continue;
+    const parent = parentOf(item);
+    const subject = subjects.get(item.subject || parent?.subject);
+    const entry = {
+      id: item.id,
+      type: item.blockId || isInboxItem(item) ? 'task' : 'block',
+      status: isArchived(item) ? 'archived' : item.struck ? 'completed' : 'active',
+      title: item.text, subjectName: subject?.name, parentName: parent?.text, parentId: parent?.id,
+      notes: item.notes, day: item.repeat ? nextOccurrence(item, today) : item.day || item.remindAt?.slice(0, 10),
+      start: item.start,
+    };
+    if (matches(entry, entry.notes, subject?.name, subjectAliases(subject), parent?.text)) entries.push(entry);
+  }
+  for (const subject of data.subjects) {
+    const entry = { id: subject.id, type: 'subject', status: subject.active === false ? 'archived' : 'active', title: subject.name };
+    if (matches(entry, subjectAliases(subject))) entries.push(entry);
+  }
+  return entries.sort((a, b) => Number(normalized(b.title).startsWith(words[0] || ''))
+    - Number(normalized(a.title).startsWith(words[0] || '')) || a.title.localeCompare(b.title, 'es'));
+}
+
+export function overviewForToday(data, now = new Date()) {
+  const day = ymd(now);
+  const lastDay = addDaysYmd(day, 7);
+  const nowMinute = minutesOf(now);
+  const { subjects, isArchived, parentOf } = agendaContext(data);
+  const blocks = [];
+  const deadlines = [];
+  const tasks = [];
+  for (const item of data.things) {
+    if (item.struck || item.draft || isArchived(item)) continue;
+    const parent = parentOf(item);
+    const base = { id: item.id, title: item.text, subjectName: subjects.get(item.subject || parent?.subject)?.name };
+    if (isDeadline(item)) {
+      const occurrence = item.repeat ? nextOccurrence(item, day, { pending: true }) : item.day;
+      if (occurrence && occurrence <= lastDay) deadlines.push({ ...base, day: occurrence, start: item.start, kind: item.kind });
+      if (item.start == null) continue;
+    }
+    if (item.kind === 'tarea' && (item.blockId || item.start == null)) {
+      const parentDay = parent?.repeat ? nextOccurrence(parent, day) : parent?.day;
+      const isDue = parent?.struck || !parentDay || parentDay <= day;
+      const recordDue = item.repeat ? occursOn(item, day) : !item.day || item.day <= day;
+      if (isDue && recordDue && !isDone(item, day)) tasks.push({
+        ...base,
+        day: item.repeat ? day : (item.day || parentDay || null),
+        parentId: parent?.id,
+        parentName: parent?.text,
+      });
+      continue;
+    }
+    if (item.start == null || ['nota', 'habito', 'objetivo', 'hueco'].includes(item.kind) || item.protected) continue;
+    for (const segment of timedSegments(item, day)) {
+      if (segment.to > nowMinute && !isDone(item, segment.occurrenceDay)) {
+        blocks.push({ ...base, ...segment, ongoing: segment.from <= nowMinute });
+      }
+    }
+  }
+  blocks.sort((a, b) => a.from - b.from);
+  deadlines.sort((a, b) => a.day.localeCompare(b.day) || (a.start ?? 1440) - (b.start ?? 1440));
+  tasks.sort((a, b) => (a.day || '9999').localeCompare(b.day || '9999') || a.title.localeCompare(b.title, 'es'));
+  return { day, blocks, deadlines, tasks };
+}

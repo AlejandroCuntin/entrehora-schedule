@@ -1,0 +1,20 @@
+{
+  "name": "entrehora",
+  "productName": "Entrehora",
+  "version": "0.1.0",
+  "description": "Una agenda semanal para organizar tus tareas y bloques en local.",
+  "main": "main/main.js",
+  "type": "module",
+  "author": "Alejandro",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "capturas": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/capturar-ventanas.ps1",
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "rcedit": "^5.0.2"
+  }
+}

@@ -1,0 +1,29 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('renglon', {
+  load: () => ipcRenderer.invoke('data:load'),
+  save: (data) => ipcRenderer.invoke('data:save', data),
+  backup: {
+    openFolder: () => ipcRenderer.invoke('data:openFolder'),
+    exportFile: () => ipcRenderer.invoke('data:export'),
+    importFile: () => ipcRenderer.invoke('data:import'),
+  },
+  settings: {
+    getNotification: () => ipcRenderer.invoke('settings:getNotification'),
+    updateNotification: (changes) => ipcRenderer.invoke('settings:updateNotification', changes),
+  },
+  win: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
+    close: () => ipcRenderer.invoke('window:close'),
+    isFullscreen: () => ipcRenderer.invoke('window:isFullscreen'),
+    onFullscreenChange: (callback) => ipcRenderer.on('window:fullscreen', (_event, fs) => callback(fs)),
+    onReset: (callback) => ipcRenderer.on('window:reset', () => callback()),
+  },
+  notifications: {
+    onOpen: (callback) => ipcRenderer.on('notifications:open', (_event, target) => callback(target)),
+    onOpening: (callback) => ipcRenderer.on('notifications:opening', () => callback()),
+    ready: () => ipcRenderer.send('notifications:ready'),
+    test: () => ipcRenderer.invoke('notifications:test'),
+  },
+});

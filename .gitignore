@@ -1,0 +1,19 @@
+# Dependencias
+node_modules/
+
+# Salidas de build / empaquetado
+dist/
+out/
+release/
+build/
+
+# Logs y temporales
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos locales de datos/copias de prueba
+*.tmp
+*.roto-*

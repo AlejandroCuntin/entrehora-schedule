@@ -1,0 +1,373 @@
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, shell } from 'electron';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Store } from './store.js';
+import { normalizeAgenda } from './agenda-data.js';
+import { createNotifier } from './notifications.js';
+import { createScheduler } from './scheduler.js';
+import { createEntrehoraTray } from './tray.js';
+import { ymd } from '../ui/dates.js';
+
+// Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-domain-reliability');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('renderer-process-limit', '1');
+app.commandLine.appendSwitch(
+  'disable-features',
+  'HardwareMediaKeyHandling,MediaRouter,Translate,OptimizationHints,AutofillServerCommunication',
+);
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, '..');
+const BRAND = path.join(ROOT, 'assets', 'identidad', 'entrehora');
+const ICON = path.join(BRAND, 'entrehora.png');
+const WINDOWS_ICON = path.join(BRAND, 'entrehora.ico');
+const SCREENSHOT = process.env.RENGLON_SCREENSHOT;
+const LOGIN_ARG = '--renglon-login';
+const LOGIN_AVAILABLE = process.platform === 'win32' && !process.env.RENGLON_DATA_DIR && !SCREENSHOT;
+const HIDDEN_RELEASE_MS = 60_000;
+
+app.setPath('userData', process.env.RENGLON_DATA_DIR || path.join(app.getPath('appData'), 'Renglón'));
+
+let win = null;
+let store = null;
+let tray = null;
+let notify = null;
+let scheduler = null;
+let quitting = false;
+let rendererReady = false;
+let pendingOpenTarget = null;
+let hiddenCleanupTimer = null;
+
+function mergeWithSchedulerState(data) {
+  const reminderState = scheduler?.getState?.() ?? store?.loadRef?.()?.reminderState;
+  return reminderState ? { ...data, reminderState } : data;
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  // Evita que Electron cierre el proceso al liberar la ventana oculta mientras exista la bandeja.
+  app.on('window-all-closed', () => {
+    if (!tray) app.quit();
+  });
+
+  app.on('second-instance', (_event, argv) => {
+    if (!argv.includes(LOGIN_ARG)) showWindow();
+  });
+
+  app.whenReady().then(() => {
+    if (process.platform === 'win32') {
+      app.setAppUserModelId(process.execPath);
+      if (LOGIN_AVAILABLE) ensureWindowsShortcuts();
+    }
+    store = new Store(app.getPath('userData'));
+    nativeTheme.themeSource = store.loadRef().settings?.theme === 'light' ? 'light' : 'dark';
+
+    ipcMain.handle('data:load', () => store.load());
+    ipcMain.handle('data:save', (_event, data) => {
+      const { notificationSettings } = store.loadRef();
+      const saved = store.save(mergeWithSchedulerState({ ...data, notificationSettings }));
+      if (saved) applyWindowChrome(data.settings);
+      return saved;
+    });
+    ipcMain.handle('window:minimize', () => { win?.minimize(); });
+    ipcMain.handle('window:toggleFullscreen', () => { if (win && !win.isDestroyed()) win.setFullScreen(!win.isFullScreen()); });
+    ipcMain.handle('window:close', () => { win?.close(); });
+    ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
+    ipcMain.handle('settings:getNotification', () => store.loadRef().notificationSettings || {});
+    ipcMain.handle('settings:updateNotification', (_event, changes) => {
+      if (!updateNotificationSettings(changes)) throw new Error('No se pudieron guardar los avisos.');
+      return store.loadRef().notificationSettings || {};
+    });
+    ipcMain.handle('data:openFolder', async () => {
+      return !(await shell.openPath(app.getPath('userData')));
+    });
+    ipcMain.handle('data:export', async () => {
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: 'Exportar copia de seguridad de Entrehora',
+        defaultPath: `entrehora-copia-${new Date().toISOString().slice(0, 10)}.json`,
+        filters: [{ name: 'Copia JSON', extensions: ['json'] }],
+      });
+      if (canceled || !filePath) return { canceled: true };
+      fs.writeFileSync(filePath, JSON.stringify(store.load(), null, 2), 'utf8');
+      return { ok: true, filePath };
+    });
+    ipcMain.handle('data:import', async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+        title: 'Importar copia de seguridad de Entrehora',
+        properties: ['openFile'],
+        filters: [{ name: 'Copia JSON', extensions: ['json'] }],
+      });
+      if (canceled || !filePaths?.length) return { canceled: true };
+      let restored;
+      try {
+        restored = normalizeAgenda(JSON.parse(fs.readFileSync(filePaths[0], 'utf8')));
+      } catch {
+        return { error: 'No se ha importado nada: la copia está incompleta, dañada o no es compatible.' };
+      }
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'warning',
+        message: '¿Reemplazar la agenda actual?',
+        detail: `La copia contiene ${restored.things.length} elementos y ${restored.subjects.length} actividades. Entrehora guardará una copia de tu agenda actual antes de reemplazarla.`,
+        buttons: ['Cancelar', 'Reemplazar agenda'],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      if (response !== 1) return { canceled: true };
+      try {
+        store.backupBeforeImport();
+        store.save(mergeWithSchedulerState(restored));
+      } catch {
+        return { error: 'No se pudo guardar la copia o restaurar la agenda.' };
+      }
+      const saved = store.load();
+      applyWindowChrome(saved.settings);
+      if (LOGIN_AVAILABLE) setAutoStart(saved.notificationSettings?.autoStart !== false);
+      tray?.refresh();
+      scheduler?.settingsChanged();
+      return { ok: true, data: saved };
+    });
+    ipcMain.on('notifications:ready', (event) => {
+      if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+      rendererReady = true;
+      if (win.isVisible()) win.webContents.send('notifications:opening');
+      sendOpenTarget();
+    });
+    ipcMain.handle('notifications:test', () => notify?.({ type: 'test', day: ymd(new Date()) }) ?? false);
+
+    if (SCREENSHOT) {
+      createWindow({ show: false });
+      return;
+    }
+
+    // Si arranca oculta con Windows (--renglon-login), NO creamos BrowserWindow para no gastar RAM de Chromium/GPU.
+    if (!process.argv.includes(LOGIN_ARG)) {
+      createWindow({ show: true });
+      if (store.recoveryFailed || store.recoveredFrom) {
+        void dialog.showMessageBox(win, {
+          type: store.recoveryFailed ? 'warning' : 'info',
+          message: store.recoveryFailed ? 'No se pudo recuperar la agenda.' : 'Se recuperó una copia de la agenda.',
+          detail: store.recoveryFailed
+            ? 'Entrehora ha abierto una agenda vacía. Se conservaron los archivos dañados. Puedes importar otra copia desde Ajustes.'
+            : `Se restauró la última copia legible: ${path.basename(store.recoveredFrom)}.`,
+        });
+      }
+    }
+
+    tray = createEntrehoraTray({
+      icon: process.platform === 'win32' ? WINDOWS_ICON : ICON,
+      open: showWindow,
+      quit: () => app.quit(),
+      getSettings: () => store.loadRef().notificationSettings,
+      updateSettings: updateNotificationSettings,
+      loginAvailable: LOGIN_AVAILABLE,
+    });
+    if (LOGIN_AVAILABLE) setAutoStart(store.loadRef().notificationSettings?.autoStart !== false);
+    notify = createNotifier({ icon: ICON, open: openFromNotification });
+    scheduler = createScheduler({ store, notify });
+    scheduler.start();
+    powerMonitor.on('suspend', scheduler.suspend);
+    powerMonitor.on('resume', scheduler.resume);
+  });
+
+  app.on('activate', showWindow);
+  app.on('before-quit', () => {
+    quitting = true;
+    clearTimeout(hiddenCleanupTimer);
+    if (scheduler) {
+      powerMonitor.removeListener('suspend', scheduler.suspend);
+      powerMonitor.removeListener('resume', scheduler.resume);
+      scheduler.stop();
+    }
+    tray?.destroy();
+    tray = null;
+  });
+}
+
+function setAutoStart(openAtLogin, requested = false) {
+  const args = app.isPackaged ? [LOGIN_ARG] : [`"${app.getAppPath()}"`, LOGIN_ARG];
+  const launch = { path: process.execPath, args };
+  try {
+    if (requested || app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
+      app.setLoginItemSettings({ ...launch, name: 'Renglon', openAtLogin });
+    }
+  } catch (error) {
+    console.error('No se pudo cambiar el inicio de Entrehora con Windows:', error);
+  }
+}
+
+function updateNotificationSettings(changes) {
+  try {
+    const data = store.load();
+    const notificationSettings = { ...data.notificationSettings, ...changes };
+    store.save(mergeWithSchedulerState({ ...data, notificationSettings }));
+    if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
+    if (Object.hasOwn(changes, 'appointmentLeadMinutes')) scheduler?.settingsChanged();
+  } catch (error) {
+    console.error('No se pudieron guardar los ajustes de avisos de Entrehora:', error);
+    return false;
+  }
+  tray?.refresh();
+  return true;
+}
+
+function scheduleHiddenRelease() {
+  clearTimeout(hiddenCleanupTimer);
+  hiddenCleanupTimer = setTimeout(() => {
+    if (win && !win.isDestroyed() && !win.isVisible()) {
+      rendererReady = false;
+      win.destroy();
+      win = null;
+    }
+  }, HIDDEN_RELEASE_MS);
+  hiddenCleanupTimer.unref?.();
+}
+
+function showWindow() {
+  if (!store || quitting) return;
+  clearTimeout(hiddenCleanupTimer);
+  if (!win || win.isDestroyed()) {
+    createWindow({ show: true });
+    return;
+  }
+  const opening = !win.isVisible() || win.isMinimized();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  if (opening && rendererReady) win.webContents.send('notifications:opening');
+}
+
+function windowChromeColors(settings) {
+  const light = settings?.theme === 'light';
+  const amber = settings?.palette !== 'blue';
+  const color = amber
+    ? (light ? '#f6f5f2' : '#0e0e10')
+    : (light ? '#f2f5fa' : '#101520');
+  const symbolColor = light ? '#1a1a1c' : '#a1a1a8';
+  return { color, symbolColor };
+}
+
+const FONT_SCALES = { normal: 14, large: 16, xlarge: 18 };
+
+function zoomFromSettings(settings) {
+  const px = Number(settings?.fontPx) || FONT_SCALES[settings?.fontScale] || 14;
+  const clamped = Math.max(11, Math.min(26, px));
+  return Math.round((clamped / 14) * 100) / 100;
+}
+
+function applyWindowChrome(settings) {
+  nativeTheme.themeSource = settings?.theme === 'light' ? 'light' : 'dark';
+  if (!win || win.isDestroyed()) return;
+  const { color, symbolColor } = windowChromeColors(settings);
+  win.setBackgroundColor(color);
+  if (process.platform === 'win32' && typeof win.setTitleBarOverlay === 'function') {
+    try { win.setTitleBarOverlay({ color, symbolColor, height: 32 }); } catch {}
+  }
+  try { win.webContents.setZoomFactor(zoomFromSettings(settings)); } catch {}
+}
+
+function openFromNotification(target) {
+  pendingOpenTarget = target;
+  showWindow();
+  sendOpenTarget();
+}
+
+function sendOpenTarget() {
+  if (!win || win.isDestroyed() || !rendererReady || !pendingOpenTarget) return;
+  win.webContents.send('notifications:open', pendingOpenTarget);
+  pendingOpenTarget = null;
+}
+
+function ensureWindowsShortcuts() {
+  const opts = {
+    target: process.execPath,
+    args: app.isPackaged ? '' : '.',
+    cwd: ROOT,
+    icon: WINDOWS_ICON,
+    iconIndex: 0,
+    description: 'Entrehora — tu semana en claro',
+  };
+  const paths = [
+    path.join(app.getPath('desktop'), 'Entrehora.lnk'),
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Entrehora.lnk'),
+  ];
+  for (const shortcutPath of paths) {
+    try { shell.writeShortcutLink(shortcutPath, 'create', opts); }
+    catch (error) { console.error('No se pudo actualizar el acceso directo:', shortcutPath, error); }
+  }
+}
+
+function createWindow({ show }) {
+  rendererReady = false;
+  const initialSettings = store?.loadRef()?.settings || {};
+  const { color, symbolColor } = windowChromeColors(initialSettings);
+  const startFullscreen = Boolean(show && !SCREENSHOT && initialSettings.fullscreenOnStart !== false);
+  win = new BrowserWindow({
+    width: 1320,
+    height: 860,
+    minWidth: 960,
+    minHeight: 620,
+    backgroundColor: color,
+    title: 'Entrehora',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color, symbolColor, height: 32 },
+    fullscreen: startFullscreen,
+    ...(process.platform === 'win32' ? {} : { icon: ICON }),
+    autoHideMenuBar: true,
+    show,
+    webPreferences: {
+      preload: path.join(ROOT, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: true,
+      autoplayPolicy: 'no-user-gesture-required',
+    },
+  });
+  win.removeMenu();
+  if (show && !SCREENSHOT && !startFullscreen) win.maximize();
+  win.on('show', () => clearTimeout(hiddenCleanupTimer));
+  win.on('enter-full-screen', () => win?.webContents.send('window:fullscreen', true));
+  win.on('leave-full-screen', () => {
+    win?.webContents.send('window:fullscreen', false);
+    applyWindowChrome(store?.loadRef()?.settings || {});
+  });
+  win.on('close', (event) => {
+    if (quitting || !tray) return;
+    event.preventDefault();
+    win.hide();
+    if (rendererReady) win.webContents.send('window:reset');
+    scheduleHiddenRelease();
+  });
+  win.on('closed', () => {
+    rendererReady = false;
+    win = null;
+  });
+  win.webContents.on('did-start-loading', () => { rendererReady = false; });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.webContents.on('did-finish-load', () => {
+    try { win?.webContents.setZoomFactor(zoomFromSettings(store?.loadRef()?.settings)); } catch {}
+  });
+  win.loadFile(path.join(ROOT, 'ui', 'index.html'));
+
+  if (SCREENSHOT) {
+    win.webContents.on('console-message', (e) => console.log('[ui]', e.message));
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(async () => {
+        try {
+          const img = await win.webContents.capturePage();
+          fs.writeFileSync(SCREENSHOT, img.toPNG());
+          app.quit();
+        } catch (error) {
+          console.error(error);
+          app.exit(1);
+        }
+      }, 1800);
+    });
+  }
+}

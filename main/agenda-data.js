@@ -1,0 +1,68 @@
+import { fromYmd, ymd } from '../ui/dates.js';
+
+const record = (value) => value && typeof value === 'object' && !Array.isArray(value);
+const validId = (id) => typeof id === 'string' && id.trim().length > 0;
+const validDay = (day) => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
+  && ymd(fromYmd(day)) === day;
+const legacyTime = (value) => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+export function normalizeAgenda(data) {
+  if (!record(data) || !record(data.settings) || !Array.isArray(data.things)
+      || !Array.isArray(data.subjects) || (data.version != null && data.version !== 1)) {
+    throw new Error('La copia no tiene un formato de Entrehora compatible.');
+  }
+  const { dayStart = 480, dayEnd = 1440 } = data.settings;
+  if (!Number.isInteger(dayStart) || !Number.isInteger(dayEnd) || dayStart < 0
+      || dayEnd > 1440 || dayEnd <= dayStart + 60) {
+    throw new Error('La copia contiene un rango horario incorrecto.');
+  }
+  const ids = new Set();
+  for (const item of data.things) {
+    if (!record(item) || !validId(item.id) || ids.has(item.id) || typeof item.text !== 'string'
+        || (item.day != null && item.day !== '' && !validDay(item.day))
+        || (item.start != null && item.start !== '' && !legacyTime(item.start)
+          && (!Number.isInteger(item.start) || item.start < 0 || item.start >= 1440))
+        || (item.minutes != null && (!Number.isFinite(item.minutes) || item.minutes < 0 || item.minutes > 2880))
+        || (item.remindAt != null && typeof item.remindAt !== 'string')
+        || (item.doneDates != null && (!Array.isArray(item.doneDates) || !item.doneDates.every(validDay)))
+        || (item.exceptDates != null && (!Array.isArray(item.exceptDates) || !item.exceptDates.every(validDay)))
+        || (item.skippedDates != null && (!Array.isArray(item.skippedDates) || !item.skippedDates.every(validDay)))
+        || (item.repeat != null && (!record(item.repeat) || !['day', 'week', 'weekdays'].includes(item.repeat.unit)
+          || (item.repeat.every != null && (!Number.isSafeInteger(item.repeat.every) || item.repeat.every < 1))))
+        || (item.repeat?.unit === 'weekdays' && (!Array.isArray(item.repeat.days)
+          || !item.repeat.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)))) {
+      throw new Error('La copia contiene tareas o bloques que no se pueden leer.');
+    }
+    ids.add(item.id);
+  }
+  const subjectIds = new Set();
+  for (const subject of data.subjects) {
+    if (!record(subject) || !validId(subject.id) || subjectIds.has(subject.id) || typeof subject.name !== 'string') {
+      throw new Error('La copia contiene actividades que no se pueden leer.');
+    }
+    subjectIds.add(subject.id);
+  }
+  const parents = new Set(data.things.filter((item) => !item.blockId && (item.day || item.repeat)).map((item) => item.id));
+  const settings = { ...data.settings, dayStart, dayEnd };
+  delete settings.welcomeCompleted;
+  return {
+    ...data,
+    version: 1,
+    settings,
+    things: data.things.map((item) => {
+      const fixed = { ...item };
+      if (item.blockId && !parents.has(item.blockId)) fixed.blockId = null;
+      if (item.seriesId && !parents.has(item.seriesId)) fixed.seriesId = null;
+      if (legacyTime(item.start)) {
+        const [hours, minutes] = item.start.split(':').map(Number);
+        fixed.start = hours * 60 + minutes;
+      } else if (item.start === '') fixed.start = null;
+      return fixed;
+    }),
+    habits: Array.isArray(data.habits) ? data.habits : [],
+    habitLog: record(data.habitLog)
+      ? Object.fromEntries(Object.entries(data.habitLog).filter(([day, ids]) => validDay(day) && Array.isArray(ids)))
+      : {},
+    goals: record(data.goals) ? data.goals : {},
+  };
+}

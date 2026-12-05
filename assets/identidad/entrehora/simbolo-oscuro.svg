@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Símbolo de Entrehora para fondo oscuro</title>
+  <g fill="#F0CC74">
+    <path d="M48 30H208Q224 30 224 46V121H154L127 94H32V46Q32 30 48 30Z"/>
+    <path d="M32 128H113L140 155H224V210Q224 226 208 226H48Q32 226 32 210Z"/>
+  </g>
+</svg>

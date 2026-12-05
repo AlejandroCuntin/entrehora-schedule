@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Icono de la aplicación Entrehora</title>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="#20283B"/>
+  <g fill="#F0CC74">
+    <path d="M46 40H210Q224 40 224 54V117H155L129 91H32V54Q32 40 46 40Z"/>
+    <path d="M32 129H113L139 155H224V202Q224 216 210 216H46Q32 216 32 202Z"/>
+  </g>
+</svg>

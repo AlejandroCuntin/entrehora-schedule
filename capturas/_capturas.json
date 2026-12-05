@@ -1,0 +1,79 @@
+{
+  "app": "Entrehora",
+  "capturedAt": "2026-12-04T13:41:36.893Z",
+  "viewport": {
+    "width": 1536,
+    "height": 864,
+    "outputWidth": 1920,
+    "outputHeight": 1080
+  },
+  "today": "2026-12-04",
+  "files": [
+    {
+      "name": "01-horario-semana.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 198497
+    },
+    {
+      "name": "02-horario-dia.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 75893
+    },
+    {
+      "name": "03-horario-mes.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 467152
+    },
+    {
+      "name": "04-organizar-hoy.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 168687
+    },
+    {
+      "name": "05-organizar-tareas.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 181041
+    },
+    {
+      "name": "06-organizar-categorias.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 174806
+    },
+    {
+      "name": "07-ajustes.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 233425
+    },
+    {
+      "name": "08-nuevo-bloque.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 235179
+    },
+    {
+      "name": "09-detalle-bloque.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 220779
+    },
+    {
+      "name": "10-resumen-del-dia.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 214288
+    },
+    {
+      "name": "11-buscar.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 254156
+    }
+  ]
+}

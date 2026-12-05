@@ -1,0 +1,7 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title"><title>Entrehora</title>
+  <title id="title">Entrehora: dos bloques separados por un hueco</title>
+  <g fill="#ffffff">
+    <path d="M47 29H209Q225 29 225 45V123H153L126 96H31V45Q31 29 47 29Z"/>
+    <path d="M31 126H114L141 153H225V211Q225 227 209 227H47Q31 227 31 211Z"/>
+  </g>
+</svg>

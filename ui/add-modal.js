@@ -1,0 +1,555 @@
+import * as D from './dates.js';
+import { setCategoryOptions } from './category-select.js';
+
+const WEEKDAYS = [
+  { dow: 1, label: 'Lun', name: 'Lunes' },
+  { dow: 2, label: 'Mar', name: 'Martes' },
+  { dow: 3, label: 'Mié', name: 'Miércoles' },
+  { dow: 4, label: 'Jue', name: 'Jueves' },
+  { dow: 5, label: 'Vie', name: 'Viernes' },
+  { dow: 6, label: 'Sáb', name: 'Sábado' },
+  { dow: 0, label: 'Dom', name: 'Domingo' },
+];
+
+const DURATIONS = [
+  { minutes: 30, label: '30 min' },
+  { minutes: 60, label: '1 h' },
+  { minutes: 90, label: '1 h 30' },
+  { minutes: 120, label: '2 h' },
+  { minutes: 180, label: '3 h' },
+];
+
+const KINDS = [
+  { id: 'tarea', label: 'Normal', dot: 'var(--accent)', hint: 'Clase, estudio, gimnasio o cita habitual' },
+  { id: 'entrega', label: 'Prioritario', dot: 'var(--amber)', hint: 'Entrega o bloque prioritario (se destaca en ámbar y avisa al abrir)' },
+  { id: 'examen', label: 'Examen', dot: 'var(--lacre)', hint: 'Examen o evaluación (se destaca en rojo y avisa al abrir)' },
+];
+
+const DAY_MAX = 24 * 60;
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+
+const fmtMin = (m) => (m === 1440 ? '24:00' : D.hhmm(m));
+
+function extractRepeatDays(thing) {
+  const rep = thing?.repeat;
+  if (!rep) return [];
+  if (rep.unit === 'weekdays' && Array.isArray(rep.days)) {
+    return rep.days.map(Number);
+  }
+  if (rep.unit === 'day') return [1, 2, 3, 4, 5, 6, 0];
+  if (rep.unit === 'week' && thing.day) return [D.fromYmd(thing.day).getDay()];
+  return [];
+}
+
+export function createAddModal({ getSubjects, onSave, onDelete }) {
+  const dialog = el('dialog', 'clean-dialog add-dialog schedule-block-dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.addEventListener('keydown', (e) => e.stopPropagation());
+  dialog.addEventListener('cancel', (e) => e.preventDefault());
+
+  const form = el('form', 'add-dialog-form');
+  form.method = 'dialog';
+
+  const head = el('header', 'block-detail-top');
+  const heading = el('div', 'block-detail-heading');
+  const titleEl = el('h2', '', 'Añadir al horario');
+  titleEl.id = 'addDialogTitle';
+  titleEl.tabIndex = -1;
+  dialog.setAttribute('aria-labelledby', titleEl.id);
+  const description = el('p', 'block-detail-repeat', 'Programa un bloque para un día concreto o repítelo cada semana.');
+  description.id = 'addDialogDescription';
+  dialog.setAttribute('aria-describedby', description.id);
+  const closeX = el('button', 'add-dialog-close', '✕');
+  closeX.type = 'button';
+  closeX.setAttribute('aria-label', 'Cerrar');
+  closeX.addEventListener('click', () => dialog.close());
+  heading.append(titleEl, description);
+  head.append(heading, closeX);
+  const body = el('div', 'block-detail-body add-editor-body');
+  form.append(head, body);
+
+  const sourceGroup = el('section', 'add-field add-editor-section');
+  sourceGroup.append(el('h3', '', 'Nombre del bloque'));
+  const sourceBar = el('div', 'add-segmented add-segmented-2');
+  sourceBar.setAttribute('role', 'group');
+  sourceBar.setAttribute('aria-label', 'Origen del nombre');
+  const sourceBtns = new Map();
+  for (const [id, label] of [
+    ['activity', 'De mis categorías'],
+    ['custom', 'Nombre libre'],
+  ]) {
+    const btn = el('button', 'add-seg-btn', label);
+    btn.type = 'button';
+    btn.dataset.source = id;
+    btn.addEventListener('click', () => {
+      setSource(id);
+      if (id === 'custom') textInput.focus();
+    });
+    sourceBtns.set(id, btn);
+    sourceBar.append(btn);
+  }
+  sourceGroup.append(sourceBar);
+
+  const subjectPanel = el('div', 'add-mode-panel');
+  const subjectField = el('div', 'block-meta-row');
+  const subjectLabel = el('label', 'block-meta-label', 'Categoría');
+  const subjectSelect = el('select', 'settings-select block-category-select');
+  subjectSelect.id = 'addModalCategory';
+  subjectLabel.htmlFor = subjectSelect.id;
+  subjectField.append(subjectLabel, subjectSelect);
+
+  const subjectEmpty = el('p', 'add-hint', 'No tienes categorías activas. Puedes crearlas en Categorías o usar «Nombre libre».');
+  subjectEmpty.hidden = true;
+  const subjectError = el('p', 'add-error', 'Elige una categoría o cambia a «Nombre libre».');
+  subjectError.setAttribute('role', 'alert');
+  subjectError.hidden = true;
+  subjectSelect.addEventListener('change', () => { subjectError.hidden = true; });
+  subjectPanel.append(subjectField, subjectEmpty, subjectError);
+
+  const customPanel = el('div', 'block-meta-row');
+  const textLabel = el('label', 'block-meta-label', 'Nombre');
+  const textInput = el('input', 'add-input');
+  textInput.id = 'addModalText';
+  textInput.type = 'text';
+  textInput.pattern = '.*\\S.*';
+  textLabel.htmlFor = textInput.id;
+  customPanel.append(textLabel, textInput);
+
+  sourceGroup.append(subjectPanel, customPanel);
+  body.append(sourceGroup);
+
+  const whenGroup = el('section', 'add-field add-editor-section add-editor-when');
+  whenGroup.append(el('h3', '', 'Fecha y hora'));
+
+  const modeBar = el('div', 'add-segmented add-segmented-2');
+  modeBar.setAttribute('role', 'group');
+  modeBar.setAttribute('aria-label', 'Repetición del bloque');
+  const modeBtns = new Map();
+  for (const [id, label] of [
+    ['day', 'Un día concreto'],
+    ['repeat', 'Repetir cada semana'],
+  ]) {
+    const btn = el('button', 'add-seg-btn', label);
+    btn.type = 'button';
+    btn.dataset.mode = id;
+    btn.addEventListener('click', () => setMode(id));
+    modeBtns.set(id, btn);
+    modeBar.append(btn);
+  }
+  whenGroup.append(modeBar);
+
+  const dayRow = el('div', 'add-date-row');
+  const dateField = el('div', 'block-meta-row add-date-field');
+  const quickDates = el('div', 'add-chips add-quick-dates');
+  quickDates.setAttribute('role', 'group');
+  quickDates.setAttribute('aria-label', 'Fechas rápidas');
+  const quickToday = el('button', 'add-chip', 'Hoy');
+  quickToday.type = 'button';
+  const quickTomorrow = el('button', 'add-chip', 'Mañana');
+  quickTomorrow.type = 'button';
+  const dateInput = el('input', 'add-input add-date-input');
+  dateInput.type = 'date';
+  dateInput.id = 'addModalDate';
+  const dateLabel = el('label', 'block-meta-label', 'Fecha');
+  dateLabel.htmlFor = dateInput.id;
+  dateField.append(dateLabel, dateInput);
+  quickDates.append(quickToday, quickTomorrow);
+  dayRow.append(dateField, quickDates);
+
+  const repeatPanel = el('div', 'block-meta-row');
+  repeatPanel.append(el('span', 'block-meta-label', 'Días de la semana'));
+  const repeatWeekdays = el('div', 'add-weekdays');
+  repeatWeekdays.setAttribute('role', 'group');
+  repeatWeekdays.setAttribute('aria-label', 'Días de repetición');
+  const weekdayBtns = new Map();
+  for (const { dow, label, name } of WEEKDAYS) {
+    const btn = el('button', 'add-weekday-btn', label);
+    btn.type = 'button';
+    btn.title = name;
+    btn.setAttribute('aria-label', name);
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', () => {
+      if (state.repeatDays.has(dow)) state.repeatDays.delete(dow);
+      else state.repeatDays.add(dow);
+      repeatError.hidden = true;
+      syncWeekdays();
+    });
+    weekdayBtns.set(dow, btn);
+    repeatWeekdays.append(btn);
+  }
+  const repeatError = el('p', 'add-error', 'Elige al menos un día de la semana.');
+  repeatError.setAttribute('role', 'alert');
+  repeatError.hidden = true;
+  repeatPanel.append(repeatWeekdays, repeatError);
+
+  const timePanel = el('div', 'add-time-panel');
+  const timeGrid = el('div', 'add-time-grid');
+
+  const startWrap = el('div', 'add-time-col');
+  const startLabel = el('label', 'add-sublabel', 'Desde');
+  startLabel.htmlFor = 'addModalStart';
+  const startSelect = el('select', 'add-input add-select');
+  startSelect.id = 'addModalStart';
+  startWrap.append(startLabel, startSelect);
+
+  const endWrap = el('div', 'add-time-col');
+  const endLabel = el('label', 'add-sublabel', 'Hasta');
+  endLabel.htmlFor = 'addModalEnd';
+  const endSelect = el('select', 'add-input add-select');
+  endSelect.id = 'addModalEnd';
+  endWrap.append(endLabel, endSelect);
+
+  timeGrid.append(startWrap, endWrap);
+  timePanel.append(timeGrid);
+
+  const durWrap = el('div', 'add-dur-field');
+  durWrap.append(el('span', 'add-sublabel', 'Duración rápida'));
+  const durChips = el('div', 'add-chips');
+  const durBtns = new Map();
+  for (const { minutes, label } of DURATIONS) {
+    const btn = el('button', 'add-chip', label);
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      state.minutes = minutes;
+      syncTimeControls();
+    });
+    durBtns.set(minutes, btn);
+    durChips.append(btn);
+  }
+  durWrap.append(durChips);
+  timePanel.append(durWrap);
+
+  whenGroup.append(dayRow, repeatPanel, timePanel);
+
+  const kindGroup = el('section', 'add-field add-editor-section');
+  kindGroup.append(el('h3', '', 'Tipo de bloque'));
+  const kindChips = el('div', 'add-chips');
+  kindChips.setAttribute('role', 'group');
+  kindChips.setAttribute('aria-label', 'Tipo de bloque');
+  const kindBtns = new Map();
+  const kindHint = el('p', 'add-hint', '');
+  for (const { id, label, dot, hint } of KINDS) {
+    const btn = el('button', `add-chip add-kind-chip kind-${id}`);
+    btn.type = 'button';
+    btn.title = hint;
+    const d = el('span', 'task-subject-dot');
+    d.style.background = dot;
+    btn.append(d, document.createTextNode(label));
+    btn.addEventListener('click', () => {
+      state.kind = id;
+      syncKinds();
+    });
+    kindBtns.set(id, btn);
+    kindChips.append(btn);
+  }
+  kindGroup.append(kindChips, kindHint);
+  body.append(kindGroup, whenGroup);
+
+  const footer = el('footer', 'block-detail-footer');
+  const deleteBtn = el('button', 'add-delete-btn block-action-danger', 'Eliminar bloque');
+  deleteBtn.type = 'button';
+  deleteBtn.setAttribute('aria-haspopup', 'dialog');
+  deleteBtn.addEventListener('click', () => {
+    if (state.editing) {
+      const target = state.editing;
+      dialog.close();
+      onDelete?.(target);
+    }
+  });
+
+  const rightActs = el('div', 'block-detail-actions add-editor-actions');
+  const cancelBtn = el('button', 'add-cancel-btn', 'Cancelar');
+  cancelBtn.type = 'button';
+  cancelBtn.addEventListener('click', () => dialog.close());
+  const saveBtn = el('button', 'primary-btn', 'Añadir bloque');
+  saveBtn.type = 'submit';
+  rightActs.append(cancelBtn, saveBtn);
+  footer.append(deleteBtn, rightActs);
+  form.append(footer);
+
+  dialog.append(form);
+  document.body.append(dialog);
+
+  // --- Estado interno ---
+  const state = {
+    editing: null,
+    source: 'activity',
+    mode: 'day',
+    start: null,
+    minutes: 60,
+    kind: 'tarea',
+    repeatDays: new Set(),
+  };
+
+  function syncQuickDates() {
+    const today = D.ymd(new Date());
+    const tomorrow = D.addDaysYmd(today, 1);
+    for (const [button, day] of [[quickToday, today], [quickTomorrow, tomorrow]]) {
+      const active = dateInput.value === day;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  quickToday.addEventListener('click', () => {
+    dateInput.value = D.ymd(new Date());
+    syncQuickDates();
+  });
+  quickTomorrow.addEventListener('click', () => {
+    dateInput.value = D.addDaysYmd(D.ymd(new Date()), 1);
+    syncQuickDates();
+  });
+  dateInput.addEventListener('input', syncQuickDates);
+
+  function rebuildStartOptions() {
+    startSelect.replaceChildren();
+    const optNoTime = el('option', '', 'Sin hora fija');
+    optNoTime.value = '';
+    startSelect.append(optNoTime);
+    for (let m = 0; m < DAY_MAX; m += 15) {
+      const opt = el('option', '', fmtMin(m));
+      opt.value = String(m);
+      startSelect.append(opt);
+    }
+    if (state.start != null && state.start % 15) {
+      startSelect.add(new Option(fmtMin(state.start), String(state.start)), Math.ceil(state.start / 15) + 1);
+    }
+  }
+
+  function rebuildEndOptions() {
+    endSelect.replaceChildren();
+    if (state.start == null) return;
+    const targetEnd = state.start + (state.minutes || 60);
+    const max = Math.max(state.start + DAY_MAX, targetEnd);
+    const ends = new Set([targetEnd]);
+    for (let end = Math.ceil((state.start + 15) / 15) * 15; end <= max; end += 15) ends.add(end);
+    for (const end of [...ends].sort((a, b) => a - b)) {
+      const mins = end - state.start;
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      const durTxt = hrs ? `${hrs}h${rem ? ` ${rem}m` : ''}` : `${mins}m`;
+      const opt = el('option', '', `${D.endTimeLabel(end)} (${durTxt})`);
+      opt.value = String(end);
+      endSelect.append(opt);
+    }
+    endSelect.value = String(targetEnd);
+  }
+
+  function syncTimeControls() {
+    rebuildStartOptions();
+    if (state.start == null) {
+      startSelect.value = '';
+      endWrap.hidden = true;
+      durWrap.hidden = true;
+    } else {
+      if (!state.minutes) state.minutes = 60;
+      startSelect.value = String(state.start);
+      endWrap.hidden = false;
+      durWrap.hidden = false;
+      rebuildEndOptions();
+      syncDurationButtons();
+    }
+  }
+
+  startSelect.addEventListener('change', () => {
+    if (!startSelect.value) {
+      state.start = null;
+      state.minutes = 0;
+    } else {
+      const prevDur = state.minutes >= 15 ? state.minutes : 60;
+      state.start = Number(startSelect.value);
+      state.minutes = prevDur;
+    }
+    syncTimeControls();
+  });
+
+  endSelect.addEventListener('change', () => {
+    if (state.start != null && endSelect.value) {
+      state.minutes = Number(endSelect.value) - state.start;
+      syncDurationButtons();
+    }
+  });
+
+  function syncDurationButtons() {
+    for (const [mins, btn] of durBtns) {
+      const active = state.minutes === mins;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function syncWeekdays() {
+    for (const [dow, btn] of weekdayBtns) {
+      const active = state.repeatDays.has(dow);
+      btn.classList.toggle('on', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  function syncKinds() {
+    const effective = state.kind === 'examen' ? 'examen' : state.kind === 'entrega' ? 'entrega' : 'tarea';
+    for (const [id, btn] of kindBtns) {
+      const active = id === effective;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    const found = KINDS.find((k) => k.id === effective);
+    kindHint.textContent = found ? found.hint : '';
+  }
+
+  function setSource(src) {
+    state.source = src;
+    for (const [id, btn] of sourceBtns) {
+      const active = id === src;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    subjectPanel.hidden = src !== 'activity';
+    customPanel.hidden = src !== 'custom';
+    textInput.required = src === 'custom';
+    subjectError.hidden = true;
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    for (const [id, btn] of modeBtns) {
+      const active = id === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    dateLabel.textContent = mode === 'repeat' ? 'Repetir desde' : 'Fecha';
+    repeatPanel.hidden = mode !== 'repeat';
+    repeatError.hidden = true;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let text = '';
+    let subjectId = null;
+    if (state.source === 'activity') {
+      const activeSubject = (getSubjects?.() || []).find((s) => s.id === subjectSelect.value);
+      if (!activeSubject) {
+        subjectError.hidden = false;
+        sourceBtns.get('custom').focus();
+        return;
+      }
+      text = state.editing?.subject === activeSubject.id ? state.editing.text : activeSubject.name;
+      subjectId = activeSubject.id;
+    } else {
+      text = textInput.value.trim();
+      if (!text) {
+        textInput.focus();
+        return;
+      }
+      subjectId = null;
+    }
+
+    const today = D.ymd(new Date());
+    let day = null;
+    let repeat = null;
+    const start = state.start;
+    const minutes = start != null ? state.minutes || 60 : 0;
+
+    if (state.mode === 'day') {
+      day = dateInput.value || today;
+    } else {
+      if (state.repeatDays.size === 0) {
+        repeatError.hidden = false;
+        repeatWeekdays.querySelector('button').focus();
+        return;
+      }
+      const order = [1, 2, 3, 4, 5, 6, 0];
+      const days = order.filter((d) => state.repeatDays.has(d));
+      const previous = state.editing?.repeat;
+      const oldDays = extractRepeatDays(state.editing);
+      const sameDays = oldDays.length === days.length && days.every((dow) => oldDays.includes(dow));
+      const preservesWeeklyDay = previous?.unit !== 'week'
+        || D.fromYmd(dateInput.value || today).getDay() === oldDays[0];
+      repeat = previous && sameDays && preservesWeeklyDay ? previous : { unit: 'weekdays', days };
+      day = previous && !state.editing.day && dateInput.value === state.initialDate
+        ? null : dateInput.value || today;
+    }
+
+    const kind = state.kind;
+    const payload = {
+      text,
+      kind,
+      ink: start != null || kind === 'entrega' || kind === 'examen',
+      protected: kind === 'hueco' || (state.editing?.kind === kind && Boolean(state.editing.protected)),
+      day,
+      start,
+      minutes,
+      repeat,
+      remindAt: state.editing?.remindAt ?? null,
+      subject: subjectId,
+    };
+    if (state.editing?.id) {
+      payload.id = state.editing.id;
+    }
+
+    onSave?.(payload);
+    dialog.close();
+  });
+
+  function open(existingThingOrOpts) {
+    const opts = existingThingOrOpts || {};
+    const isEditing = Boolean(opts.id);
+    const today = D.ymd(new Date());
+
+    state.editing = isEditing ? opts : null;
+    const unscheduledTask = isEditing && opts.kind === 'tarea' && !opts.day && !opts.repeat;
+    const editingSeries = isEditing && Boolean(opts.repeat);
+    titleEl.textContent = unscheduledTask ? 'Poner tarea en el horario'
+      : editingSeries ? 'Editar serie' : isEditing ? 'Editar bloque' : 'Añadir al horario';
+    description.textContent = editingSeries
+      ? 'Los cambios de este formulario se aplican a la serie.'
+      : 'Programa un bloque para un día concreto o repítelo cada semana.';
+    saveBtn.textContent = isEditing ? 'Guardar cambios' : 'Añadir bloque';
+    deleteBtn.textContent = unscheduledTask ? 'Eliminar tarea' : editingSeries ? 'Eliminar serie' : 'Eliminar bloque';
+    deleteBtn.hidden = !isEditing;
+
+    textInput.value = opts.text || '';
+
+    const mode = opts.repeat ? 'repeat' : 'day';
+    dateInput.value = opts.day || today;
+    state.initialDate = dateInput.value;
+    syncQuickDates();
+
+    state.start = opts.start != null ? Number(opts.start) : null;
+    state.minutes = opts.minutes ? Number(opts.minutes) : (state.start != null ? 60 : 0);
+    syncTimeControls();
+
+    const repDays = extractRepeatDays(opts);
+    const fallbackDow = D.fromYmd(opts.day || today).getDay();
+    state.repeatDays = new Set(repDays.length ? repDays : [fallbackDow]);
+    syncWeekdays();
+
+    state.kind = opts.kind || 'tarea';
+    syncKinds();
+
+    const categories = (getSubjects?.() || []).filter((subject) =>
+      subject.active !== false || subject.id === state.editing?.subject,
+    );
+    setCategoryOptions(subjectSelect, categories, opts.subject);
+    subjectField.hidden = categories.length === 0;
+    subjectEmpty.hidden = categories.length !== 0;
+
+    const initialSource = isEditing
+      ? (categories.some((subject) => subject.id === opts.subject) ? 'activity' : 'custom')
+      : (categories.length ? 'activity' : 'custom');
+    setSource(initialSource);
+    setMode(mode);
+
+    if (!dialog.open) dialog.showModal();
+    body.scrollTop = 0;
+    (initialSource === 'custom' && !isEditing ? textInput : titleEl).focus({ preventScroll: true });
+  }
+
+  return { open };
+}
