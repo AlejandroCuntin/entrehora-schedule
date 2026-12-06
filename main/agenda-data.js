@@ -1,4 +1,5 @@
 import { fromYmd, ymd } from '../ui/dates.js';
+import { normalizeSettings, normalizeNotifications } from '../ui/settings.js';
 
 const record = (value) => value && typeof value === 'object' && !Array.isArray(value);
 const validId = (id) => typeof id === 'string' && id.trim().length > 0;
@@ -43,12 +44,13 @@ export function normalizeAgenda(data) {
     subjectIds.add(subject.id);
   }
   const parents = new Set(data.things.filter((item) => !item.blockId && (item.day || item.repeat)).map((item) => item.id));
-  const settings = { ...data.settings, dayStart, dayEnd };
+  const settings = normalizeSettings({ ...data.settings, dayStart, dayEnd });
   delete settings.welcomeCompleted;
   return {
     ...data,
     version: 1,
     settings,
+    notificationSettings: normalizeNotifications(data.notificationSettings),
     things: data.things.map((item) => {
       const fixed = { ...item };
       if (item.blockId && !parents.has(item.blockId)) fixed.blockId = null;

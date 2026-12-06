@@ -8,6 +8,7 @@ import { createNotifier } from './notifications.js';
 import { createScheduler } from './scheduler.js';
 import { createEntrehoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
+import { normalizeNotifications } from '../ui/settings.js';
 
 // Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
 app.commandLine.appendSwitch('disable-background-networking');
@@ -70,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('data:load', () => store.load());
     ipcMain.handle('data:save', (_event, data) => {
       const { notificationSettings } = store.loadRef();
-      const saved = store.save(mergeWithSchedulerState({ ...data, notificationSettings }));
+      const saved = store.save(normalizeAgenda(mergeWithSchedulerState({ ...data, notificationSettings })));
       if (saved) applyWindowChrome(data.settings);
       return saved;
     });
@@ -203,7 +204,7 @@ function setAutoStart(openAtLogin, requested = false) {
 function updateNotificationSettings(changes) {
   try {
     const data = store.load();
-    const notificationSettings = { ...data.notificationSettings, ...changes };
+    const notificationSettings = normalizeNotifications({ ...data.notificationSettings, ...changes });
     store.save(mergeWithSchedulerState({ ...data, notificationSettings }));
     if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
     if (Object.hasOwn(changes, 'appointmentLeadMinutes')) scheduler?.settingsChanged();
