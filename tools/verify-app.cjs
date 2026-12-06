@@ -218,10 +218,18 @@ app.on('browser-window-created', (_event, win) => {
         const geometry = async () => ({
           bounds: win.getBounds(), contentBounds: win.getContentBounds(),
           minimumSize: win.getMinimumSize(), maximized: win.isMaximized(), fullscreen: win.isFullScreen(),
+          visible: win.isVisible(), minimized: win.isMinimized(),
+          backgroundThrottling: win.webContents.getBackgroundThrottling(),
           zoom: win.webContents.getZoomFactor(),
           display: screen.getDisplayMatching(win.getBounds()),
-          renderer: await evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio })),
+          renderer: await evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio, visibility: document.visibilityState })),
         });
+        // Una ventana ocluida en Windows puede conservar el viewport previo aunque
+        // sus bounds nativos ya hayan cambiado. Mantener frames durante las mediciones.
+        const backgroundThrottling = win.webContents.getBackgroundThrottling();
+        win.webContents.setBackgroundThrottling(false);
+        if (win.isMinimized()) win.restore();
+        win.show();
         win.setFullScreen(false);
         win.unmaximize();
         await until(() => !win.isMaximized() && !win.isFullScreen(), 'No se restauró la ventana', geometry);
@@ -288,6 +296,7 @@ app.on('browser-window-created', (_event, win) => {
           input.dispatchEvent(new Event('change', { bubbles: true }));
         });
         await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se restableció el tamaño de letra');
+        win.webContents.setBackgroundThrottling(backgroundThrottling);
         await evaluate(() => {
           const input = document.querySelector('#setName');
           input.value = 'Guardado antes de cerrar';
