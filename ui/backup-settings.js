@@ -3,6 +3,7 @@ export function setupBackupSettings({ flush, acceptData, toast, runExclusive }) 
   const api = window.renglon.backup;
   const dialog = $('#backupDialog');
   let previewRequest = 0;
+  let listRequest = 0;
   let currentName = null;
 
   async function refresh() {
@@ -40,17 +41,27 @@ export function setupBackupSettings({ flush, acceptData, toast, runExclusive }) 
   $('#backupSelect').onchange = preview;
   $('#closeBackups').onclick = () => dialog.close();
   $('#showBackups').onclick = async () => {
+    const request = ++listRequest;
+    previewRequest++;
+    currentName = null;
     $('#backupSelect').replaceChildren();
     $('#backupPreview').textContent = 'Consultando copias…';
     $('#restoreBackup').disabled = true;
     dialog.showModal();
     const copies = await refresh();
+    if (request !== listRequest || !dialog.open) return;
     for (const copy of copies) {
       const kind = copy.name.includes('-manual-') ? 'Manual' : copy.name.includes('-antes-de-') ? 'Protección' : 'Automática';
       $('#backupSelect').add(new Option(`${new Date(copy.modified).toLocaleString('es')} · ${kind}`, copy.name));
     }
     await preview();
   };
+  dialog.addEventListener('close', () => {
+    listRequest++;
+    previewRequest++;
+    currentName = null;
+    $('#restoreBackup').disabled = true;
+  });
   $('#createBackup').onclick = async () => {
     const button = $('#createBackup');
     button.disabled = true;

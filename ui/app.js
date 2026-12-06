@@ -10,7 +10,7 @@ import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, searchAgenda } from './agenda-overview.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
-import { DEFAULT_SETTINGS } from './settings.js';
+import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
 import { setupBackupSettings } from './backup-settings.js';
 import { setupHelpSettings } from './help-settings.js';
 import { createCalendarIndex } from './calendar-index.js';
@@ -42,9 +42,11 @@ let calendarIndex;
 const index = () => calendarIndex ||= createCalendarIndex(data);
 let agendaOperation = null;
 let interfaceLocks = 0;
+let interfaceEpoch = 0;
 let closeUnlock = null;
 
 function lockInterface() {
+  interfaceEpoch++;
   interfaceLocks++;
   document.body.inert = true;
   for (const dialog of document.querySelectorAll('dialog')) dialog.inert = true;
@@ -78,6 +80,8 @@ document.addEventListener('keydown', (event) => {
 
 async function acceptRestoredData(restored) {
   data = restored;
+  data.settings = normalizeSettings(data.settings);
+  data.notificationSettings = normalizeNotifications(data.notificationSettings);
   calendarIndex = null;
   lastUndo = null;
   renderTheme();
@@ -137,14 +141,18 @@ const save = (options) => {
 // ======================================================================
 async function init() {
   data = await window.renglon.load();
+  data.settings = normalizeSettings(data.settings);
+  data.notificationSettings = normalizeNotifications(data.notificationSettings);
   window.renglon.onPrepareClose(async () => {
     closeUnlock ||= lockInterface();
+    const unlock = closeUnlock;
+    const release = () => { if (closeUnlock === unlock) releaseCloseLock(); };
     try {
       await agendaOperation;
       const saved = await persistence.flush();
-      if (!saved) releaseCloseLock();
+      if (!saved) release();
       return saved;
-    } catch { releaseCloseLock(); return false; }
+    } catch { release(); return false; }
   });
   window.renglon.onCloseCanceled(releaseCloseLock);
   $('#retrySave').onclick = () => persistence.flush();
@@ -432,7 +440,7 @@ async function syncSettingsPage() {
   $('#notificationStatus').textContent = 'Consultando avisos…';
   $('#retryNotifications').hidden = true;
   try {
-    const ns = await window.renglon.settings.getNotification();
+    const ns = normalizeNotifications(await window.renglon.settings.getNotification());
     data.notificationSettings = ns;
     $('#setLead').value = String(ns.appointmentLeadMinutes ?? 15);
     $('#setMorningSummary').checked = Boolean(ns.morningSummary);
@@ -1171,6 +1179,7 @@ function thingEl(t, day, ctx) {
 }
 
 function startResize(e, cardEl, t, edge = 'bottom') {
+  const epoch = interfaceEpoch;
   const track = cardEl.closest('.track');
   if (!track) return;
   dragging = true;
@@ -1181,7 +1190,7 @@ function startResize(e, cardEl, t, edge = 'bottom') {
   let end = initialEnd;
 
   const move = (ev) => {
-    if (ev.pointerId !== e.pointerId) return;
+    if (ev.pointerId !== e.pointerId || epoch !== interfaceEpoch) return;
     const tr = track.getBoundingClientRect();
     const step = data.settings.snapMinutes;
     const raw = Math.round(((ev.clientY - tr.top) / tr.height * span() + dayStart) / step) * step;
@@ -1205,7 +1214,7 @@ function startResize(e, cardEl, t, edge = 'bottom') {
     window.removeEventListener('blur', cancel);
     dragging = false;
     render();
-    if (ev.type === 'pointerup' && (start !== initialStart || end !== initialEnd)) {
+    if (epoch === interfaceEpoch && ev.type === 'pointerup' && (start !== initialStart || end !== initialEnd)) {
       changeOccurrence(t, cardEl.dataset.day, { start, minutes: end - start });
     }
   };
@@ -1774,7 +1783,7 @@ function wire() {
 
   const updateNotifications = async (patch, message) => {
     try {
-      data.notificationSettings = await window.renglon.settings.updateNotification(patch);
+      data.notificationSettings = normalizeNotifications(await window.renglon.settings.updateNotification(patch));
       await syncSettingsPage();
       if (message) toast(message);
     } catch {
@@ -1921,6 +1930,7 @@ function onPointerDown(e) {
 }
 
 function startSlotSelection(e, day, track) {
+  const epoch = interfaceEpoch;
   e.preventDefault();
   try { track.setPointerCapture?.(e.pointerId); } catch {}
   const { dayStart, dayEnd } = data.settings;
@@ -1938,7 +1948,7 @@ function startSlotSelection(e, day, track) {
   let curEnd = Math.min(dayEnd, anchor + (data.settings.defaultMinutes || 60));
 
   const move = (ev) => {
-    if (ev.pointerId !== e.pointerId) return;
+    if (ev.pointerId !== e.pointerId || epoch !== interfaceEpoch) return;
     if (!dragged && Math.abs(ev.clientY - sy) < 4) return;
     dragged = true;
     const m = snapMin(ev.clientY);
@@ -1966,7 +1976,7 @@ function startSlotSelection(e, day, track) {
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
     draftEl?.remove();
-    if (ev.type === 'pointercancel') return;
+    if (ev.type === 'pointercancel' || epoch !== interfaceEpoch) return;
     addModal.open({ day, start: curStart, minutes: curEnd - curStart });
   };
 
@@ -1976,6 +1986,7 @@ function startSlotSelection(e, day, track) {
 }
 
 function startDrag(e, src) {
+  const epoch = interfaceEpoch;
   const t = thing(src.dataset.id);
   if (!t) return;
   const sx = e.clientX, sy = e.clientY;
@@ -2051,7 +2062,7 @@ function startDrag(e, src) {
   };
 
   const move = (ev) => {
-    if (ev.pointerId !== e.pointerId) return;
+    if (ev.pointerId !== e.pointerId || epoch !== interfaceEpoch) return;
     if (src.hasAttribute('data-fixed-position')) return;
     pointer.x = ev.clientX;
     pointer.y = ev.clientY;
@@ -2085,14 +2096,14 @@ function startDrag(e, src) {
     window.removeEventListener('pointercancel', finish);
     window.removeEventListener('blur', onBlur);
     if (!ghost) {
-      if (event.type === 'pointerup' && Math.hypot(event.clientX - sx, event.clientY - sy) < 5) {
+      if (epoch === interfaceEpoch && event.type === 'pointerup' && Math.hypot(event.clientX - sx, event.clientY - sy) < 5) {
         openEditor(src);
       }
       return;
     }
     dragging = false;
     cancelAnimationFrame(frame);
-    if (event.type === 'pointerup') {
+    if (epoch === interfaceEpoch && event.type === 'pointerup') {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       updateTarget();
@@ -2101,7 +2112,7 @@ function startDrag(e, src) {
     marker?.remove();
     src.classList.remove('dragging-src');
     target?.node.classList.remove('drop');
-    if (!target || event.type === 'pointercancel') return;
+    if (!target || event.type === 'pointercancel' || epoch !== interfaceEpoch) return;
     moveTo(t, target.day, target.start, src.dataset.day);
   };
   const onBlur = () => finish({ type: 'pointercancel', pointerId: e.pointerId });
