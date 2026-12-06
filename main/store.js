@@ -119,8 +119,7 @@ export class Store {
     fs.mkdirSync(this.backupDir, { recursive: true });
     fs.copyFileSync(this.file, f);
     this._lastBackupDay = dStr;
-    const all = this.backupFiles();
-    for (const old of all.slice(30)) fs.unlinkSync(path.join(this.backupDir, old));
+    for (const old of this.expiredBackups()) fs.unlinkSync(path.join(this.backupDir, old));
   }
 
   async backupAsync() {
@@ -132,9 +131,18 @@ export class Store {
     await fs.promises.copyFile(this.file, tmp);
     await fs.promises.rename(tmp, daily);
     if (hour !== this._lastBackupHour) {
-      await fs.promises.copyFile(this.file, path.join(this.backupDir, `renglon-${day}-auto-${Date.now()}.json`));
+      const alreadyExists = this.backupFiles().some((name) => {
+        const stamp = new RegExp(`^renglon-${day}-auto-(\\d+)\\.json$`).exec(name)?.[1];
+        return stamp && new Date(Number(stamp)).getHours() === new Date().getHours();
+      });
+      if (!alreadyExists) await fs.promises.copyFile(this.file, path.join(this.backupDir, `renglon-${day}-auto-${Date.now()}.json`));
       this._lastBackupHour = hour;
     }
+    for (const name of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, name));
+    this.backupError = null;
+  }
+
+  expiredBackups() {
     const files = this.backupFiles();
     const groups = [
       [files.filter((name) => /^renglon-\d{4}-\d{2}-\d{2}\.json$/.test(name)), 30],
@@ -142,10 +150,7 @@ export class Store {
       [files.filter((name) => name.includes('-manual-')), 20],
       [files.filter((name) => name.includes('-antes-de-')), 20],
     ];
-    for (const [names, keep] of groups) {
-      for (const name of names.slice(keep)) await fs.promises.unlink(path.join(this.backupDir, name));
-    }
-    this.backupError = null;
+    return groups.flatMap(([names, keep]) => names.slice(keep));
   }
 
   async createBackup(reason = 'manual') {
@@ -154,6 +159,7 @@ export class Store {
     await fs.promises.mkdir(this.backupDir, { recursive: true });
     const name = `renglon-${today()}-${reason}-${Date.now()}.json`;
     await fs.promises.writeFile(path.join(this.backupDir, name), JSON.stringify(this.load()), { flag: 'wx' });
+    for (const expired of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, expired));
     this.backupError = null;
     return name;
   }

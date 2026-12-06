@@ -69,6 +69,7 @@ async function flushRenderer() {
 async function prepareClose() {
   const ok = await flushRenderer();
   if (!ok) {
+    if (win && !win.isDestroyed()) win.webContents.send('data:closeCanceled');
     showWindow();
     await dialog.showMessageBox(win, {
       type: 'error', message: 'No se han guardado todos los cambios.',
@@ -129,8 +130,9 @@ if (!app.requestSingleInstanceLock()) {
       return true;
     });
     ipcMain.handle('data:save', async (_event, data) => {
+      const previous = store.loadRef().settings;
       const saved = await store.update((current) => mergeWithSchedulerState({ ...data, notificationSettings: current.notificationSettings }));
-      if (saved) applyWindowChrome(data.settings);
+      if (saved && ['theme', 'palette', 'fontPx'].some((key) => previous[key] !== data.settings[key])) applyWindowChrome(store.loadRef().settings);
       return saved;
     });
     ipcMain.handle('window:minimize', () => { win?.minimize(); });
@@ -315,6 +317,7 @@ function setAutoStart(openAtLogin, requested = false) {
 }
 
 async function updateNotificationSettings(changes) {
+  const previousAutoStart = store.loadRef().notificationSettings.autoStart;
   try {
     if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
     await store.update((data) => {
@@ -323,6 +326,7 @@ async function updateNotificationSettings(changes) {
     });
     scheduler?.settingsChanged();
   } catch (error) {
+    if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(previousAutoStart);
     console.error('No se pudieron guardar los ajustes de avisos de Entrehora:', error);
     return false;
   }

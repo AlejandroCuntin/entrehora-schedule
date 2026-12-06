@@ -365,7 +365,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       state.start = null;
       state.minutes = 0;
     } else {
-      const prevDur = state.minutes >= 15 ? state.minutes : getDefaultMinutes();
+      const prevDur = state.minutes > 0 ? state.minutes : getDefaultMinutes();
       state.start = Number(startSelect.value);
       state.minutes = prevDur;
     }

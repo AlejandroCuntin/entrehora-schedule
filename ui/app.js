@@ -40,6 +40,41 @@ let searchLimit = 60;
 let backupSettings;
 let calendarIndex;
 const index = () => calendarIndex ||= createCalendarIndex(data);
+let agendaOperation = null;
+let interfaceLocks = 0;
+let closeUnlock = null;
+
+function lockInterface() {
+  interfaceLocks++;
+  document.body.inert = true;
+  for (const dialog of document.querySelectorAll('dialog')) dialog.inert = true;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    document.body.inert = --interfaceLocks > 0;
+    for (const dialog of document.querySelectorAll('dialog')) dialog.inert = interfaceLocks > 0;
+  };
+}
+
+async function withAgendaLock(action) {
+  if (agendaOperation) throw new Error('Hay otra operación de datos en curso.');
+  const unlock = lockInterface();
+  agendaOperation = Promise.resolve().then(action);
+  try { return await agendaOperation; }
+  finally { agendaOperation = null; unlock(); }
+}
+
+function releaseCloseLock() {
+  closeUnlock?.();
+  closeUnlock = null;
+}
+
+document.addEventListener('keydown', (event) => {
+  if (!interfaceLocks) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
 
 async function acceptRestoredData(restored) {
   data = restored;
@@ -54,7 +89,6 @@ async function acceptRestoredData(restored) {
 const todayStr = () => D.ymd(new Date());
 const span = () => data.settings.dayEnd - data.settings.dayStart;
 const subj = (id) => index().subjects.get(id);
-const isSubjectHidden = (id) => Boolean(id && subj(id)?.active === false);
 const thing = (id) => index().byId.get(id);
 const uid = () => 't_' + Math.random().toString(36).slice(2, 9);
 const timePosition = (minutes) => Math.max(0, Math.min(1, (minutes - data.settings.dayStart) / span())) * 100;
@@ -90,6 +124,7 @@ const persistence = createPersistence({
   onStatus: (status) => {
     $('#saveStatus').textContent = { saving: 'Guardando…', saved: 'Cambios guardados', error: 'No se pudo guardar. Tus cambios siguen en esta ventana.' }[status];
     $('#retrySave').hidden = status !== 'error';
+    $('#saveError').hidden = status !== 'error';
   },
 });
 const save = (options) => {
@@ -102,8 +137,18 @@ const save = (options) => {
 // ======================================================================
 async function init() {
   data = await window.renglon.load();
-  window.renglon.onPrepareClose(() => persistence.flush());
+  window.renglon.onPrepareClose(async () => {
+    closeUnlock ||= lockInterface();
+    try {
+      await agendaOperation;
+      const saved = await persistence.flush();
+      if (!saved) releaseCloseLock();
+      return saved;
+    } catch { releaseCloseLock(); return false; }
+  });
+  window.renglon.onCloseCanceled(releaseCloseLock);
   $('#retrySave').onclick = () => persistence.flush();
+  $('#retryGlobalSave').onclick = () => persistence.flush();
   lastToday = todayStr();
   viewDate = lastToday;
   viewMonday = D.ymd(D.mondayOf(new Date()));
@@ -189,7 +234,7 @@ async function init() {
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
   wire();
-  backupSettings = setupBackupSettings({ flush: persistence.flush, acceptData: acceptRestoredData, toast });
+  backupSettings = setupBackupSettings({ flush: persistence.flush, acceptData: acceptRestoredData, toast, runExclusive: withAgendaLock });
   void setupHelpSettings(toast);
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
@@ -198,6 +243,7 @@ async function init() {
   render();
   scrollToCurrentHour();
   window.renglon.win?.onReset?.(() => {
+    releaseCloseLock();
     clearTimeout(openingReminderTimer);
     for (const d of document.querySelectorAll('dialog[open]')) {
       d.classList.remove('is-closing');
@@ -383,6 +429,8 @@ async function syncSettingsPage() {
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
   $('#setCloseAction').value = data.settings.closeAction;
   $('#setRememberWindow').checked = data.settings.rememberWindow;
+  $('#notificationStatus').textContent = 'Consultando avisos…';
+  $('#retryNotifications').hidden = true;
   try {
     const ns = await window.renglon.settings.getNotification();
     data.notificationSettings = ns;
@@ -396,7 +444,11 @@ async function syncSettingsPage() {
     $('#setQuietStart').value = D.hhmm(ns.quietStart);
     $('#setQuietEnd').value = D.hhmm(ns.quietEnd);
     $('#setQuietStart').disabled = $('#setQuietEnd').disabled = !ns.quietEnabled;
-  } catch {}
+    $('#notificationStatus').textContent = '';
+  } catch {
+    $('#notificationStatus').textContent = 'No se pudieron cargar los ajustes de avisos.';
+    $('#retryNotifications').hidden = false;
+  }
 }
 
 function renderSubjects() {
@@ -823,7 +875,6 @@ function renderMonth(page) {
   const year = anchor.getFullYear(), month = anchor.getMonth();
   const first = new Date(year, month, 1);
   const startGrid = D.mondayOf(first);
-  const { isArchived } = agendaContext(data);
 
   const heads = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   page.style.setProperty('--visible-days', data.settings.visibleDays.length);
@@ -857,7 +908,7 @@ function renderMonth(page) {
     top.append(numBtn);
     cell.append(top);
 
-    const items = calendarEntries(day, isArchived);
+    const items = calendarEntries(day);
     const list = el('div', 'month-items');
     for (const { thing: t, occurrenceDay, from } of items.slice(0, 4)) {
       const done = D.isDone(t, occurrenceDay);
@@ -910,7 +961,6 @@ function renderPage() {
   const nowMin = D.minutesOf(new Date());
   const firstDay = viewMode === 'day' ? viewDate : viewMonday;
   const countDays = viewMode === 'day' ? 1 : 7;
-  const { isArchived } = agendaContext(data);
 
   const markers = [dayStart];
   for (let minute = Math.floor(dayStart / 60 + 1) * 60; minute < dayEnd; minute += 60) markers.push(minute);
@@ -929,7 +979,7 @@ function renderPage() {
     const day = D.addDaysYmd(firstDay, i);
     if (viewMode === 'week' && !data.settings.visibleDays.includes(D.fromYmd(day).getDay())) continue;
     const load = days.find((d) => d.day === day);
-    const items = calendarEntries(day, isArchived);
+    const items = calendarEntries(day);
     page.append(renderRow(day, today, nowMin, load ? Math.max(0, load.demand - load.available) : 0, markers, items));
   }
   // segunda pasada: ya en el DOM, colocar en carriles para que no se pisen
@@ -1504,9 +1554,10 @@ function performUndoable(message, mutate) {
   const changes = { things: recordChanges(before, data.things), subjects: recordChanges(subjectsBefore, data.subjects) };
   const canUndo = Boolean(changes.things.length || changes.subjects.length);
   if (canUndo) lastUndo = changes;
-  void save();
+  const pending = save();
   render();
-  toast(message, { undo: canUndo });
+  void pending.then((saved) => { if (saved) toast(message, { undo: canUndo }); });
+  return pending;
 }
 
 function undoLastAction() {
@@ -1735,6 +1786,7 @@ function wire() {
     { appointmentLeadMinutes: Number(ev.target.value) },
     'Antelación de avisos actualizada.',
   );
+  $('#retryNotifications').onclick = () => syncSettingsPage();
   $('#setMorningSummary').onchange = (ev) => updateNotifications({ morningSummary: ev.target.checked });
   const minutesValue = (value) => {
     const [hours, minutes] = value.split(':').map(Number);
@@ -1774,7 +1826,7 @@ function wire() {
   $('#setFullscreenOnStart').onchange = (ev) => {
     data.settings.fullscreenOnStart = ev.target.checked;
     save();
-    toast(ev.target.checked ? 'Abrirá en pantalla completa.' : 'Abrirá en ventana maximizada.');
+    toast(ev.target.checked ? 'Abrirá en pantalla completa.' : 'Abrirá en ventana.');
   };
   $('#setAutoStart').onchange = (ev) => updateNotifications({ autoStart: ev.target.checked });
   $('#setCloseAction').onchange = async (ev) => {
@@ -1798,10 +1850,10 @@ function wire() {
       title: '¿Limpiar tareas completadas?',
       message: `Se eliminarán ${doneCount === 1 ? '1 elemento completado' : `${doneCount} elementos completados`} de tu historial. Primero se creará una copia de protección.`,
       label: 'Limpiar',
-      onConfirm: async () => {
+      onConfirm: () => withAgendaLock(async () => {
         if (!await persistence.flush()) throw new Error('Guardado pendiente');
         await window.renglon.backup.create('antes-de-limpiar');
-        performUndoable(`${doneCount} completadas limpiadas`, () => {
+        const saved = await performUndoable(`${doneCount} completadas limpiadas`, () => {
           const removed = new Set(data.things.filter((t) => t.struck).map((t) => t.id));
           data.things = data.things.filter((t) => !removed.has(t.id));
           for (const t of data.things) {
@@ -1809,20 +1861,20 @@ function wire() {
             if (removed.has(t.seriesId)) t.seriesId = null;
           }
         });
-        await persistence.flush();
+        if (!saved) throw new Error('No se pudo guardar la limpieza');
         await backupSettings.refresh();
-      },
+      }),
     });
   };
   $('#resetSettings').onclick = () => confirmRemoval({
     title: '¿Restablecer los ajustes?',
     message: 'Se recuperarán las preferencias iniciales, incluido el nombre y los avisos. Tus bloques, tareas y categorías se conservarán.',
     label: 'Restablecer ajustes',
-    onConfirm: async () => {
+    onConfirm: () => withAgendaLock(async () => {
       if (!await persistence.flush()) throw new Error('Guardado pendiente');
       await acceptRestoredData(await window.renglon.settings.reset());
       toast('Ajustes restablecidos. Tu agenda se ha conservado.');
-    },
+    }),
   });
   $('#exportDataBtn').onclick = async () => {
     try {
@@ -1835,13 +1887,15 @@ function wire() {
     const button = $('#importDataBtn');
     button.disabled = true;
     try {
-      if (!await persistence.flush()) return;
-      const res = await window.renglon.backup.importFile();
-      if (res?.error) { toast(res.error); return; }
-      if (res?.ok && res.data) {
-        await acceptRestoredData(res.data);
-        toast('Copia importada correctamente.');
-      }
+      await withAgendaLock(async () => {
+        if (!await persistence.flush()) return;
+        const res = await window.renglon.backup.importFile();
+        if (res?.error) { toast(res.error); return; }
+        if (res?.ok && res.data) {
+          await acceptRestoredData(res.data);
+          toast('Copia importada correctamente.');
+        }
+      });
     } catch { toast('No se pudo importar la copia.'); }
     finally { button.disabled = false; }
   };

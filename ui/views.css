@@ -8,7 +8,7 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.settings-page :where(button, select, input:not([type="checkbox"])) { min-height: 44px; }
+#settingsView :where(button, select, input:not([type="checkbox"])), #backupDialog button { min-height: 44px; }
 .settings-page button:active { filter: brightness(.9); }
 .settings-page button:hover { text-decoration: underline; }
 #saveStatus { font-size: 13px; color: var(--ink-soft); }
@@ -21,6 +21,14 @@
 .settings-shortcuts dd { margin: 0; }
 .settings-page summary { min-height: 44px; padding: 12px 0; }
 #dataLocation { overflow-wrap: anywhere; }
+#saveError { position: fixed; z-index: 100; bottom: 20px; left: 20px; max-width: calc(100vw - 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: var(--paper-2); color: var(--ink); border: 2px solid var(--lacre); border-radius: 8px; }
+.settings-page .settings-days { padding: 16px 22px; }
+.settings-page .settings-days legend { padding: 0; font-size: 13.5px; font-weight: 500; }
+.settings-page .settings-card > #resetAppearance { margin: 12px 22px; width: calc(100% - 44px); }
+.settings-page .settings-card > details, .settings-page .settings-card > p { margin: 12px 22px; }
+.settings-page .settings-backup-row { align-items: flex-start; }
+.settings-page .settings-backup-row .settings-inline-actions { flex-wrap: wrap; }
+.settings-page .settings-hours input[type="time"] { min-width: 0; width: 110px; }
 @media (max-width: 720px) {
   .settings-page .settings-item { align-items: flex-start; flex-direction: column; }
   .settings-page .settings-input, .settings-page .settings-select { max-width: 100%; }

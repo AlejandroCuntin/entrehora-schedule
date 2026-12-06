@@ -7,14 +7,18 @@ export function createPersistence({ getData, write, onStatus }) {
   function flush() {
     clearTimeout(timer);
     timer = null;
-    const target = revision;
     queue = queue.then(async () => {
-      if (target <= savedRevision) return true;
-      onStatus('saving');
       try {
-        await write(structuredClone(getData()));
-        savedRevision = target;
-        onStatus(savedRevision === revision ? 'saved' : 'saving');
+        while (savedRevision < revision) {
+          clearTimeout(timer);
+          timer = null;
+          const target = revision;
+          onStatus('saving');
+          const result = await write(structuredClone(getData()));
+          if (result === false) throw new Error('La escritura no se completó');
+          savedRevision = target;
+          onStatus(savedRevision === revision ? 'saved' : 'saving');
+        }
         return true;
       } catch (error) {
         console.error('No se pudieron guardar los cambios:', error);

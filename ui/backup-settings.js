@@ -1,4 +1,4 @@
-export function setupBackupSettings({ flush, acceptData, toast }) {
+export function setupBackupSettings({ flush, acceptData, toast, runExclusive }) {
   const $ = (selector) => document.querySelector(selector);
   const api = window.renglon.backup;
   const dialog = $('#backupDialog');
@@ -55,10 +55,12 @@ export function setupBackupSettings({ flush, acceptData, toast }) {
     const button = $('#createBackup');
     button.disabled = true;
     try {
-      if (!await flush()) return;
-      await api.create('manual');
-      toast('Copia creada.');
-      await refresh();
+      await runExclusive(async () => {
+        if (!await flush()) return;
+        await api.create('manual');
+        toast('Copia creada.');
+        await refresh();
+      });
     } catch { toast('No se pudo crear la copia. Revisa el espacio y los permisos de la carpeta.'); }
     finally { button.disabled = false; }
   };
@@ -72,14 +74,16 @@ export function setupBackupSettings({ flush, acceptData, toast }) {
     $('#restoreBackup').disabled = true;
     $('#backupSelect').disabled = true;
     try {
-      if (!await flush()) return;
-      const result = await api.restore(name);
-      if (result.data) {
-        await acceptData(result.data);
-        dialog.close();
-        toast('Copia restaurada.');
-        await refresh();
-      }
+      await runExclusive(async () => {
+        if (!await flush()) return;
+        const result = await api.restore(name);
+        if (result.data) {
+          await acceptData(result.data);
+          dialog.close();
+          toast('Copia restaurada.');
+          await refresh();
+        }
+      });
     } catch { toast('No se pudo restaurar la copia. La operación no se ha completado.'); }
     finally {
       $('#backupSelect').disabled = false;

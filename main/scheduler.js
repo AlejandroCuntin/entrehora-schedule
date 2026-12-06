@@ -135,6 +135,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
   const appointmentSince = leadChanged && lead >= 0 ? Math.min(since, now - lead * MINUTE - 1) : since;
   const alerts = things.flatMap((thing) => [...thingAlerts(thing, appointmentSince, now, lead)])
     .filter(({ key, at, type, day, start }) => !Object.hasOwn(sent, key)
+      && !isQuietTime(settings, new Date(at))
       && (at > since || (type === 'appointment' && +dayTime(day, start) >= now)));
   alerts.sort((a, b) => a.at - b.at);
   const notifications = catchUp && alerts.length ? [{ type: 'missed', alerts }] : alerts;
@@ -161,6 +162,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
   let needsCatchUp = true;
   let startedAt = null;
   let inFlight = false;
+  let delivery = Promise.resolve();
   let leadChanged = false;
   const failures = new Map();
 
@@ -243,7 +245,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
         record(candidate, false);
       }
     }
-    if (pending.length) void Promise.all(pending).then(finish);
+    if (pending.length) delivery = Promise.all(pending).then(finish);
     else finish();
   }
 
@@ -285,6 +287,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
       clearTimeout(timer);
       timer = undefined;
       needsCatchUp = true;
+      await delivery;
       await flush();
       await store.idle?.();
     },

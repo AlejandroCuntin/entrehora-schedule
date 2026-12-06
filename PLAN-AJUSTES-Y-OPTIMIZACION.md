@@ -4,7 +4,7 @@
 
 Mantener Entrehora como una agenda local de Windows sencilla y entendible. Mejorar los ajustes, la fiabilidad y el rendimiento sin ampliar las funciones de planificación.
 
-Este documento es un plan pendiente de ejecución. El diagnóstico inicial procede de la inspección del código; todavía no hay mediciones de rendimiento ni una validación interactiva completa.
+Implementación iniciada y guardada en 12 commits. Los ajustes esenciales, las copias y la optimización del calendario están implementados. La validación final sigue en curso; los detalles figuran en `VALIDACION-AJUSTES.md`. Las casillas de las fases originales se conservan como lista de aceptación pendiente de cierre.
 
 ## Criterios de producto
 

@@ -11,7 +11,9 @@
   "scripts": {
     "start": "electron .",
     "capturas": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/capturar-ventanas.ps1",
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\"",
+    "test:ui": "node tools/run-verification.cjs",
+    "benchmark": "node tools/run-verification.cjs --benchmark"
   },
   "devDependencies": {
     "electron": "^45.6.0",

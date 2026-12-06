@@ -197,6 +197,8 @@
 
           <section class="settings-card">
             <h3 class="settings-card-title">Avisos</h3>
+            <p id="notificationStatus" role="status"></p>
+            <button type="button" class="add-cancel-btn" id="retryNotifications" hidden>Reintentar carga de avisos</button>
             <div class="settings-item">
               <div class="settings-item-info">
                 <label for="setLead" class="settings-item-label">Avisar antes de cada bloque</label>
@@ -334,6 +336,11 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div id="saveError" role="alert" hidden>
+    <span>No se pudieron guardar los cambios. Mantén abierta la aplicación.</span>
+    <button type="button" class="add-cancel-btn" id="retryGlobalSave">Reintentar</button>
   </div>
 
   <dialog id="backupDialog" class="clean-dialog" aria-labelledby="backupTitle">

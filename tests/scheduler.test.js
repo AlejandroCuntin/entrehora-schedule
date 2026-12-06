@@ -117,6 +117,29 @@ test('el resumen espera al final del silencio aunque haya pasado su hora', () =>
   assert.equal(during(data, '2026-12-02T07:59', '2026-12-02T08:00')[0].type, 'summary');
 });
 
+test('no recupera tras reanudar los avisos que correspondían al horario de silencio', () => {
+  const data = {
+    things: [{ id: 'quiet', text: 'Aviso nocturno', kind: 'nota', remindAt: '2026-12-02T23:00' }],
+    notificationSettings: { quietEnabled: true, quietStart: 1320, quietEnd: 480 },
+  };
+  assert.deepEqual(during(data, '2026-12-02T21:00', '2026-12-03T09:00', { catchUp: true }), []);
+});
+
+test('salir espera la entrega en curso y guarda su estado antes de resolver', async () => {
+  let data = { things: [{ id: 'a', text: 'Nota', kind: 'nota', remindAt: '2026-12-02T10:00' }] };
+  let deliver;
+  const scheduler = createScheduler({
+    now: () => time('2026-12-02T10:00'),
+    store: { load: () => structuredClone(data), save: (value) => { data = value; } },
+    notify: () => new Promise((resolve) => { deliver = resolve; }),
+  });
+  scheduler.start();
+  const stopped = scheduler.stop();
+  deliver(true);
+  await stopped;
+  assert.equal(Object.keys(data.reminderState.sent).length, 1);
+});
+
 test('agrupa lo perdido tras reiniciar y guarda el punto de control sin repetir avisos', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'renglon-scheduler-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -173,7 +196,7 @@ test('un cambio de antelación no vuelve a avisar de la misma cita después de r
   assert.equal(delivered[1].type, 'missed');
 });
 
-test('no escribe en disco en comprobaciones vacías en segundo plano y vuelca al parar', () => {
+test('no escribe en disco en comprobaciones vacías en segundo plano y vuelca al parar', async () => {
   let saves = 0;
   let data = { things: [] };
   const store = {
@@ -188,7 +211,7 @@ test('no escribe en disco en comprobaciones vacías en segundo plano y vuelca al
   at += 60_000;
   scheduler.resume();
   assert.equal(saves, 0);
-  scheduler.stop();
+  await scheduler.stop();
   assert.equal(saves, 1);
   assert.equal(data.reminderState.lastCheckedAt, at);
 });

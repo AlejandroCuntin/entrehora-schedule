@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('renglon', {
     try { ok = await callback(); } catch {}
     ipcRenderer.send('data:closeReady', token, ok);
   }),
+  onCloseCanceled: (callback) => ipcRenderer.on('data:closeCanceled', callback),
   backup: {
     openFolder: () => ipcRenderer.invoke('data:openFolder'),
     exportFile: () => ipcRenderer.invoke('data:export'),
