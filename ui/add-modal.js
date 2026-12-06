@@ -47,11 +47,14 @@ function extractRepeatDays(thing) {
   return [];
 }
 
-export function createAddModal({ getSubjects, onSave, onDelete }) {
+export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSave, onDelete }) {
   const dialog = el('dialog', 'clean-dialog add-dialog schedule-block-dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
-  dialog.addEventListener('cancel', (e) => e.preventDefault());
+  let returnFocus = null;
+  dialog.addEventListener('close', () => {
+    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  });
 
   const form = el('form', 'add-dialog-form');
   form.method = 'dialog';
@@ -325,7 +328,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
   function rebuildEndOptions() {
     endSelect.replaceChildren();
     if (state.start == null) return;
-    const targetEnd = state.start + (state.minutes || 60);
+    const targetEnd = state.start + (state.minutes || getDefaultMinutes());
     const max = Math.max(state.start + DAY_MAX, targetEnd);
     const ends = new Set([targetEnd]);
     for (let end = Math.ceil((state.start + 15) / 15) * 15; end <= max; end += 15) ends.add(end);
@@ -348,7 +351,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
       endWrap.hidden = true;
       durWrap.hidden = true;
     } else {
-      if (!state.minutes) state.minutes = 60;
+      if (!state.minutes) state.minutes = getDefaultMinutes();
       startSelect.value = String(state.start);
       endWrap.hidden = false;
       durWrap.hidden = false;
@@ -362,7 +365,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
       state.start = null;
       state.minutes = 0;
     } else {
-      const prevDur = state.minutes >= 15 ? state.minutes : 60;
+      const prevDur = state.minutes >= 15 ? state.minutes : getDefaultMinutes();
       state.start = Number(startSelect.value);
       state.minutes = prevDur;
     }
@@ -454,7 +457,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
     let day = null;
     let repeat = null;
     const start = state.start;
-    const minutes = start != null ? state.minutes || 60 : 0;
+    const minutes = start != null ? state.minutes || getDefaultMinutes() : 0;
 
     if (state.mode === 'day') {
       day = dateInput.value || today;
@@ -498,6 +501,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
   });
 
   function open(existingThingOrOpts) {
+    if (!dialog.open) returnFocus = document.activeElement;
     const opts = existingThingOrOpts || {};
     const isEditing = Boolean(opts.id);
     const today = D.ymd(new Date());
@@ -522,7 +526,7 @@ export function createAddModal({ getSubjects, onSave, onDelete }) {
     syncQuickDates();
 
     state.start = opts.start != null ? Number(opts.start) : null;
-    state.minutes = opts.minutes ? Number(opts.minutes) : (state.start != null ? 60 : 0);
+    state.minutes = opts.minutes != null ? Number(opts.minutes) : (state.start != null ? getDefaultMinutes() : 0);
     syncTimeControls();
 
     const repDays = extractRepeatDays(opts);

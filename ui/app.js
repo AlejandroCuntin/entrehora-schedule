@@ -76,6 +76,7 @@ async function init() {
   renderTheme();
   addModal = createAddModal({
     getSubjects: () => data.subjects,
+    getDefaultMinutes: () => data.settings.defaultMinutes,
     onSave: (payload) => {
       if (payload.id) {
         const { id, ...changes } = payload;
