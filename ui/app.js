@@ -428,9 +428,17 @@ function confirmRemoval({ title, message, label, onConfirm }) {
   const close = () => { cleanup(); dlg.close(); };
   cancel.onclick = close;
   dlg.onclick = (ev) => { if (ev.target === dlg) close(); };
-  ok.onclick = () => {
-    close();
-    onConfirm();
+  ok.onclick = async () => {
+    ok.disabled = cancel.disabled = true;
+    dlg.onclick = null;
+    const preventCancel = (event) => event.preventDefault();
+    dlg.addEventListener('cancel', preventCancel);
+    try { await onConfirm(); close(); }
+    catch { toast('No se pudo completar la operación. Inténtalo de nuevo.'); }
+    finally {
+      ok.disabled = cancel.disabled = false;
+      dlg.removeEventListener('cancel', preventCancel);
+    }
   };
   dlg.showModal();
   cancel.focus();
@@ -1790,13 +1798,34 @@ function wire() {
     }
     confirmRemoval({
       title: '¿Limpiar tareas completadas?',
-      message: `Se eliminarán ${doneCount === 1 ? '1 elemento completado' : `${doneCount} elementos completados`} de tu historial.`,
+      message: `Se eliminarán ${doneCount === 1 ? '1 elemento completado' : `${doneCount} elementos completados`} de tu historial. Primero se creará una copia de protección.`,
       label: 'Limpiar',
-      onConfirm: () => performUndoable(`${doneCount} completadas limpiadas`, () => {
-        data.things = data.things.filter((t) => !t.struck);
-      }),
+      onConfirm: async () => {
+        if (!await persistence.flush()) throw new Error('Guardado pendiente');
+        await window.renglon.backup.create('antes-de-limpiar');
+        performUndoable(`${doneCount} completadas limpiadas`, () => {
+          const removed = new Set(data.things.filter((t) => t.struck).map((t) => t.id));
+          data.things = data.things.filter((t) => !removed.has(t.id));
+          for (const t of data.things) {
+            if (removed.has(t.blockId)) t.blockId = null;
+            if (removed.has(t.seriesId)) t.seriesId = null;
+          }
+        });
+        await persistence.flush();
+        await backupSettings.refresh();
+      },
     });
   };
+  $('#resetSettings').onclick = () => confirmRemoval({
+    title: '¿Restablecer los ajustes?',
+    message: 'Se recuperarán las preferencias iniciales, incluido el nombre y los avisos. Tus bloques, tareas y categorías se conservarán.',
+    label: 'Restablecer ajustes',
+    onConfirm: async () => {
+      if (!await persistence.flush()) throw new Error('Guardado pendiente');
+      await acceptRestoredData(await window.renglon.settings.reset());
+      toast('Ajustes restablecidos. Tu agenda se ha conservado.');
+    },
+  });
   $('#exportDataBtn').onclick = async () => {
     try {
       if (!await persistence.flush()) return;

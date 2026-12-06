@@ -8,7 +8,7 @@ import { createNotifier } from './notifications.js';
 import { createScheduler } from './scheduler.js';
 import { createEntrehoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
-import { normalizeNotifications, isQuietTime } from '../ui/settings.js';
+import { normalizeSettings, normalizeNotifications, isQuietTime } from '../ui/settings.js';
 import { fitWindow } from './window-state.js';
 
 // Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
@@ -121,6 +121,16 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('window:close', () => { win?.close(); });
     ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
     ipcMain.handle('settings:getNotification', () => store.loadRef().notificationSettings || {});
+    ipcMain.handle('settings:reset', async () => {
+      if (LOGIN_AVAILABLE) setAutoStart(false, true);
+      await store.update((data) => mergeWithSchedulerState({
+        ...data, settings: normalizeSettings(), notificationSettings: normalizeNotifications(),
+      }));
+      applyWindowChrome(store.loadRef().settings);
+      tray?.refresh();
+      scheduler?.settingsChanged();
+      return store.load();
+    });
     ipcMain.handle('settings:updateNotification', async (_event, changes) => {
       if (!await updateNotificationSettings(changes)) throw new Error('No se pudieron guardar los avisos.');
       return store.loadRef().notificationSettings || {};

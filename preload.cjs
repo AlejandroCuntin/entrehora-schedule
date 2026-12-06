@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('renglon', {
     restore: (name) => ipcRenderer.invoke('backup:restore', name),
   },
   settings: {
+    reset: () => ipcRenderer.invoke('settings:reset'),
     getNotification: () => ipcRenderer.invoke('settings:getNotification'),
     updateNotification: (changes) => ipcRenderer.invoke('settings:updateNotification', changes),
   },
