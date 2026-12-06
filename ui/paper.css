@@ -132,7 +132,7 @@ button:disabled { cursor: not-allowed; }
   --activity-gutter: 0px;
   --time-inset: 20px;
   display: grid;
-  grid-template-columns: var(--ruler-width) repeat(7, minmax(114px, 1fr));
+  grid-template-columns: var(--ruler-width) repeat(var(--visible-days, 7), minmax(114px, 1fr));
   grid-template-rows: max-content max-content max-content;
   grid-auto-flow: column;
   align-content: start;

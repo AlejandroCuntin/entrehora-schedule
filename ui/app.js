@@ -352,6 +352,10 @@ async function syncSettingsPage() {
     b.classList.toggle('active', b.dataset.defaultView === curView);
   }
   $('#setDefaultDuration').value = String(data.settings.defaultMinutes || 60);
+  $('#setSnap').value = String(data.settings.snapMinutes);
+  for (const input of document.querySelectorAll('[name="visibleDay"]')) {
+    input.checked = data.settings.visibleDays.includes(Number(input.value));
+  }
   $('#setOpeningReminder').checked = data.settings.openingReminder !== false;
   $('#setOpeningSound').checked = data.settings.openingSound !== false;
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
@@ -785,7 +789,10 @@ function renderMonth(page) {
   const { isArchived } = agendaContext(data);
 
   const heads = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-  for (const name of heads) page.append(el('div', 'month-head', name));
+  page.style.setProperty('--visible-days', data.settings.visibleDays.length);
+  heads.forEach((name, index) => {
+    if (data.settings.visibleDays.includes((index + 1) % 7)) page.append(el('div', 'month-head', name));
+  });
 
   // 42 celdas (6 semanas) o 35 si caben
   const lastOfMonth = new Date(year, month + 1, 0);
@@ -794,6 +801,7 @@ function renderMonth(page) {
 
   for (let i = 0; i < cells; i++) {
     const d = D.addDays(startGrid, i);
+    if (!data.settings.visibleDays.includes(d.getDay())) continue;
     const day = D.ymd(d);
     const otherMonth = d.getMonth() !== month;
     const cell = el('div', `month-cell${otherMonth ? ' other-month' : ''}${day === today ? ' today' : ''}`);
@@ -854,6 +862,7 @@ function renderPage() {
   const page = $('#page');
   if (viewMode === 'month') { renderMonth(page); return; }
   page.className = viewMode === 'day' ? 'mode-day' : 'mode-week';
+  page.style.setProperty('--visible-days', data.settings.visibleDays.length);
   const { scrollTop, scrollLeft } = page;
   const { dayStart, dayEnd } = data.settings;
   const ruler = el('div', 'time-column');
@@ -881,6 +890,7 @@ function renderPage() {
   const { days } = planningContext(data, firstDay, countDays);
   for (let i = 0; i < countDays; i++) {
     const day = D.addDaysYmd(firstDay, i);
+    if (viewMode === 'week' && !data.settings.visibleDays.includes(D.fromYmd(day).getDay())) continue;
     const load = days.find((d) => d.day === day);
     const items = calendarEntries(day, isArchived);
     page.append(renderRow(day, today, nowMin, load ? Math.max(0, load.demand - load.available) : 0, markers, items));
@@ -1098,12 +1108,13 @@ function startResize(e, cardEl, t, edge = 'bottom') {
   const move = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
     const tr = track.getBoundingClientRect();
-    const raw = Math.round(((ev.clientY - tr.top) / tr.height * span() + dayStart) / 15) * 15;
+    const step = data.settings.snapMinutes;
+    const raw = Math.round(((ev.clientY - tr.top) / tr.height * span() + dayStart) / step) * step;
     if (edge === 'top') {
-      start = Math.max(dayStart, Math.min(dayEnd - 15, initialEnd - 15, raw));
+      start = Math.max(dayStart, Math.min(dayEnd - step, initialEnd - step, raw));
       cardEl.style.top = `${timePosition(start)}%`;
     } else {
-      end = Math.max(start + 15, Math.min(dayEnd, raw));
+      end = Math.max(start + step, Math.min(dayEnd, raw));
     }
     const visibleStart = Math.max(start, dayStart);
     const px = (Math.min(end, dayEnd) - visibleStart) / span() * track.clientHeight;
@@ -1667,6 +1678,22 @@ function wire() {
     save();
     toast('Duración por defecto actualizada.');
   };
+  $('#setSnap').onchange = (ev) => {
+    data.settings.snapMinutes = Number(ev.target.value);
+    save();
+  };
+  for (const input of document.querySelectorAll('[name="visibleDay"]')) {
+    input.onchange = () => {
+      const selected = [...document.querySelectorAll('[name="visibleDay"]:checked')].map((node) => Number(node.value));
+      if (!selected.length) {
+        input.checked = true;
+        toast('Mantén al menos un día visible.');
+        return;
+      }
+      data.settings.visibleDays = selected;
+      save();
+    };
+  }
 
   const updateNotifications = async (patch, message) => {
     try {
@@ -1770,12 +1797,13 @@ function startSlotSelection(e, day, track) {
   e.preventDefault();
   try { track.setPointerCapture?.(e.pointerId); } catch {}
   const { dayStart, dayEnd } = data.settings;
+  const step = data.settings.snapMinutes;
   const snapMin = (clientY) => {
     const tr = track.getBoundingClientRect();
-    const raw = Math.round(((clientY - tr.top) / tr.height * span() + dayStart) / 15) * 15;
+    const raw = Math.round(((clientY - tr.top) / tr.height * span() + dayStart) / step) * step;
     return Math.max(dayStart, Math.min(dayEnd, raw));
   };
-  const anchor = Math.min(dayEnd - 15, snapMin(e.clientY));
+  const anchor = Math.min(dayEnd - step, snapMin(e.clientY));
   const sy = e.clientY;
   let dragged = false;
   let draftEl = null;
@@ -1789,10 +1817,10 @@ function startSlotSelection(e, day, track) {
     const m = snapMin(ev.clientY);
     if (m >= anchor) {
       curStart = anchor;
-      curEnd = Math.max(anchor + 15, Math.min(dayEnd, m));
+      curEnd = Math.max(anchor + step, Math.min(dayEnd, m));
     } else {
       curStart = Math.max(dayStart, m);
-      curEnd = Math.min(dayEnd, anchor + 15);
+      curEnd = Math.min(dayEnd, anchor + step);
     }
     if (!draftEl) {
       draftEl = el('div', 'slot-draft');
@@ -1847,8 +1875,9 @@ function startDrag(e, src) {
     const tr = track.getBoundingClientRect();
     const blockTopY = y - offY;
     const rawMinutes = ((blockTopY - tr.top) / tr.height) * span() + dayStart;
-    const snapped = Math.round(rawMinutes / 15) * 15;
-    const maxStart = dayEnd - 15;
+    const step = data.settings.snapMinutes;
+    const snapped = Math.round(rawMinutes / step) * step;
+    const maxStart = dayEnd - step;
     return { ...targetDay, track, start: Math.max(dayStart, Math.min(maxStart, snapped)) };
   };
 

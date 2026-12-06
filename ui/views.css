@@ -751,7 +751,7 @@ details[open] > .tasks-completed-summary::before {
 /* ---------- vista Mes completo ---------- */
 #page.mode-month {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--visible-days, 7), minmax(0, 1fr));
   grid-template-rows: auto;
   grid-auto-rows: minmax(112px, 1fr);
   grid-auto-flow: row;
