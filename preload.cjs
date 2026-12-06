@@ -12,6 +12,10 @@ contextBridge.exposeInMainWorld('renglon', {
     openFolder: () => ipcRenderer.invoke('data:openFolder'),
     exportFile: () => ipcRenderer.invoke('data:export'),
     importFile: () => ipcRenderer.invoke('data:import'),
+    list: () => ipcRenderer.invoke('backup:list'),
+    create: (reason) => ipcRenderer.invoke('backup:create', reason),
+    preview: (name) => ipcRenderer.invoke('backup:preview', name),
+    restore: (name) => ipcRenderer.invoke('backup:restore', name),
   },
   settings: {
     getNotification: () => ipcRenderer.invoke('settings:getNotification'),

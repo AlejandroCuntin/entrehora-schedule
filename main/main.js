@@ -128,6 +128,31 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('data:openFolder', async () => {
       return !(await shell.openPath(app.getPath('userData')));
     });
+    ipcMain.handle('backup:list', async () => {
+      await store.idle();
+      return { copies: store.listBackups(), error: store.backupError, folder: store.backupDir };
+    });
+    ipcMain.handle('backup:create', (_event, reason) => store.createBackup(reason));
+    ipcMain.handle('backup:preview', (_event, name) => {
+      const data = store.readBackup(name);
+      return { things: data.things.length, subjects: data.subjects.length };
+    });
+    ipcMain.handle('backup:restore', async (_event, name) => {
+      const restored = store.readBackup(name);
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'warning', message: '¿Restaurar esta copia?',
+        detail: `${restored.things.length} elementos y ${restored.subjects.length} categorías. Se guardará una copia de protección de la agenda actual.`,
+        buttons: ['Cancelar', 'Restaurar'], defaultId: 0, cancelId: 0,
+      });
+      if (response !== 1) return { canceled: true };
+      await store.createBackup('antes-de-restaurar');
+      await store.update(() => mergeWithSchedulerState(restored));
+      applyWindowChrome(restored.settings);
+      if (LOGIN_AVAILABLE) setAutoStart(restored.notificationSettings.autoStart);
+      tray?.refresh();
+      scheduler?.settingsChanged();
+      return { data: store.load() };
+    });
     ipcMain.handle('data:export', async () => {
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
         title: 'Exportar copia de seguridad de Entrehora',
@@ -135,7 +160,8 @@ if (!app.requestSingleInstanceLock()) {
         filters: [{ name: 'Copia JSON', extensions: ['json'] }],
       });
       if (canceled || !filePath) return { canceled: true };
-      fs.writeFileSync(filePath, JSON.stringify(store.load(), null, 2), 'utf8');
+      await store.idle();
+      await fs.promises.writeFile(filePath, JSON.stringify(store.load(), null, 2), 'utf8');
       return { ok: true, filePath };
     });
     ipcMain.handle('data:import', async () => {
@@ -161,7 +187,7 @@ if (!app.requestSingleInstanceLock()) {
       });
       if (response !== 1) return { canceled: true };
       try {
-        store.backupBeforeImport();
+        await store.createBackup('antes-de-importar');
         await store.update(() => mergeWithSchedulerState(restored));
       } catch {
         return { error: 'No se pudo guardar la copia o restaurar la agenda.' };

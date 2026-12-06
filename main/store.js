@@ -19,6 +19,8 @@ export class Store {
     this._size = -1;
     this._dirEnsured = false;
     this._lastBackupDay = null;
+    this._lastBackupHour = null;
+    this.backupError = null;
     this._queue = Promise.resolve();
   }
 
@@ -73,7 +75,7 @@ export class Store {
       await fs.promises.rename(tmp, this.file);
       this._data = data;
       this._syncStat();
-      try { this.backup(); }
+      try { await this.backupAsync(); }
       catch (error) {
         this.backupError = error.message;
         console.error('No se pudo crear la copia automática:', error);
@@ -121,18 +123,69 @@ export class Store {
     for (const old of all.slice(30)) fs.unlinkSync(path.join(this.backupDir, old));
   }
 
+  async backupAsync() {
+    const day = today();
+    const hour = `${day}-${new Date().getHours()}`;
+    await fs.promises.mkdir(this.backupDir, { recursive: true });
+    const daily = path.join(this.backupDir, `renglon-${day}.json`);
+    const tmp = `${daily}.tmp`;
+    await fs.promises.copyFile(this.file, tmp);
+    await fs.promises.rename(tmp, daily);
+    if (hour !== this._lastBackupHour) {
+      await fs.promises.copyFile(this.file, path.join(this.backupDir, `renglon-${day}-auto-${Date.now()}.json`));
+      this._lastBackupHour = hour;
+    }
+    const files = this.backupFiles();
+    const groups = [
+      [files.filter((name) => /^renglon-\d{4}-\d{2}-\d{2}\.json$/.test(name)), 30],
+      [files.filter((name) => name.includes('-auto-')), 48],
+      [files.filter((name) => name.includes('-manual-')), 20],
+      [files.filter((name) => name.includes('-antes-de-')), 20],
+    ];
+    for (const [names, keep] of groups) {
+      for (const name of names.slice(keep)) await fs.promises.unlink(path.join(this.backupDir, name));
+    }
+    this.backupError = null;
+  }
+
+  async createBackup(reason = 'manual') {
+    if (!['manual', 'antes-de-importar', 'antes-de-restaurar', 'antes-de-limpiar'].includes(reason)) throw new Error('Tipo de copia no válido.');
+    await this.idle();
+    await fs.promises.mkdir(this.backupDir, { recursive: true });
+    const name = `renglon-${today()}-${reason}-${Date.now()}.json`;
+    await fs.promises.writeFile(path.join(this.backupDir, name), JSON.stringify(this.load()), { flag: 'wx' });
+    this.backupError = null;
+    return name;
+  }
+
+  readBackup(name) {
+    if (typeof name !== 'string' || !this.backupFiles().includes(name)) throw new Error('No se encuentra la copia.');
+    return normalizeAgenda(JSON.parse(fs.readFileSync(path.join(this.backupDir, name), 'utf8')));
+  }
+
+  listBackups() {
+    if (!fs.existsSync(this.backupDir)) return [];
+    return this.backupFiles().map((name) => {
+      const file = path.join(this.backupDir, name);
+      const { mtimeMs, size } = fs.statSync(file);
+      return { name, modified: mtimeMs, size };
+    }).sort((a, b) => b.modified - a.modified);
+  }
+
   backupFiles() {
     const sortKey = (name) => {
-      const [date, beforeImport] = name.slice('renglon-'.length, -'.json'.length).split('-antes-de-importar-');
-      return `${date}-${beforeImport || '0'}`;
+      const stem = name.slice('renglon-'.length, -'.json'.length);
+      const date = stem.slice(0, 10);
+      const stamp = /-(\d+)$/.exec(stem.slice(10))?.[1] || '0';
+      return `${date}-${stamp}`;
     };
-    return fs.readdirSync(this.backupDir).filter((name) => /^renglon-\d{4}-\d{2}-\d{2}(?:-antes-de-importar-\d+)?\.json$/.test(name))
+    return fs.readdirSync(this.backupDir).filter((name) => /^renglon-\d{4}-\d{2}-\d{2}(?:-(?:auto|manual|antes-de-importar|antes-de-restaurar|antes-de-limpiar)-\d+)?\.json$/.test(name))
       .sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
   }
 
   latestBackup() {
     if (!fs.existsSync(this.backupDir)) return null;
-    for (const name of this.backupFiles()) {
+    for (const { name } of this.listBackups()) {
       const file = path.join(this.backupDir, name);
       try {
         return { file, data: normalizeAgenda(JSON.parse(fs.readFileSync(file, 'utf8'))) };

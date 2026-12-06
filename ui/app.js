@@ -11,6 +11,7 @@ import { agendaContext, isInboxItem, searchAgenda } from './agenda-overview.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS } from './settings.js';
+import { setupBackupSettings } from './backup-settings.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -34,6 +35,16 @@ const organizeTabs = new Set(['tasks', 'subjects']);
 let dragging = false;
 let lastUndo = null;
 let searchLimit = 60;
+let backupSettings;
+
+async function acceptRestoredData(restored) {
+  data = restored;
+  lastUndo = null;
+  renderTheme();
+  updateCloseLabel();
+  render();
+  await syncSettingsPage();
+}
 
 const todayStr = () => D.ymd(new Date());
 const span = () => data.settings.dayEnd - data.settings.dayStart;
@@ -170,6 +181,7 @@ async function init() {
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
   wire();
+  backupSettings = setupBackupSettings({ flush: persistence.flush, acceptData: acceptRestoredData, toast });
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }
@@ -331,6 +343,7 @@ function confirmDeleteSubject(s) {
 }
 
 async function syncSettingsPage() {
+  void backupSettings?.refresh();
   $('#setName').value = data.settings.name || '';
   for (const [selector, value] of [['#setDayStart', data.settings.dayStart], ['#setDayEnd', data.settings.dayEnd]]) {
     const select = $(selector);
@@ -1786,6 +1799,7 @@ function wire() {
   };
   $('#exportDataBtn').onclick = async () => {
     try {
+      if (!await persistence.flush()) return;
       const res = await window.renglon.backup.exportFile();
       if (res?.ok) toast('Copia exportada correctamente.');
     } catch { toast('No se pudo exportar la copia.'); }
@@ -1794,14 +1808,11 @@ function wire() {
     const button = $('#importDataBtn');
     button.disabled = true;
     try {
+      if (!await persistence.flush()) return;
       const res = await window.renglon.backup.importFile();
       if (res?.error) { toast(res.error); return; }
       if (res?.ok && res.data) {
-        data = res.data;
-        lastUndo = null;
-        renderTheme();
-        render();
-        void syncSettingsPage();
+        await acceptRestoredData(res.data);
         toast('Copia importada correctamente.');
       }
     } catch { toast('No se pudo importar la copia.'); }

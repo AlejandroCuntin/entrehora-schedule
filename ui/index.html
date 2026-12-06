@@ -295,19 +295,38 @@
             <div class="settings-backup-row">
               <div class="settings-item-info">
                 <h3 class="settings-card-title">Datos y copias de seguridad</h3>
-                <span class="settings-item-desc">Tus datos viven solo en este ordenador, con copia automática diaria.</span>
+                <span class="settings-item-desc">La copia del día se actualiza al guardar. Se conservan 30 días y hasta 48 versiones automáticas adicionales, una por hora de uso.</span>
+                <p id="backupStatus" role="status"></p>
+                <p id="backupFolder" class="settings-item-desc"></p>
               </div>
               <div class="settings-inline-actions">
                 <button type="button" class="add-cancel-btn" id="clearCompletedBtn">Limpiar completadas</button>
                 <button type="button" class="add-cancel-btn" id="exportDataBtn">Exportar copia</button>
                 <button type="button" class="add-cancel-btn" id="importDataBtn">Importar copia</button>
+                <button type="button" class="add-cancel-btn" id="createBackup">Crear copia ahora</button>
+                <button type="button" class="add-cancel-btn" id="showBackups">Restaurar copia</button>
+                <button type="button" class="add-cancel-btn" id="openDataFolder">Abrir carpeta de datos</button>
               </div>
             </div>
+            <p class="settings-item-desc">Para protegerte ante la pérdida del disco, exporta una copia a otra ubicación. Se conservan hasta 20 copias manuales y 20 de protección.</p>
           </section>
         </div>
       </div>
     </section>
   </div>
+
+  <dialog id="backupDialog" class="clean-dialog" aria-labelledby="backupTitle">
+    <div class="clean-dialog-body">
+      <h2 id="backupTitle">Restaurar una copia</h2>
+      <label for="backupSelect">Copia disponible</label>
+      <select id="backupSelect" class="settings-select"></select>
+      <p id="backupPreview" role="status"></p>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="closeBackups">Cancelar</button>
+        <button type="button" class="primary-btn" id="restoreBackup" disabled>Restaurar copia</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="confirmDialog" class="clean-dialog confirm-dialog" aria-labelledby="confirmTitle">
     <div class="confirm-body">
