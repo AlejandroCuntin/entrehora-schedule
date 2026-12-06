@@ -10,6 +10,7 @@ import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, searchAgenda } from './agenda-overview.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
+import { DEFAULT_SETTINGS } from './settings.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -46,13 +47,17 @@ const fullDate = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric'
 const fullDateWithYear = new Intl.DateTimeFormat('es', { dateStyle: 'full' });
 
 function renderTheme() {
-  const light = data.settings.theme === 'light';
+  const light = data.settings.theme === 'light'
+    || (data.settings.theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches);
   const palette = data.settings.palette === 'blue' ? 'blue' : 'amber';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.palette = palette;
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
-  $('#themeDark')?.classList.toggle('active', !light);
-  $('#themeLight')?.classList.toggle('active', light);
+  for (const [id, value] of [['themeDark', 'dark'], ['themeLight', 'light'], ['themeSystem', 'system']]) {
+    const button = $(`#${id}`);
+    button?.classList.toggle('active', data.settings.theme === value);
+    button?.setAttribute('aria-pressed', String(data.settings.theme === value));
+  }
   $('#paletteAmber')?.classList.toggle('active', palette === 'amber');
   $('#paletteBlue')?.classList.toggle('active', palette === 'blue');
 }
@@ -85,6 +90,9 @@ async function init() {
   viewMonday = D.ymd(D.mondayOf(new Date()));
   if (['day', 'week', 'month'].includes(data.settings.defaultView)) viewMode = data.settings.defaultView;
   renderTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (data.settings.theme === 'system') renderTheme();
+  });
   addModal = createAddModal({
     getSubjects: () => data.subjects,
     getDefaultMinutes: () => data.settings.defaultMinutes,
@@ -1606,6 +1614,13 @@ function wire() {
   });
   $('#themeDark').onclick = () => { data.settings.theme = 'dark'; renderTheme(); save(); };
   $('#themeLight').onclick = () => { data.settings.theme = 'light'; renderTheme(); save(); };
+  $('#themeSystem').onclick = () => { data.settings.theme = 'system'; renderTheme(); save(); };
+  $('#resetAppearance').onclick = async () => {
+    for (const key of ['theme', 'palette', 'fontPx']) data.settings[key] = DEFAULT_SETTINGS[key];
+    renderTheme();
+    if (await save()) toast('Apariencia restablecida.');
+    await syncSettingsPage();
+  };
   $('#paletteAmber').onclick = () => { data.settings.palette = 'amber'; renderTheme(); save(); };
   $('#paletteBlue').onclick = () => { data.settings.palette = 'blue'; renderTheme(); save(); };
   const applyFontPx = (px) => {

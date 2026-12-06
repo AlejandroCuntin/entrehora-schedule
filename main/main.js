@@ -107,7 +107,8 @@ if (!app.requestSingleInstanceLock()) {
       if (LOGIN_AVAILABLE) ensureWindowsShortcuts();
     }
     store = new Store(app.getPath('userData'));
-    nativeTheme.themeSource = store.loadRef().settings?.theme === 'light' ? 'light' : 'dark';
+    nativeTheme.themeSource = store.loadRef().settings.theme;
+    nativeTheme.on('updated', () => applyWindowChrome(store.loadRef().settings));
 
     ipcMain.handle('data:load', () => store.load());
     ipcMain.handle('data:save', async (_event, data) => {
@@ -296,7 +297,7 @@ function showWindow() {
 }
 
 function windowChromeColors(settings) {
-  const light = settings?.theme === 'light';
+  const light = settings?.theme === 'light' || (settings?.theme === 'system' && !nativeTheme.shouldUseDarkColors);
   const amber = settings?.palette !== 'blue';
   const color = amber
     ? (light ? '#f6f5f2' : '#0e0e10')
@@ -314,7 +315,8 @@ function zoomFromSettings(settings) {
 }
 
 function applyWindowChrome(settings) {
-  nativeTheme.themeSource = settings?.theme === 'light' ? 'light' : 'dark';
+  const source = settings?.theme || 'dark';
+  if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source;
   if (!win || win.isDestroyed()) return;
   const { color, symbolColor } = windowChromeColors(settings);
   win.setBackgroundColor(color);

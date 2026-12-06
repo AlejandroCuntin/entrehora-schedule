@@ -84,7 +84,7 @@
 
         <div class="settings-grid">
           <section class="settings-card">
-            <h3 class="settings-card-title">Apariencia y horario</h3>
+            <h3 class="settings-card-title">Apariencia</h3>
             <div class="settings-item">
               <div class="settings-item-info">
                 <label for="setName" class="settings-item-label">Tu nombre</label>
@@ -95,11 +95,12 @@
             <div class="settings-item">
               <div class="settings-item-info">
                 <span class="settings-item-label">Tema</span>
-                <span class="settings-item-desc">Oscuro o claro.</span>
+                <span class="settings-item-desc">El modo sistema sigue el tema de Windows.</span>
               </div>
               <div class="range-tabs" role="group" aria-label="Tema">
                 <button type="button" class="range-btn" id="themeDark">Oscuro</button>
                 <button type="button" class="range-btn" id="themeLight">Claro</button>
+                <button type="button" class="range-btn" id="themeSystem">Sistema</button>
               </div>
             </div>
             <div class="settings-item">
@@ -114,11 +115,11 @@
             </div>
             <div class="settings-item">
               <div class="settings-item-info">
-                <span class="settings-item-label">Tamaño del texto</span>
-                <span class="settings-item-desc">Preajuste o píxeles exactos (11–26 px).</span>
+                <span class="settings-item-label">Tamaño de la interfaz</span>
+                <span class="settings-item-desc">Amplía textos y controles. Tamaño de referencia: 11 a 26 px.</span>
               </div>
               <div class="settings-font-controls">
-                <div class="range-tabs" role="group" aria-label="Tamaño del texto">
+                <div class="range-tabs" role="group" aria-label="Tamaño de la interfaz">
                   <button type="button" class="range-btn" data-font-px="14">Normal</button>
                   <button type="button" class="range-btn" data-font-px="16">Grande</button>
                   <button type="button" class="range-btn" data-font-px="18">Muy grande</button>
@@ -129,6 +130,11 @@
                 </label>
               </div>
             </div>
+            <button type="button" class="add-cancel-btn" id="resetAppearance">Restablecer apariencia</button>
+          </section>
+
+          <section class="settings-card">
+            <h3 class="settings-card-title">Calendario</h3>
             <div class="settings-item">
               <div class="settings-item-info">
                 <span class="settings-item-label">Vista al abrir</span>

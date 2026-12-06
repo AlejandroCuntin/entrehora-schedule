@@ -2,6 +2,26 @@
    Vistas, pestañas, vista de tareas, vista de tiempo, modal de añadir y botones
    ========================================================================== */
 
+:where(button, a[href], summary, select, label[for], label:has(input), input[type="checkbox"]) { cursor: pointer; }
+:where(button, input, select):disabled { cursor: not-allowed; opacity: .6; }
+.settings-page :where(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.settings-page :where(button, select, input:not([type="checkbox"])) { min-height: 44px; }
+.settings-page button:active { filter: brightness(.9); }
+.settings-page button:hover { text-decoration: underline; }
+#saveStatus { font-size: 13px; color: var(--ink-soft); }
+@media (max-width: 720px) {
+  .settings-page .settings-item { align-items: flex-start; flex-direction: column; }
+  .settings-page .settings-input, .settings-page .settings-select { max-width: 100%; }
+  .settings-page .settings-font-controls, .settings-page .settings-inline-actions { flex-wrap: wrap; }
+  .settings-page .range-tabs { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
 /* --- Pestañas de navegación en cabecera (minimalistas) --- */
 .page-tabs {
   display: inline-flex;
