@@ -1,11 +1,9 @@
 import { addDaysYmd, diffDays, fromYmd, isDone, isOccurrenceExcluded, occursOn, ymd } from '../ui/dates.js';
 import { agendaContext } from '../ui/agenda-overview.js';
+import { DEFAULT_NOTIFICATIONS, isQuietTime } from '../ui/settings.js';
 
 export const CHECK_INTERVAL = 60_000;
-export const DEFAULT_NOTIFICATION_SETTINGS = {
-  appointmentLeadMinutes: 15,
-  morningSummary: false,
-};
+export const DEFAULT_NOTIFICATION_SETTINGS = DEFAULT_NOTIFICATIONS;
 
 const MINUTE = 60_000;
 const MORNING_TIME = 9 * 60;
@@ -143,7 +141,9 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
 
   const today = ymd(new Date(now));
   const summaryKey = `summary:${today}`;
-  if (settings.morningSummary && summaryReady && !Object.hasOwn(sent, summaryKey)) {
+  const summaryDue = +dayTime(today, settings.summaryMinutes);
+  if (settings.morningSummary && summaryReady && now >= summaryDue
+      && !isQuietTime(settings, new Date(now)) && !Object.hasOwn(sent, summaryKey)) {
     const agenda = things
       .filter((thing) => !thing.protected && thing.kind !== 'hueco' && occursOn(thing, today) && isPending(thing, today))
       .sort((a, b) => (startMinutes(a.start) ?? 1440) - (startMinutes(b.start) ?? 1440));
@@ -152,7 +152,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
   return notifications;
 }
 
-const SUMMARY_DELAY = 2 * MINUTE;
+const SUMMARY_DELAY = 0;
 
 export function createScheduler({ store, notify, now = Date.now }) {
   let timer;

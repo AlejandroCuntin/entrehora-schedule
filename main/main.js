@@ -8,7 +8,7 @@ import { createNotifier } from './notifications.js';
 import { createScheduler } from './scheduler.js';
 import { createEntrehoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
-import { normalizeNotifications } from '../ui/settings.js';
+import { normalizeNotifications, isQuietTime } from '../ui/settings.js';
 import { fitWindow } from './window-state.js';
 
 // Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
@@ -209,8 +209,11 @@ if (!app.requestSingleInstanceLock()) {
       loginAvailable: LOGIN_AVAILABLE,
     });
     if (LOGIN_AVAILABLE) setAutoStart(store.loadRef().notificationSettings?.autoStart !== false);
-    notify = createNotifier({ icon: ICON, open: openFromNotification });
-    scheduler = createScheduler({ store, notify });
+    notify = createNotifier({ icon: ICON, open: openFromNotification, getSettings: () => store.loadRef().notificationSettings });
+    scheduler = createScheduler({ store, notify: (notice) => {
+      if (isQuietTime(store.loadRef().notificationSettings)) return true;
+      return notify(notice);
+    } });
     scheduler.start();
     powerMonitor.on('suspend', scheduler.suspend);
     powerMonitor.on('resume', scheduler.resume);
@@ -249,19 +252,23 @@ function setAutoStart(openAtLogin, requested = false) {
     if (requested || app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
       app.setLoginItemSettings({ ...launch, name: 'Renglon', openAtLogin });
     }
+    if (requested && app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
+      throw new Error('Windows no confirmó el cambio de inicio.');
+    }
   } catch (error) {
     console.error('No se pudo cambiar el inicio de Entrehora con Windows:', error);
+    if (requested) throw error;
   }
 }
 
 async function updateNotificationSettings(changes) {
   try {
+    if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
     await store.update((data) => {
       const notificationSettings = normalizeNotifications({ ...data.notificationSettings, ...changes });
       return mergeWithSchedulerState({ ...data, notificationSettings });
     });
-    if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
-    if (Object.hasOwn(changes, 'appointmentLeadMinutes')) scheduler?.settingsChanged();
+    scheduler?.settingsChanged();
   } catch (error) {
     console.error('No se pudieron guardar los ajustes de avisos de Entrehora:', error);
     return false;

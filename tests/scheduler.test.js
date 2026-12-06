@@ -90,7 +90,7 @@ test('omite el aviso de la fecha eliminada y vuelve a considerarlo al restaurarl
   }
 });
 
-test('el resumen sale una vez al día (a cualquier hora al encender) con lo pendiente de hoy', () => {
+test('el resumen sale una vez al día desde la hora elegida con lo pendiente de hoy', () => {
   const things = [
     { id: 'a', kind: 'cita', ink: true, day: '2026-12-02', start: 900 },
     { id: 'b', kind: 'tarea', day: '2026-12-02', struck: true },
@@ -100,12 +100,21 @@ test('el resumen sale una vez al día (a cualquier hora al encender) con lo pend
   ];
   assert.deepEqual(during({ things }, '2026-12-02T08:59', '2026-12-02T09:01'), []);
   const data = { things, notificationSettings: { morningSummary: true } };
+  assert.deepEqual(during(data, '2026-12-02T07:00', '2026-12-02T08:59'), []);
   const summary = during(data, '2026-11-30T08:00', '2026-12-02T16:10').find((n) => n.type === 'summary');
   assert.ok(summary);
   assert.equal(summary.day, '2026-12-02');
   assert.deepEqual(summary.things.map(({ id }) => id), ['d', 'a']);
   const alreadySent = { ...data, reminderState: { sent: { 'summary:2026-12-02': time('2026-12-02T16:10') } } };
   assert.deepEqual(during(alreadySent, '2026-12-02T16:10', '2026-12-02T17:00'), []);
+});
+
+test('el resumen espera al final del silencio aunque haya pasado su hora', () => {
+  const data = { things: [], notificationSettings: {
+    morningSummary: true, summaryMinutes: 420, quietEnabled: true, quietStart: 1320, quietEnd: 480,
+  } };
+  assert.deepEqual(during(data, '2026-12-02T06:59', '2026-12-02T07:01'), []);
+  assert.equal(during(data, '2026-12-02T07:59', '2026-12-02T08:00')[0].type, 'summary');
 });
 
 test('agrupa lo perdido tras reiniciar y guarda el punto de control sin repetir avisos', async (t) => {

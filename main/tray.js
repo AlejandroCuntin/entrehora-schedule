@@ -9,7 +9,7 @@ export function createEntrehoraTray({ icon, open, quit, getSettings, updateSetti
   tray.on('click', open);
 
   function refresh() {
-    const settings = { autoStart: true, ...DEFAULT_NOTIFICATION_SETTINGS, ...getSettings() };
+    const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...getSettings() };
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Abrir Entrehora', click: open },
       { type: 'separator' },
@@ -23,7 +23,7 @@ export function createEntrehoraTray({ icon, open, quit, getSettings, updateSetti
         })),
       },
       {
-        label: 'Resumen del día al encender el PC',
+        label: 'Resumen diario',
         type: 'checkbox',
         checked: settings.morningSummary,
         click: (item) => updateSettings({ morningSummary: item.checked }),

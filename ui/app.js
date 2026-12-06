@@ -367,6 +367,13 @@ async function syncSettingsPage() {
     $('#setLead').value = String(ns.appointmentLeadMinutes ?? 15);
     $('#setMorningSummary').checked = Boolean(ns.morningSummary);
     $('#setAutoStart').checked = ns.autoStart !== false;
+    $('#setSummaryTime').value = D.hhmm(ns.summaryMinutes);
+    $('#setSummaryTime').disabled = !ns.morningSummary;
+    $('#setNotificationSound').checked = ns.sound;
+    $('#setQuiet').checked = ns.quietEnabled;
+    $('#setQuietStart').value = D.hhmm(ns.quietStart);
+    $('#setQuietEnd').value = D.hhmm(ns.quietEnd);
+    $('#setQuietStart').disabled = $('#setQuietEnd').disabled = !ns.quietEnabled;
   } catch {}
 }
 
@@ -1698,6 +1705,7 @@ function wire() {
   const updateNotifications = async (patch, message) => {
     try {
       data.notificationSettings = await window.renglon.settings.updateNotification(patch);
+      await syncSettingsPage();
       if (message) toast(message);
     } catch {
       void syncSettingsPage();
@@ -1709,6 +1717,33 @@ function wire() {
     'Antelación de avisos actualizada.',
   );
   $('#setMorningSummary').onchange = (ev) => updateNotifications({ morningSummary: ev.target.checked });
+  const minutesValue = (value) => {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+  $('#setSummaryTime').onchange = (ev) => {
+    if (ev.target.validity.valid) updateNotifications({ summaryMinutes: minutesValue(ev.target.value) });
+  };
+  $('#setNotificationSound').onchange = (ev) => updateNotifications({ sound: ev.target.checked });
+  $('#setQuiet').onchange = (ev) => updateNotifications({ quietEnabled: ev.target.checked });
+  for (const [id, key] of [['setQuietStart', 'quietStart'], ['setQuietEnd', 'quietEnd']]) {
+    $(`#${id}`).onchange = (ev) => {
+      if (!ev.target.validity.valid) return;
+      if ($('#setQuietStart').value === $('#setQuietEnd').value) {
+        toast('El inicio y el fin del silencio deben ser distintos.');
+        void syncSettingsPage();
+        return;
+      }
+      updateNotifications({ [key]: minutesValue(ev.target.value) });
+    };
+  }
+  $('#testNotification').onclick = async () => {
+    const button = $('#testNotification');
+    button.disabled = true;
+    try { toast(await window.renglon.notifications.test() ? 'Prueba enviada a Windows.' : 'Windows no pudo mostrar la prueba. Revisa sus ajustes de notificaciones.'); }
+    catch { toast('No se pudo enviar la prueba.'); }
+    finally { button.disabled = false; }
+  };
   $('#setOpeningReminder').onchange = (ev) => {
     data.settings.openingReminder = ev.target.checked;
     save();

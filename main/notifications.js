@@ -25,7 +25,7 @@ function soundProfile(notification) {
   return { scenario: 'default', sound: 'ms-winsoundevent:Notification.IM' };
 }
 
-function buildWindowsToastXml({ title, body, icon, scenario = 'default', sound = 'ms-winsoundevent:Notification.Default' }) {
+function buildWindowsToastXml({ title, body, icon, silent, scenario = 'default', sound = 'ms-winsoundevent:Notification.Default' }) {
   const image = icon
     ? `<image placement="appLogoOverride" src="${escapeXml(icon)}" />`
     : '';
@@ -35,7 +35,7 @@ function buildWindowsToastXml({ title, body, icon, scenario = 'default', sound =
     + `<text>${escapeXml(title)}</text>`
     + `<text>${escapeXml(body)}</text>`
     + `</binding></visual>`
-    + `<audio src="${escapeXml(sound)}" loop="false" />`
+    + (silent ? '<audio silent="true" />' : `<audio src="${escapeXml(sound)}" loop="false" />`)
     + `</toast>`;
 }
 
@@ -82,16 +82,17 @@ function description(notification) {
   };
 }
 
-export function createNotifier({ icon, open }) {
+export function createNotifier({ icon, open, getSettings = () => ({}) }) {
   const active = new Set();
   return function notify(notification) {
     if (!Notification.isSupported()) return false;
     const { title, body, target } = description(notification);
     const { scenario, sound } = soundProfile(notification);
+    const silent = getSettings().sound === false;
     const toast = new Notification(
       process.platform === 'win32'
-        ? { toastXml: buildWindowsToastXml({ title, body, icon, scenario, sound }) }
-        : { title, body, icon },
+        ? { toastXml: buildWindowsToastXml({ title, body, icon, scenario, sound, silent }) }
+        : { title, body, icon, silent },
     );
     active.add(toast);
     // Windows puede emitir «close» al ocultar el banner antes de un clic en el centro de notificaciones.
