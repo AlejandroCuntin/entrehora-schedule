@@ -9,6 +9,7 @@ import { renderSubjectsSection } from './subjects-view.js';
 import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, searchAgenda } from './agenda-overview.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
+import { createPersistence } from './persistence.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -56,19 +57,23 @@ function renderTheme() {
   $('#paletteBlue')?.classList.toggle('active', palette === 'blue');
 }
 
-function save() {
-  return window.renglon.save(data).catch((error) => {
-    console.error('no se pudo guardar', error);
-    toast('No se pudieron guardar los cambios en el disco.');
-    return false;
-  });
-}
+const persistence = createPersistence({
+  getData: () => data,
+  write: (snapshot) => window.renglon.save(snapshot),
+  onStatus: (status) => {
+    $('#saveStatus').textContent = { saving: 'Guardando…', saved: 'Cambios guardados', error: 'No se pudo guardar. Tus cambios siguen en esta ventana.' }[status];
+    $('#retrySave').hidden = status !== 'error';
+  },
+});
+const save = (options) => persistence.save(options);
 
 // ======================================================================
 // arranque
 // ======================================================================
 async function init() {
   data = await window.renglon.load();
+  window.renglon.onPrepareClose(() => persistence.flush());
+  $('#retrySave').onclick = () => persistence.flush();
   lastToday = todayStr();
   viewDate = lastToday;
   viewMonday = D.ymd(D.mondayOf(new Date()));
@@ -1589,7 +1594,7 @@ function wire() {
 
   $('#setName').addEventListener('input', (ev) => {
     data.settings.name = ev.target.value.trim();
-    save();
+    save({ delayed: true });
   });
   $('#themeDark').onclick = () => { data.settings.theme = 'dark'; renderTheme(); save(); };
   $('#themeLight').onclick = () => { data.settings.theme = 'light'; renderTheme(); save(); };

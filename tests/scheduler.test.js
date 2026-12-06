@@ -108,7 +108,7 @@ test('el resumen sale una vez al día (a cualquier hora al encender) con lo pend
   assert.deepEqual(during(alreadySent, '2026-12-02T16:10', '2026-12-02T17:00'), []);
 });
 
-test('agrupa lo perdido tras reiniciar y guarda el punto de control sin repetir avisos', (t) => {
+test('agrupa lo perdido tras reiniciar y guarda el punto de control sin repetir avisos', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'renglon-scheduler-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = new Store(dir);
@@ -119,22 +119,22 @@ test('agrupa lo perdido tras reiniciar y guarda el punto de control sin repetir 
   ] });
   const delivered = [];
   let at = time('2026-12-02T08:00');
-  const run = () => {
+  const run = async () => {
     const scheduler = createScheduler({ store: new Store(dir), now: () => at, notify: (notice) => delivered.push(notice) });
     scheduler.start();
-    scheduler.stop();
+    await scheduler.stop();
   };
-  run();
+  await run();
   assert.deepEqual(delivered, []);
   at = time('2026-12-04T08:00');
-  run();
+  await run();
   assert.equal(delivered.length, 1);
   assert.equal(delivered[0].type, 'missed');
   assert.deepEqual(delivered[0].alerts.map(({ id, day }) => [id, day]), [
     ['a', '2026-12-02'], ['b', '2026-12-02'], ['b', '2026-12-03'],
   ]);
   at += 1000;
-  run();
+  await run();
   assert.equal(delivered.length, 1);
   assert.equal(store.load().reminderState.lastCheckedAt, at);
 });

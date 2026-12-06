@@ -168,13 +168,15 @@ export function createScheduler({ store, notify, now = Date.now }) {
     return typeof store.loadRef === 'function' ? store.loadRef() : store.load();
   }
 
-  function flush() {
+  async function flush() {
     if (!dirty || !state) return;
+    const snapshot = structuredClone(state);
+    dirty = false;
     try {
-      const data = store.load();
-      store.save({ ...data, reminderState: state });
-      dirty = false;
+      if (store.update) await store.update((data) => ({ ...data, reminderState: snapshot }));
+      else store.save({ ...store.load(), reminderState: snapshot });
     } catch (error) {
+      dirty = true;
       console.error('No se pudo guardar el estado de avisos de Entrehora:', error);
     }
   }
@@ -279,11 +281,12 @@ export function createScheduler({ store, notify, now = Date.now }) {
       needsCatchUp = true;
       flush();
     },
-    stop() {
+    async stop() {
       clearTimeout(timer);
       timer = undefined;
       needsCatchUp = true;
-      flush();
+      await flush();
+      await store.idle?.();
     },
     getState() {
       return state;

@@ -19,6 +19,7 @@ export class Store {
     this._size = -1;
     this._dirEnsured = false;
     this._lastBackupDay = null;
+    this._queue = Promise.resolve();
   }
 
   _syncStat() {
@@ -60,6 +61,31 @@ export class Store {
 
   load() {
     return structuredClone(this.loadRef());
+  }
+
+  update(change) {
+    const operation = this._queue.then(async () => {
+      const data = normalizeAgenda(await change(this.load()));
+      await fs.promises.mkdir(this.dir, { recursive: true });
+      this._dirEnsured = true;
+      const tmp = `${this.file}.tmp`;
+      await fs.promises.writeFile(tmp, JSON.stringify(data), 'utf8');
+      await fs.promises.rename(tmp, this.file);
+      this._data = data;
+      this._syncStat();
+      try { this.backup(); }
+      catch (error) {
+        this.backupError = error.message;
+        console.error('No se pudo crear la copia automática:', error);
+      }
+      return true;
+    });
+    this._queue = operation.catch(() => {});
+    return operation;
+  }
+
+  idle() {
+    return this._queue;
   }
 
   save(data) {

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Store } from '../main/store.js';
 import { normalizeAgenda } from '../main/agenda-data.js';
+import { normalizeSettings } from '../ui/settings.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'renglon-'));
 
@@ -74,5 +75,5 @@ test('rechaza copias incompletas y recupera enlaces huérfanos en copias legible
   });
   assert.equal(data.things[0].blockId, null);
   assert.equal(data.things[1].start, 510);
-  assert.deepEqual(data.settings, { name: 'Ana', dayStart: 480, dayEnd: 1440 });
+  assert.deepEqual(data.settings, normalizeSettings({ name: 'Ana', dayStart: 480, dayEnd: 1440 }));
 });

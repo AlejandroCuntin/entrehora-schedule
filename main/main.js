@@ -42,6 +42,39 @@ let quitting = false;
 let rendererReady = false;
 let pendingOpenTarget = null;
 let hiddenCleanupTimer = null;
+let closing = false;
+let closeToken = 0;
+
+async function flushRenderer() {
+  if (!win || win.isDestroyed() || !rendererReady) return true;
+  const contents = win.webContents;
+  const token = ++closeToken;
+  return new Promise((resolve) => {
+    const finish = (ok) => {
+      clearTimeout(timer);
+      ipcMain.removeListener('data:closeReady', ready);
+      resolve(ok);
+    };
+    const ready = (event, received, ok) => {
+      if (event.sender === contents && received === token) finish(ok === true);
+    };
+    const timer = setTimeout(() => finish(false), 15_000);
+    ipcMain.on('data:closeReady', ready);
+    contents.send('data:prepareClose', token);
+  });
+}
+
+async function prepareClose() {
+  const ok = await flushRenderer();
+  if (!ok) {
+    showWindow();
+    await dialog.showMessageBox(win, {
+      type: 'error', message: 'No se han guardado todos los cambios.',
+      detail: 'La ventana seguirá abierta. Reintenta el guardado desde Ajustes antes de salir.',
+    });
+  }
+  return ok;
+}
 
 function mergeWithSchedulerState(data) {
   const reminderState = scheduler?.getState?.() ?? store?.loadRef?.()?.reminderState;
@@ -69,9 +102,8 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = store.loadRef().settings?.theme === 'light' ? 'light' : 'dark';
 
     ipcMain.handle('data:load', () => store.load());
-    ipcMain.handle('data:save', (_event, data) => {
-      const { notificationSettings } = store.loadRef();
-      const saved = store.save(normalizeAgenda(mergeWithSchedulerState({ ...data, notificationSettings })));
+    ipcMain.handle('data:save', async (_event, data) => {
+      const saved = await store.update((current) => mergeWithSchedulerState({ ...data, notificationSettings: current.notificationSettings }));
       if (saved) applyWindowChrome(data.settings);
       return saved;
     });
@@ -80,8 +112,8 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('window:close', () => { win?.close(); });
     ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
     ipcMain.handle('settings:getNotification', () => store.loadRef().notificationSettings || {});
-    ipcMain.handle('settings:updateNotification', (_event, changes) => {
-      if (!updateNotificationSettings(changes)) throw new Error('No se pudieron guardar los avisos.');
+    ipcMain.handle('settings:updateNotification', async (_event, changes) => {
+      if (!await updateNotificationSettings(changes)) throw new Error('No se pudieron guardar los avisos.');
       return store.loadRef().notificationSettings || {};
     });
     ipcMain.handle('data:openFolder', async () => {
@@ -121,7 +153,7 @@ if (!app.requestSingleInstanceLock()) {
       if (response !== 1) return { canceled: true };
       try {
         store.backupBeforeImport();
-        store.save(mergeWithSchedulerState(restored));
+        await store.update(() => mergeWithSchedulerState(restored));
       } catch {
         return { error: 'No se pudo guardar la copia o restaurar la agenda.' };
       }
@@ -176,8 +208,20 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('activate', showWindow);
-  app.on('before-quit', () => {
-    quitting = true;
+  app.on('before-quit', (event) => {
+    if (quitting) return;
+    event.preventDefault();
+    if (closing) return;
+    closing = true;
+    void (async () => {
+      if (!await prepareClose()) { closing = false; return; }
+      await scheduler?.stop();
+      await store?.idle();
+      quitting = true;
+      app.quit();
+    })();
+  });
+  app.on('will-quit', () => {
     clearTimeout(hiddenCleanupTimer);
     if (scheduler) {
       powerMonitor.removeListener('suspend', scheduler.suspend);
@@ -201,11 +245,12 @@ function setAutoStart(openAtLogin, requested = false) {
   }
 }
 
-function updateNotificationSettings(changes) {
+async function updateNotificationSettings(changes) {
   try {
-    const data = store.load();
-    const notificationSettings = normalizeNotifications({ ...data.notificationSettings, ...changes });
-    store.save(mergeWithSchedulerState({ ...data, notificationSettings }));
+    await store.update((data) => {
+      const notificationSettings = normalizeNotifications({ ...data.notificationSettings, ...changes });
+      return mergeWithSchedulerState({ ...data, notificationSettings });
+    });
     if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(changes.autoStart, true);
     if (Object.hasOwn(changes, 'appointmentLeadMinutes')) scheduler?.settingsChanged();
   } catch (error) {
@@ -340,9 +385,15 @@ function createWindow({ show }) {
   win.on('close', (event) => {
     if (quitting || !tray) return;
     event.preventDefault();
-    win.hide();
-    if (rendererReady) win.webContents.send('window:reset');
-    scheduleHiddenRelease();
+    if (closing) return;
+    closing = true;
+    void prepareClose().then((ok) => {
+      closing = false;
+      if (!ok || !win || win.isDestroyed()) return;
+      win.hide();
+      if (rendererReady) win.webContents.send('window:reset');
+      scheduleHiddenRelease();
+    });
   });
   win.on('closed', () => {
     rendererReady = false;

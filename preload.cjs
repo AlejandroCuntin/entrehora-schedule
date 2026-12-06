@@ -3,6 +3,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('renglon', {
   load: () => ipcRenderer.invoke('data:load'),
   save: (data) => ipcRenderer.invoke('data:save', data),
+  onPrepareClose: (callback) => ipcRenderer.on('data:prepareClose', async (_event, token) => {
+    let ok = false;
+    try { ok = await callback(); } catch {}
+    ipcRenderer.send('data:closeReady', token, ok);
+  }),
   backup: {
     openFolder: () => ipcRenderer.invoke('data:openFolder'),
     exportFile: () => ipcRenderer.invoke('data:export'),
