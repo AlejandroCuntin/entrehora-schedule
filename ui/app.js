@@ -57,6 +57,12 @@ function renderTheme() {
   $('#paletteBlue')?.classList.toggle('active', palette === 'blue');
 }
 
+function updateCloseLabel() {
+  const label = data.settings.closeAction === 'quit' ? 'Salir de Entrehora' : 'Cerrar a la bandeja';
+  $('#winCloseBtn').title = label;
+  $('#winCloseBtn').setAttribute('aria-label', label);
+}
+
 const persistence = createPersistence({
   getData: () => data,
   write: (snapshot) => window.renglon.save(snapshot),
@@ -341,6 +347,8 @@ async function syncSettingsPage() {
   $('#setOpeningReminder').checked = data.settings.openingReminder !== false;
   $('#setOpeningSound').checked = data.settings.openingSound !== false;
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
+  $('#setCloseAction').value = data.settings.closeAction;
+  $('#setRememberWindow').checked = data.settings.rememberWindow;
   try {
     const ns = await window.renglon.settings.getNotification();
     data.notificationSettings = ns;
@@ -1673,6 +1681,16 @@ function wire() {
     toast(ev.target.checked ? 'Abrirá en pantalla completa.' : 'Abrirá en ventana maximizada.');
   };
   $('#setAutoStart').onchange = (ev) => updateNotifications({ autoStart: ev.target.checked });
+  $('#setCloseAction').onchange = async (ev) => {
+    data.settings.closeAction = ev.target.value;
+    await save();
+    updateCloseLabel();
+  };
+  $('#setRememberWindow').onchange = (ev) => {
+    data.settings.rememberWindow = ev.target.checked;
+    save();
+  };
+  updateCloseLabel();
 
   $('#clearCompletedBtn').onclick = () => {
     const doneCount = data.things.filter((t) => t.struck).length;

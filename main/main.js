@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, screen, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ import { createScheduler } from './scheduler.js';
 import { createEntrehoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
 import { normalizeNotifications } from '../ui/settings.js';
+import { fitWindow } from './window-state.js';
 
 // Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
 app.commandLine.appendSwitch('disable-background-networking');
@@ -72,6 +73,13 @@ async function prepareClose() {
       type: 'error', message: 'No se han guardado todos los cambios.',
       detail: 'La ventana seguirá abierta. Reintenta el guardado desde Ajustes antes de salir.',
     });
+  }
+  if (ok && win && !win.isDestroyed() && store?.loadRef().settings.rememberWindow) {
+    try {
+      fs.writeFileSync(path.join(app.getPath('userData'), 'window.json'), JSON.stringify({
+        bounds: win.getNormalBounds(), maximized: win.isMaximized(),
+      }));
+    } catch (error) { console.error('No se pudo recordar la ventana:', error); }
   }
   return ok;
 }
@@ -352,11 +360,15 @@ function createWindow({ show }) {
   const initialSettings = store?.loadRef()?.settings || {};
   const { color, symbolColor } = windowChromeColors(initialSettings);
   const startFullscreen = Boolean(show && !SCREENSHOT && initialSettings.fullscreenOnStart !== false);
+  let windowState;
+  if (initialSettings.rememberWindow && !SCREENSHOT) {
+    try { windowState = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'window.json'), 'utf8')); } catch {}
+  }
+  const bounds = fitWindow(windowState?.bounds, screen.getAllDisplays());
   win = new BrowserWindow({
-    width: 1320,
-    height: 860,
-    minWidth: 960,
-    minHeight: 620,
+    ...bounds,
+    minWidth: Math.min(960, bounds.width),
+    minHeight: Math.min(620, bounds.height),
     backgroundColor: color,
     title: 'Entrehora',
     titleBarStyle: 'hidden',
@@ -375,7 +387,7 @@ function createWindow({ show }) {
     },
   });
   win.removeMenu();
-  if (show && !SCREENSHOT && !startFullscreen) win.maximize();
+  if (show && !SCREENSHOT && !startFullscreen && (!windowState || windowState.maximized)) win.maximize();
   win.on('show', () => clearTimeout(hiddenCleanupTimer));
   win.on('enter-full-screen', () => win?.webContents.send('window:fullscreen', true));
   win.on('leave-full-screen', () => {
@@ -385,6 +397,7 @@ function createWindow({ show }) {
   win.on('close', (event) => {
     if (quitting || !tray) return;
     event.preventDefault();
+    if (store.loadRef().settings.closeAction === 'quit') { app.quit(); return; }
     if (closing) return;
     closing = true;
     void prepareClose().then((ok) => {

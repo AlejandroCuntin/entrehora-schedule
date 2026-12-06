@@ -204,6 +204,27 @@
               </div>
               <input id="setOpeningSound" type="checkbox" class="toggle-switch" />
             </label>
+          </section>
+
+          <section class="settings-card">
+            <h3 class="settings-card-title">General</h3>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <label for="setCloseAction" class="settings-item-label">Al cerrar</label>
+                <span class="settings-item-desc">Los avisos necesitan que Entrehora siga funcionando en la bandeja.</span>
+              </div>
+              <select id="setCloseAction" class="settings-select">
+                <option value="tray">Mantener en la bandeja</option>
+                <option value="quit">Salir de Entrehora</option>
+              </select>
+            </div>
+            <label class="settings-item settings-toggle-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Recordar tamaño y posición</span>
+                <span class="settings-item-desc">Recupera tu ventana al volver a abrir.</span>
+              </div>
+              <input id="setRememberWindow" type="checkbox" class="toggle-switch" />
+            </label>
             <label class="settings-item settings-toggle-item">
               <div class="settings-item-info">
                 <span class="settings-item-label">Abrir en pantalla completa</span>
