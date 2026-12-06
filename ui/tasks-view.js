@@ -18,6 +18,16 @@ const el = (tag, cls, text) => {
   return node;
 };
 
+export function groupPendingTasksByBlock(items) {
+  const groups = new Map();
+  for (const item of items) {
+    if (!item.blockId || item.struck) continue;
+    if (!groups.has(item.blockId)) groups.set(item.blockId, []);
+    groups.get(item.blockId).push(item);
+  }
+  return groups;
+}
+
 export function renderTasksView(container, ctx) {
   if (!container) return;
   const {
@@ -37,7 +47,8 @@ export function renderTasksView(container, ctx) {
   container.replaceChildren();
 
   const items = things.filter((t) => !t.draft && !isArchived(t));
-  const pendingParents = new Set(items.filter((t) => t.blockId && !t.struck).map((t) => t.blockId));
+  const linkedByBlock = groupPendingTasksByBlock(items);
+  const pendingParents = new Set(linkedByBlock.keys());
 
   const scheduleBlocks = items
     .filter((t) => (!t.struck || pendingParents.has(t.id)) && !t.blockId && !t.seriesId
@@ -128,10 +139,7 @@ export function renderTasksView(container, ctx) {
   const colMain = el('div', 'tasks-col-main');
   const secBlocks = el('section', 'tasks-section');
   const blocksWithTasks = scheduleBlocks.filter((b) => pendingParents.has(b.id));
-  const totalBlockTasks = blocksWithTasks.reduce(
-    (sum, b) => sum + items.filter((x) => x.blockId === b.id && !x.struck).length,
-    0,
-  );
+  const totalBlockTasks = blocksWithTasks.reduce((sum, block) => sum + linkedByBlock.get(block.id).length, 0);
   const blkHead = el('div', 'tasks-section-head');
   blkHead.append(el('h3', '', 'En tus bloques'));
   if (totalBlockTasks) blkHead.append(el('span', 'tasks-count', String(totalBlockTasks)));
@@ -143,7 +151,7 @@ export function renderTasksView(container, ctx) {
     const groups = el('div', 'task-block-groups');
     for (const block of blocksWithTasks) {
       const subj = block.subject ? subjects.get(block.subject) : null;
-      const linked = items.filter((x) => x.blockId === block.id && !x.struck);
+      const linked = linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
       const isPrio = block.kind === 'entrega';
       const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (subj?.color || 'var(--accent)');

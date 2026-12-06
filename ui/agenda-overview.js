@@ -20,7 +20,7 @@ export function searchAgenda(data, { query, type, status }, today) {
   const words = normalized(query).trim().split(/\s+/).filter(Boolean);
   const matches = (entry, ...fields) => (type === 'all' || type === entry.type)
     && (status === 'all' || status === entry.status)
-    && words.every((word) => normalized([entry.title, ...fields].join(' ')).includes(word));
+    && words.every((word) => entry.searchText.includes(word));
   const entries = [];
   for (const item of data.things) {
     if (item.draft || item.kind === 'habito' || item.kind === 'objetivo') continue;
@@ -34,10 +34,12 @@ export function searchAgenda(data, { query, type, status }, today) {
       notes: item.notes, day: item.repeat ? nextOccurrence(item, today) : item.day || item.remindAt?.slice(0, 10),
       start: item.start,
     };
+    entry.searchText = normalized([entry.title, entry.notes, subject?.name, subjectAliases(subject), parent?.text].join(' '));
     if (matches(entry, entry.notes, subject?.name, subjectAliases(subject), parent?.text)) entries.push(entry);
   }
   for (const subject of data.subjects) {
     const entry = { id: subject.id, type: 'subject', status: subject.active === false ? 'archived' : 'active', title: subject.name };
+    entry.searchText = normalized([entry.title, subjectAliases(subject)].join(' '));
     if (matches(entry, subjectAliases(subject))) entries.push(entry);
   }
   return entries.sort((a, b) => Number(normalized(b.title).startsWith(words[0] || ''))

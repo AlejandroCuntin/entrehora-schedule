@@ -55,6 +55,12 @@ Mediana de siete navegaciones por vista, con datos sintéticos, mismo equipo y r
 
 Son muestras locales, no una garantía de tiempos en otros equipos. No se afirma una reducción general del consumo de memoria. El benchmark registra también memoria y CPU por proceso.
 
+### Tareas y búsqueda
+
+Se añadió `npm run benchmark:views -- 20000` para comparar el agrupamiento actual con los filtros repetidos que usaba antes la vista de tareas. En una ejecución, agrupar 4.000 tareas enlazadas tomó 5,49 ms; los filtros repetidos por 500 bloques tomaron 157,15 ms y devolvieron el mismo recuento. La búsqueda de cinco consultas mostró medianas entre 161 y 336 ms por consulta en dos ejecuciones, con variación alta según carga y calentamiento. Es una medición sintética y local; no equivale a una garantía de respuesta en equipos distintos.
+
+La búsqueda se dejó sin un índice persistente para evitar resultados obsoletos cuando se edita una agenda mutable. Se redujo la normalización repetida por cada palabra, manteniendo el orden y las coincidencias sin tildes.
+
 ## Correcciones finales
 
 - La revisión paralela detectó cambios durante el vaciado al cerrar y edición concurrente durante una restauración. Se implementaron drenaje hasta la última revisión y bloqueo temporal de interacción durante operaciones de datos.
