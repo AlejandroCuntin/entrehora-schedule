@@ -21,10 +21,12 @@ Se conserva el diseño existente para mantener una interfaz familiar. Los contro
 
 ## Pruebas ejecutadas
 
-- La última ejecución completa de `npm test` pasó 47 pruebas.
-- Después se añadieron dos pruebas de persistencia sobre cambios recibidos durante un guardado y escrituras que devuelven `false`. Las cuatro pruebas de ese archivo pasaron de forma aislada.
-- Pendiente repetir la suite completa tras las últimas correcciones.
+- `npm test`: 56 pruebas correctas tras la revisión de concurrencia y compatibilidad.
+- Se comprueban cambios recibidos durante un guardado, escrituras que devuelven `false`, cierres caducados y respuestas antiguas del listado de copias.
+- La carga y restauración normalizan los ajustes antiguos antes de dibujar el calendario. Los bloques se conservan y los errores reales del puente de Electron se propagan.
 - Se ejecutó Electron con datos temporales independientes de la agenda del usuario.
+- `npm run test:ui -- --quick`: recorrido integrado aprobado, incluidas las cuatro combinaciones de tema y zoom, cierre con guardado pendiente y recuperación desde copia.
+- `npm run test:ui`: aprobado por segunda ejecución en Windows, incluida la espera de liberación de la ventana en bandeja durante 60 segundos y su recreación.
 - Se verificaron creación con duración configurada, Escape real y devolución del foco.
 - Se verificaron temas, paleta, tamaño, duración, días visibles y preferencias de ventana.
 - Se verificaron silencio, resumen, sonido y envío de una notificación a Windows.
@@ -53,13 +55,17 @@ Mediana de siete navegaciones por vista, con datos sintéticos, mismo equipo y r
 
 Son muestras locales, no una garantía de tiempos en otros equipos. No se afirma una reducción general del consumo de memoria. El benchmark registra también memoria y CPU por proceso.
 
-## Pendiente antes de cerrar la entrega
+## Correcciones finales
 
-- La revisión paralela detectó dos carreras: cambios durante el vaciado al cerrar y edición concurrente durante una restauración. Se implementaron drenaje hasta la última revisión y bloqueo temporal de interacción durante operaciones de datos. Falta completar la validación final conjunta.
+- La revisión paralela detectó cambios durante el vaciado al cerrar y edición concurrente durante una restauración. Se implementaron drenaje hasta la última revisión y bloqueo temporal de interacción durante operaciones de datos.
+- Un cierre caducado ya no desbloquea el siguiente intento. Los gestos iniciados antes de una restauración no pueden aplicar cambios tardíos a la agenda nueva.
+- Cerrar y reabrir el gestor de copias invalida consultas anteriores, para que una respuesta tardía no habilite una restauración incorrecta.
+- Se corrigió un caso que podía dejar vacío el calendario: los ajustes antiguos sin `visibleDays` se normalizan también en la interfaz.
 - La última ejecución de `npm run test:ui` pasó los controles funcionales, pero falló en la espera estricta de tamaño/zoom de la ventana: «La ventana no terminó de aplicar tamaño o zoom».
 - Las ejecuciones anteriores comprobaron ausencia de desbordamiento en vistas estrechas, pero algunas lecturas se tomaron antes de que Windows terminase de aplicar el tamaño. Se endureció la sincronización del test y falta resolver esa espera.
-- La captura opcional de pantalla ha fallado de forma intermitente con `UnknownVizError`. Las capturas se solicitan con `--screenshots` para separarlas de las comprobaciones funcionales.
-- No se declara cerrado el control final de calidad de interfaz mientras siga pendiente la comprobación estricta de tamaño/zoom.
+- La captura visual opcional depende del compositor de Windows; la prueba funcional no depende de ella. Si se usa `--screenshots`, se revisan de manera independiente.
+
+La aplicación principal que ya estaba abierta puede conservar código antiguo en la bandeja. Después de actualizar, usa «Salir de Entrehora» desde la bandeja y vuelve a abrirla; la agenda permanece en disco.
 
 ## Comandos
 

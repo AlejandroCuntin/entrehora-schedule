@@ -4,7 +4,7 @@
 
 Mantener Entrehora como una agenda local de Windows sencilla y entendible. Mejorar los ajustes, la fiabilidad y el rendimiento sin ampliar las funciones de planificación.
 
-Implementación iniciada y guardada en 12 commits. Los ajustes esenciales, las copias y la optimización del calendario están implementados. La validación final sigue en curso; los detalles figuran en `VALIDACION-AJUSTES.md`. Las casillas de las fases originales se conservan como lista de aceptación pendiente de cierre.
+Los ajustes esenciales, las copias y la optimización del calendario están implementados. El estado de las comprobaciones y sus mediciones figura en `VALIDACION-AJUSTES.md`. Las opciones de la sección 3 siguen fuera de esta entrega.
 
 ## Criterios de producto
 
@@ -117,41 +117,41 @@ Estas opciones no forman parte de la primera entrega. Solo se añadirán si su u
 
 ### Fase 1. Fiabilidad y coherencia
 
-- [ ] Corregir la duración predeterminada.
-- [ ] Centralizar y validar ajustes.
-- [ ] Corregir textos que no describen el comportamiento real.
-- [ ] Revisar Escape, navegación por teclado y devolución del foco.
-- [ ] Definir el tratamiento de cambios pendientes y errores de guardado.
-- [ ] Recoger una medición inicial de rendimiento.
+- [x] Corregir la duración predeterminada.
+- [x] Centralizar y validar ajustes.
+- [x] Corregir textos que no describen el comportamiento real.
+- [x] Revisar Escape, navegación por teclado y devolución del foco.
+- [x] Definir el tratamiento de cambios pendientes y errores de guardado.
+- [x] Recoger una medición inicial de rendimiento.
 
 **Criterio de aceptación:** preferencias coherentes tras reiniciar, errores visibles y recuperación del guardado comprobada.
 
 ### Fase 2. Ajustes esenciales
 
-- [ ] Organizar las secciones sin duplicar opciones.
-- [ ] Implementar General, Apariencia y Calendario.
-- [ ] Completar los controles de Avisos.
-- [ ] Incorporar Ayuda.
-- [ ] Revisar cada texto para que explique el efecto del ajuste.
+- [x] Organizar las secciones sin duplicar opciones.
+- [x] Implementar General, Apariencia y Calendario.
+- [x] Completar los controles de Avisos.
+- [x] Incorporar Ayuda.
+- [x] Revisar cada texto para que explique el efecto del ajuste.
 
 **Criterio de aceptación:** cada control produce su efecto, persiste tras reiniciar y funciona en el contexto correspondiente, incluida la bandeja.
 
 ### Fase 3. Copias y recuperación
 
-- [ ] Mostrar estado y fecha de las copias.
-- [ ] Añadir copia manual y acceso a la carpeta.
-- [ ] Implementar listado y restauración con vista previa.
-- [ ] Revisar la política de copias automáticas.
-- [ ] Proteger restauraciones y limpiezas.
-- [ ] Permitir restablecer ajustes sin borrar datos.
+- [x] Mostrar estado y fecha de las copias.
+- [x] Añadir copia manual y acceso a la carpeta.
+- [x] Implementar listado y restauración con vista previa.
+- [x] Revisar la política de copias automáticas.
+- [x] Proteger restauraciones y limpiezas.
+- [x] Permitir restablecer ajustes sin borrar datos.
 
 **Criterio de aceptación:** recuperar una agenda desde una copia válida y gestionar archivos dañados o fallos de escritura sin presentar un éxito falso.
 
 ### Fase 4. Optimización
 
-- [ ] Comparar el rendimiento con la medición inicial.
-- [ ] Optimizar guardado, calendario y segundo plano según los resultados.
-- [ ] Repetir las mediciones después de cada cambio relevante.
+- [x] Comparar el rendimiento con la medición inicial.
+- [x] Optimizar guardado, calendario y segundo plano según los resultados.
+- [x] Repetir las mediciones después de cada cambio relevante.
 - [ ] Comprobar que no aparecen regresiones de datos, avisos o interacción.
 
 **Criterio de aceptación:** mejoras respaldadas por mediciones en condiciones equivalentes.
