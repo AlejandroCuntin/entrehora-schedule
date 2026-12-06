@@ -1,5 +1,5 @@
 import { addDaysYmd, isDone, minutesOf, occursOn, timedSegments, ymd } from './dates.js';
-import { agendaContext } from './agenda-overview.js';
+import { createCalendarIndex } from './calendar-index.js';
 
 const taskDuration = (t) => t.minutes > 0 ? t.minutes : 60;
 
@@ -32,17 +32,15 @@ function occupiedIntervals(things, day, dayStart, dayEnd) {
   return busy;
 }
 
-export function planningContext(data, first, count, now = new Date()) {
+export function planningContext(data, first, count, now = new Date(), index = createCalendarIndex(data)) {
   const today = ymd(now);
   const nowMinute = minutesOf(now) + 1;
   const last = addDaysYmd(first, count - 1);
   const { dayStart, dayEnd } = data.settings;
-  const { isArchived } = agendaContext(data);
-  const active = data.things.filter((t) => !t.blockId && !t.draft && !isArchived(t)
-    && !['nota', 'habito', 'objetivo'].includes(t.kind));
   const days = [];
   for (let day = first; day <= last; day = addDaysYmd(day, 1)) {
     if (day < today) continue;
+    const active = index.candidates(day);
     const start = day === today ? Math.max(dayStart, nowMinute) : dayStart;
     const items = active.filter((t) => occursOn(t, day) && !isDone(t, day));
     const busy = occupiedIntervals(active, day, dayStart, dayEnd);

@@ -13,6 +13,7 @@ import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { setupBackupSettings } from './backup-settings.js';
 import { setupHelpSettings } from './help-settings.js';
+import { createCalendarIndex } from './calendar-index.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -37,9 +38,12 @@ let dragging = false;
 let lastUndo = null;
 let searchLimit = 60;
 let backupSettings;
+let calendarIndex;
+const index = () => calendarIndex ||= createCalendarIndex(data);
 
 async function acceptRestoredData(restored) {
   data = restored;
+  calendarIndex = null;
   lastUndo = null;
   renderTheme();
   updateCloseLabel();
@@ -49,9 +53,9 @@ async function acceptRestoredData(restored) {
 
 const todayStr = () => D.ymd(new Date());
 const span = () => data.settings.dayEnd - data.settings.dayStart;
-const subj = (id) => data.subjects.find((s) => s.id === id);
+const subj = (id) => index().subjects.get(id);
 const isSubjectHidden = (id) => Boolean(id && subj(id)?.active === false);
-const thing = (id) => data.things.find((t) => t.id === id);
+const thing = (id) => index().byId.get(id);
 const uid = () => 't_' + Math.random().toString(36).slice(2, 9);
 const timePosition = (minutes) => Math.max(0, Math.min(1, (minutes - data.settings.dayStart) / span())) * 100;
 const timeLabel = (minutes) => minutes === 1440 ? '24:00' : D.hhmm(minutes);
@@ -88,7 +92,10 @@ const persistence = createPersistence({
     $('#retrySave').hidden = status !== 'error';
   },
 });
-const save = (options) => persistence.save(options);
+const save = (options) => {
+  calendarIndex = null;
+  return persistence.save(options);
+};
 
 // ======================================================================
 // arranque
@@ -855,7 +862,7 @@ function renderMonth(page) {
     for (const { thing: t, occurrenceDay, from } of items.slice(0, 4)) {
       const done = D.isDone(t, occurrenceDay);
       const s = subj(t.subject);
-      const linked = data.things.filter((x) => x.blockId === (t.seriesId || t.id) && !x.struck && !isSubjectHidden(x.subject));
+      const linked = index().children.get(t.seriesId || t.id) || [];
       const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : t.kind === 'entrega' ? ' priority' : ''}`);
       pill.type = 'button';
       if (s) pill.style.setProperty('--c', s.color);
@@ -917,7 +924,7 @@ function renderPage() {
   const pixelsPerHour = 48;
   page.style.setProperty('--time-height', `${span() / 60 * pixelsPerHour}px`);
   page.replaceChildren(ruler);
-  const { days } = planningContext(data, firstDay, countDays);
+  const { days } = planningContext(data, firstDay, countDays, new Date(), index());
   for (let i = 0; i < countDays; i++) {
     const day = D.addDaysYmd(firstDay, i);
     if (viewMode === 'week' && !data.settings.visibleDays.includes(D.fromYmd(day).getDay())) continue;
@@ -954,19 +961,7 @@ function scrollToCurrentHour() {
   return true;
 }
 
-function calendarEntries(day, isArchived) {
-  const entries = [];
-  for (const item of data.things) {
-    if (item.blockId || item.draft || ['habito', 'nota', 'objetivo'].includes(item.kind)
-      || isArchived(item)) continue;
-    if (item.start == null) {
-      if (D.occursOn(item, day)) entries.push({ thing: item, occurrenceDay: day, from: null });
-      continue;
-    }
-    for (const segment of D.timedSegments(item, day)) entries.push({ thing: item, ...segment });
-  }
-  return entries.sort((a, b) => (a.from ?? -1) - (b.from ?? -1));
-}
+const calendarEntries = (day) => index().entries(day);
 
 function renderRow(day, today, nowMin, overflow, markers, items) {
   const d = D.fromYmd(day);
@@ -1066,7 +1061,7 @@ function thingEl(t, day, ctx) {
   e.title = details.filter(Boolean).join(' · ');
 
   if (day) {
-    const linked = data.things.filter((x) => x.blockId === (t.seriesId || t.id) && !x.struck && !isSubjectHidden(x.subject));
+    const linked = index().children.get(t.seriesId || t.id) || [];
     if (linked.length) {
       const sub = el('div', 'thing-subtasks');
       for (const task of linked) {
@@ -1172,7 +1167,11 @@ function startResize(e, cardEl, t, edge = 'bottom') {
 }
 
 function layoutTrack(track) {
-  if (!track.clientHeight) return;
+  const height = track.clientHeight;
+  if (!height) return;
+  const measured = [...track.querySelectorAll(':scope > .thing')].map((node) => ({
+    node, y: node.offsetTop, mins: Number(node.querySelector('.dur')?.dataset.minutes) || 45,
+  }));
   let lanes = [];
   let group = [];
   const finishGroup = () => {
@@ -1180,11 +1179,8 @@ function layoutTrack(track) {
     group = [];
     lanes = [];
   };
-  for (const e of track.querySelectorAll(':scope > .thing')) {
-    const dur = e.querySelector('.dur');
-    const y = e.offsetTop;
-    const mins = dur ? Number(dur.dataset.minutes) || 60 : 45;
-    const duration = Math.min(mins / span() * track.clientHeight, track.clientHeight - y);
+  for (const { node: e, y, mins } of measured) {
+    const duration = Math.min(mins / span() * height, height - y);
     const boxH = Math.max(24, duration - 2);
     e.style.height = `${boxH}px`;
     if (lanes.length && lanes.every((end) => end <= y)) finishGroup();
