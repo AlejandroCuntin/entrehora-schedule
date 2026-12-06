@@ -17,6 +17,10 @@
 .settings-days .settings-inline-actions { flex-wrap: wrap; }
 #backupFolder { overflow-wrap: anywhere; }
 #backupSelect { width: 100%; max-width: 100%; }
+.settings-shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 12px 20px; }
+.settings-shortcuts dd { margin: 0; }
+.settings-page summary { min-height: 44px; padding: 12px 0; }
+#dataLocation { overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .settings-page .settings-item { align-items: flex-start; flex-direction: column; }
   .settings-page .settings-input, .settings-page .settings-select { max-width: 100%; }

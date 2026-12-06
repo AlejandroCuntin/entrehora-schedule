@@ -285,7 +285,7 @@
             <label class="settings-item settings-toggle-item">
               <div class="settings-item-info">
                 <span class="settings-item-label">Iniciar con Windows</span>
-                <span class="settings-item-desc">Arranca en segundo plano para que lleguen tus avisos.</span>
+                <span class="settings-item-desc" id="autoStartDescription">Arranca en segundo plano para que lleguen tus avisos.</span>
               </div>
               <input id="setAutoStart" type="checkbox" class="toggle-switch" />
             </label>
@@ -310,6 +310,26 @@
               </div>
             </div>
             <p class="settings-item-desc">Para protegerte ante la pérdida del disco, exporta una copia a otra ubicación. Se conservan hasta 20 copias manuales y 20 de protección.</p>
+          </section>
+          <section class="settings-card settings-card-full">
+            <h3 class="settings-card-title">Ayuda</h3>
+            <p id="appVersion">Consultando versión…</p>
+            <details>
+              <summary>Atajos de teclado</summary>
+              <dl class="settings-shortcuts">
+                <dt>Ctrl + N</dt><dd>Añadir al horario</dd>
+                <dt>Ctrl + F</dt><dd>Buscar en la agenda</dd>
+                <dt>Ctrl + Z</dt><dd>Deshacer el último cambio compatible</dd>
+                <dt>F11</dt><dd>Alternar pantalla completa</dd>
+                <dt>Escape</dt><dd>Cerrar un diálogo</dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Información técnica</summary>
+              <p>Carpeta de datos: <span id="dataLocation"></span></p>
+              <p class="settings-item-desc">El diagnóstico incluye versiones, consumo de procesos y cantidades de elementos. No incluye nombres, notas, rutas personales ni contenido de tu agenda.</p>
+              <button type="button" class="add-cancel-btn" id="exportDiagnostics">Exportar diagnóstico</button>
+            </details>
           </section>
         </div>
       </div>

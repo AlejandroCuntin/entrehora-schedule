@@ -2,6 +2,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('renglon', {
   load: () => ipcRenderer.invoke('data:load'),
+  system: {
+    info: () => ipcRenderer.invoke('system:info'),
+    diagnostics: () => ipcRenderer.invoke('system:diagnostics'),
+  },
   save: (data) => ipcRenderer.invoke('data:save', data),
   onPrepareClose: (callback) => ipcRenderer.on('data:prepareClose', async (_event, token) => {
     let ok = false;

@@ -12,6 +12,7 @@ import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS } from './settings.js';
 import { setupBackupSettings } from './backup-settings.js';
+import { setupHelpSettings } from './help-settings.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -182,6 +183,7 @@ async function init() {
   });
   wire();
   backupSettings = setupBackupSettings({ flush: persistence.flush, acceptData: acceptRestoredData, toast });
+  void setupHelpSettings(toast);
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }

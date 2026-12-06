@@ -10,6 +10,7 @@ import { createEntrehoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
 import { normalizeSettings, normalizeNotifications, isQuietTime } from '../ui/settings.js';
 import { fitWindow } from './window-state.js';
+import { diagnosticReport } from './diagnostics.js';
 
 // Recorte de subsistemas de Chromium que una agenda 100 % local no necesita en segundo plano.
 app.commandLine.appendSwitch('disable-background-networking');
@@ -111,6 +112,22 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.on('updated', () => applyWindowChrome(store.loadRef().settings));
 
     ipcMain.handle('data:load', () => store.load());
+    ipcMain.handle('system:info', () => ({
+      version: app.getVersion(), folder: app.getPath('userData'), loginAvailable: LOGIN_AVAILABLE,
+    }));
+    ipcMain.handle('system:diagnostics', async () => {
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: 'Exportar diagnóstico técnico',
+        defaultPath: 'entrehora-diagnostico.json',
+        filters: [{ name: 'Diagnóstico JSON', extensions: ['json'] }],
+      });
+      if (canceled || !filePath) return false;
+      const report = diagnosticReport({
+        version: app.getVersion(), data: store.loadRef(), metrics: app.getAppMetrics(), backupError: store.backupError,
+      });
+      await fs.promises.writeFile(filePath, JSON.stringify(report, null, 2));
+      return true;
+    });
     ipcMain.handle('data:save', async (_event, data) => {
       const saved = await store.update((current) => mergeWithSchedulerState({ ...data, notificationSettings: current.notificationSettings }));
       if (saved) applyWindowChrome(data.settings);
