@@ -1,4 +1,4 @@
-const { app, dialog } = require('electron');
+const { app, dialog, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -206,32 +206,51 @@ app.on('browser-window-created', (_event, win) => {
       const report = { ...result, elapsedMs: performance.now() - started, items: things.length, processes: app.getAppMetrics().map(({ type, cpu, memory }) => ({ type, cpu, memory })) };
       if (!benchmark) {
         const evaluate = (fn) => win.webContents.executeJavaScript(`(${fn.toString()})()`);
-        const until = async (condition) => {
+        const until = async (condition, description, diagnostics = async () => ({})) => {
           const end = Date.now() + 8000;
-          while (!await condition()) {
-            if (Date.now() > end) throw new Error('La ventana no terminó de aplicar tamaño o zoom.');
+          let stable = 0;
+          while (stable < 3) {
+            stable = await condition() ? stable + 1 : 0;
+            if (Date.now() > end) throw new Error(`${description}: ${JSON.stringify(await diagnostics())}`);
             await new Promise((resolve) => setTimeout(resolve, 50));
           }
         };
+        const geometry = async () => ({
+          bounds: win.getBounds(), contentBounds: win.getContentBounds(),
+          minimumSize: win.getMinimumSize(), maximized: win.isMaximized(), fullscreen: win.isFullScreen(),
+          zoom: win.webContents.getZoomFactor(),
+          display: screen.getDisplayMatching(win.getBounds()),
+          renderer: await evaluate(() => ({ width: innerWidth, height: innerHeight, devicePixelRatio })),
+        });
         win.setFullScreen(false);
         win.unmaximize();
-        await until(() => !win.isMaximized() && !win.isFullScreen());
+        await until(() => !win.isMaximized() && !win.isFullScreen(), 'No se restauró la ventana', geometry);
+        // Windows aplica el cambio nativo y el viewport de Chromium en turnos distintos.
+        // No reenviar setContentSize durante la espera: comprobar ambos tamaños ya aplicados.
         win.setContentSize(960, 620);
         report.layouts = [];
         for (const theme of ['light', 'dark']) {
           await win.webContents.executeJavaScript(`document.querySelector('#theme${theme === 'light' ? 'Light' : 'Dark'}').click()`);
-          await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'));
-          for (const zoom of [1, 26 / 14]) {
+          await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se guardó el tema');
+          for (const fontPx of [14, 26]) {
+            const zoom = Math.round(fontPx / 14 * 100) / 100;
             console.log(`Verificando ventana 960 × 620, tema ${theme}, zoom ${zoom}…`);
-            win.webContents.setZoomFactor(zoom);
+            // Usar el ajuste real evita que applyWindowChrome sobrescriba un zoom artificial.
+            await win.webContents.executeJavaScript(`(() => {
+              const input = document.querySelector('#setFontPx');
+              input.value = ${fontPx};
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+            })()`);
+            await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se guardó el tamaño de letra');
             await until(async () => {
-              if (Math.abs(win.getContentBounds().width - 960) > 3) {
-                win.setContentSize(960, 620);
-                return false;
-              }
-              return Math.abs(win.webContents.getZoomFactor() - zoom) < .001
-                && Math.abs(await evaluate(() => innerWidth) - win.getContentBounds().width / zoom) < 3;
-            });
+              const content = win.getContentBounds();
+              const viewport = await evaluate(() => ({ width: innerWidth, height: innerHeight }));
+              return !win.isMaximized() && !win.isFullScreen()
+                && Math.abs(content.width - 960) <= 3 && Math.abs(content.height - 620) <= 3
+                && Math.abs(win.webContents.getZoomFactor() - zoom) < .001
+                && Math.abs(viewport.width - content.width / zoom) < 3
+                && Math.abs(viewport.height - content.height / zoom) < 3;
+            }, `La ventana no terminó de aplicar 960 × 620 y zoom ${zoom}`, geometry);
             const layout = await evaluate(() => {
               const pane = document.querySelector('#settingsView');
               const rgb = (color) => (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
@@ -257,13 +276,18 @@ app.on('browser-window-created', (_event, win) => {
             if (layout.content > layout.available + 2) throw new Error(`Desbordamiento en Ajustes: ${JSON.stringify(layout)}`);
             if (layout.minimumTextContrast < 4.5) throw new Error(`Contraste insuficiente: ${JSON.stringify(layout)}`);
             if (layout.minimumControlHeight < 43.9) throw new Error(`Control demasiado pequeño: ${JSON.stringify(layout)}`);
-            report.layouts.push({ theme, zoom, ...layout });
+            report.layouts.push({ theme, fontPx, zoom, ...layout, geometry: await geometry() });
             if (process.argv.includes('--screenshots')) {
               fs.writeFileSync(path.join(dir, `settings-${theme}-${zoom === 1 ? 'normal' : 'large'}.png`), (await win.webContents.capturePage()).toPNG());
             }
           }
         }
-        win.webContents.setZoomFactor(1);
+        await evaluate(() => {
+          const input = document.querySelector('#setFontPx');
+          input.value = '14';
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se restableció el tamaño de letra');
         await evaluate(() => {
           const input = document.querySelector('#setName');
           input.value = 'Guardado antes de cerrar';
