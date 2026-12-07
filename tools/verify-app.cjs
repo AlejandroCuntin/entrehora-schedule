@@ -35,7 +35,22 @@ fs.writeFileSync(path.join(dir, 'renglon.json'), JSON.stringify({
 
 const errors = [];
 const started = performance.now();
-const timeout = setTimeout(() => { console.error('Tiempo agotado verificando Electron.'); app.exit(1); }, 120_000);
+let report;
+const writeReport = (status, error) => {
+  const output = {
+    ...report, status, elapsedMs: performance.now() - started,
+    errors: [...errors], ...(error ? { failure: error.stack || String(error) } : {}),
+  };
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(output, null, 2));
+  console.log(`Informe: ${path.join(dir, 'report.json')}`);
+  return output;
+};
+const timeout = setTimeout(() => {
+  const error = new Error('Tiempo agotado verificando Electron.');
+  console.error(error);
+  writeReport('failed', error);
+  app.exit(1);
+}, 120_000);
 dialog.showMessageBox = async () => ({ response: 1 });
 dialog.showSaveDialog = async () => ({ canceled: false, filePath: path.join(dir, 'export.json') });
 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path.join(dir, 'export.json')] });
@@ -47,6 +62,11 @@ app.on('browser-window-created', (_event, win) => {
     if (event.message === '__VERIFY_ESCAPE__') {
       win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
       win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+    }
+    if (event.message.startsWith('__VERIFY_INPUT__')) {
+      for (const input of JSON.parse(event.message.slice('__VERIFY_INPUT__'.length))) {
+        win.webContents.sendInputEvent(input);
+      }
     }
   });
   if (verifying) return;
@@ -199,11 +219,97 @@ app.on('browser-window-created', (_event, win) => {
         assert((await window.renglon.load()).settings.defaultMinutes === 60, 'Preferencias no restablecidas');
         checks.push('Diagnóstico y restablecimiento sin pérdida de agenda');
         change('#setFullscreenOnStart', false); await saved();
+        click('[data-tab="schedule"]');
+        click('[data-range="day"]');
+        const created = (await window.renglon.load()).things.find((item) => item.id !== 'test-0');
+        const card = () => document.querySelector('#page .thing[data-id="' + created.id + '"]');
+        // La ventana de la prueba puede estar ocluida: rAF no es fiable aquí.
+        const frame = () => new Promise((resolve) => setTimeout(resolve, 100));
+        const mouse = (type, x, y) => ({
+          type, x: Math.round(x), y: Math.round(y),
+          ...(type === 'mouseMove' ? {} : { button: 'left', clickCount: 1 }),
+        });
+        const gesture = (inputs) => console.info('__VERIFY_INPUT__' + JSON.stringify(inputs));
+        card().scrollIntoView({ block: 'center' });
+        await frame();
+        let rect = card().getBoundingClientRect();
+        let track = card().closest('.track').getBoundingClientRect();
+        const settings = (await window.renglon.load()).settings;
+        const span = settings.dayEnd - settings.dayStart;
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + 10;
+        const delta = 60 / span * track.height;
+        assert(y + delta < innerHeight - 40, 'El destino de arrastre no está visible');
+        gesture([
+          mouse('mouseDown', x, y),
+          mouse('mouseMove', x, y + delta / 2),
+          mouse('mouseUp', x, y + delta),
+        ]);
+        await wait(async () => (await window.renglon.load()).things.find((item) => item.id === created.id).start === created.start + 60);
+        assert((await window.renglon.load()).things.find((item) => item.id === created.id).minutes === created.minutes, 'Arrastrar cambió la duración');
+        checks.push('Arrastre nativo guarda la coordenada final de pointerup y conserva duración');
+        card().scrollIntoView({ block: 'center' });
+        await frame();
+        rect = card().querySelector('.thing-resize-bottom').getBoundingClientRect();
+        track = card().closest('.track').getBoundingClientRect();
+        const resizeX = rect.left + rect.width / 2;
+        const resizeY = rect.top + rect.height / 2;
+        const targetY = track.top + (created.start + 60 + created.minutes + 30 - settings.dayStart) / span * track.height;
+        assert(targetY < innerHeight - 40, 'El destino de redimensionado no está visible');
+        gesture([
+          mouse('mouseDown', resizeX, resizeY),
+          mouse('mouseMove', resizeX, targetY),
+          mouse('mouseUp', resizeX, targetY),
+        ]);
+        await wait(async () => (await window.renglon.load()).things.find((item) => item.id === created.id).minutes === created.minutes + 30);
+        assert((await window.renglon.load()).things.find((item) => item.id === created.id).start === created.start + 60, 'Redimensionar cambió el inicio');
+        checks.push('Redimensionado nativo guarda duración y conserva inicio');
+        click('#searchBtn');
+        $('#agendaQuery').value = 'creacion verificada';
+        $('#agendaQuery').dispatchEvent(new Event('input', { bubbles: true }));
+        const searchResult = [...$('#searchResults').querySelectorAll('button')].find((node) => node.textContent.includes('Creación verificada'));
+        assert(searchResult, 'Búsqueda sin tildes no encuentra el bloque');
+        searchResult.click();
+        await wait(() => document.querySelector('.block-detail-dialog[open]'));
+        assert($('#blockDetailName').value === created.text, 'Búsqueda abre otro bloque');
+        click('.block-detail-dialog .add-dialog-close');
+        checks.push('Búsqueda sin tildes y apertura del bloque encontrado');
+        click('[data-range="day"]');
+        click('#page .thing[data-id="test-0"]');
+        // Las tarjetas abren por teclado o pointerup, no mediante click sintético.
+        $('#page .thing[data-id="test-0"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await wait(() => document.querySelector('.block-detail-dialog[open]'));
+        const taskText = 'Subtarea exclusiva de esta aparición';
+        $('.block-subadd input').value = taskText;
+        $('.block-subadd').requestSubmit();
+        await saved();
+        const child = (await window.renglon.load()).things.find((item) => item.text === taskText);
+        assert(child?.day === created.day && child.blockId === 'test-0', 'Subtarea no quedó ligada a la aparición');
+        click('.block-detail-dialog .add-dialog-close');
+        for (const mode of ['day', 'week', 'month']) {
+          click('[data-range="' + mode + '"]');
+          assert([...document.querySelectorAll('#page .thing-subtask-txt, #page .month-pill-task')].filter((node) => node.textContent.includes(taskText)).length === 1, 'Subtarea ausente o duplicada en ' + mode);
+          click('#next');
+          assert(!$('#page').textContent.includes(taskText), 'Subtarea filtrada a otra aparición en ' + mode);
+          click('#prev');
+        }
+        click('[data-range="day"]');
+        for (let i = 0; i < 40 && !$('#page .row.today'); i++) click('#next');
+        assert($('#page .row.today'), 'No se pudo volver al día actual');
+        for (let i = 0; i < 7; i++) click('#next');
+        assert($('#page .thing[data-id="test-0"]'), 'No está la siguiente aparición semanal');
+        assert(!$('#page').textContent.includes(taskText), 'La siguiente repetición heredó la subtarea fechada');
+        for (let i = 0; i < 7; i++) click('#prev');
+        click('#undoBtn');
+        await saved();
+        assert((await window.renglon.load()).things.length === 2, 'Deshacer no retiró la subtarea');
+        checks.push('Subtarea por aparición en día, semana y mes; siguiente repetición sin subtarea');
+        click('[data-tab="settings"]');
         return { readyMs, checks };
       }.toString()})(${JSON.stringify(benchmark)})`);
       if (errors.length) throw new Error(errors.join('\n'));
       console.log('Controles comprobados.');
-      const report = { ...result, elapsedMs: performance.now() - started, items: things.length, processes: app.getAppMetrics().map(({ type, cpu, memory }) => ({ type, cpu, memory })) };
+      report = { ...result, items: things.length, processes: app.getAppMetrics().map(({ type, cpu, memory }) => ({ type, cpu, memory })) };
       if (!benchmark) {
         const evaluate = (fn) => win.webContents.executeJavaScript(`(${fn.toString()})()`);
         const until = async (condition, description, diagnostics = async () => ({})) => {
@@ -331,13 +437,13 @@ app.on('browser-window-created', (_event, win) => {
           report.checks.push('Ventana liberada tras 60 segundos y recreada conservando datos');
         }
       }
-      console.log(JSON.stringify(report, null, 2));
-      fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(report, null, 2));
-      console.log(`Informe: ${path.join(dir, 'report.json')}`);
+      if (errors.length) throw new Error(errors.join('\n'));
+      console.log(JSON.stringify(writeReport('passed'), null, 2));
       clearTimeout(timeout);
       app.exit(0);
     } catch (error) {
       console.error(error);
+      writeReport('failed', error);
       clearTimeout(timeout);
       app.exit(1);
     }
