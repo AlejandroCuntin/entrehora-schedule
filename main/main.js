@@ -42,6 +42,8 @@ let notify = null;
 let scheduler = null;
 let quitting = false;
 let rendererReady = false;
+let windowPainted = false;
+let pendingShow = false;
 let pendingOpenTarget = null;
 let hiddenCleanupTimer = null;
 let closing = false;
@@ -355,6 +357,10 @@ function showWindow() {
     createWindow({ show: true });
     return;
   }
+  if (!windowPainted) {
+    pendingShow = true;
+    return;
+  }
   const opening = !win.isVisible() || win.isMinimized();
   if (win.isMinimized()) win.restore();
   win.show();
@@ -425,6 +431,8 @@ function ensureWindowsShortcuts() {
 
 function createWindow({ show }) {
   rendererReady = false;
+  windowPainted = false;
+  pendingShow = Boolean(show && !SCREENSHOT);
   const initialSettings = store?.loadRef()?.settings || {};
   const { color, symbolColor } = windowChromeColors(initialSettings);
   const startFullscreen = Boolean(show && !SCREENSHOT && initialSettings.fullscreenOnStart !== false);
@@ -433,7 +441,7 @@ function createWindow({ show }) {
     try { windowState = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'window.json'), 'utf8')); } catch {}
   }
   const bounds = fitWindow(windowState?.bounds, screen.getAllDisplays());
-  win = new BrowserWindow({
+  const currentWin = new BrowserWindow({
     ...bounds,
     minWidth: Math.min(960, bounds.width),
     minHeight: Math.min(620, bounds.height),
@@ -441,10 +449,10 @@ function createWindow({ show }) {
     title: 'Entrehora',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color, symbolColor, height: 32 },
-    fullscreen: startFullscreen,
+    fullscreen: false,
     ...(process.platform === 'win32' ? {} : { icon: ICON }),
     autoHideMenuBar: true,
-    show,
+    show: false,
     webPreferences: {
       preload: path.join(ROOT, 'preload.cjs'),
       contextIsolation: true,
@@ -454,15 +462,32 @@ function createWindow({ show }) {
       autoplayPolicy: 'no-user-gesture-required',
     },
   });
-  win.removeMenu();
-  if (show && !SCREENSHOT && !startFullscreen && (!windowState || windowState.maximized)) win.maximize();
-  win.on('show', () => clearTimeout(hiddenCleanupTimer));
-  win.on('enter-full-screen', () => win?.webContents.send('window:fullscreen', true));
-  win.on('leave-full-screen', () => {
-    win?.webContents.send('window:fullscreen', false);
+  win = currentWin;
+  currentWin.removeMenu();
+
+  const revealWhenPainted = () => {
+    if (windowPainted || currentWin.isDestroyed() || win !== currentWin) return;
+    windowPainted = true;
+    if (!pendingShow) return;
+    pendingShow = false;
+    if (startFullscreen) {
+      currentWin.setFullScreen(true);
+    } else if (!windowState || windowState.maximized) {
+      currentWin.maximize();
+    }
+    currentWin.show();
+    currentWin.focus();
+    if (rendererReady) currentWin.webContents.send('notifications:opening');
+  };
+
+  currentWin.once('ready-to-show', revealWhenPainted);
+  currentWin.on('show', () => clearTimeout(hiddenCleanupTimer));
+  currentWin.on('enter-full-screen', () => currentWin?.webContents.send('window:fullscreen', true));
+  currentWin.on('leave-full-screen', () => {
+    currentWin?.webContents.send('window:fullscreen', false);
     applyWindowChrome(store?.loadRef()?.settings || {});
   });
-  win.on('close', (event) => {
+  currentWin.on('close', (event) => {
     if (quitting || !tray) return;
     event.preventDefault();
     if (store.loadRef().settings.closeAction === 'quit') { app.quit(); return; }
@@ -483,17 +508,23 @@ function createWindow({ show }) {
       scheduleHiddenRelease();
     });
   });
-  win.on('closed', () => {
+  currentWin.on('closed', () => {
     rendererReady = false;
-    win = null;
+    windowPainted = false;
+    pendingShow = false;
+    if (win === currentWin) win = null;
   });
-  win.webContents.on('did-start-loading', () => { rendererReady = false; });
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (event) => event.preventDefault());
-  win.webContents.on('did-finish-load', () => {
-    try { win?.webContents.setZoomFactor(zoomFromSettings(store?.loadRef()?.settings)); } catch {}
+  currentWin.webContents.on('did-start-loading', () => { rendererReady = false; });
+  currentWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  currentWin.webContents.on('will-navigate', (event) => event.preventDefault());
+  currentWin.webContents.on('did-finish-load', () => {
+    try { currentWin?.webContents.setZoomFactor(zoomFromSettings(store?.loadRef()?.settings)); } catch {}
+    setTimeout(revealWhenPainted, 120);
   });
-  win.loadFile(path.join(ROOT, 'ui', 'index.html'));
+  currentWin.webContents.on('render-process-gone', () => {
+    if (!currentWin.isDestroyed() && !quitting) currentWin.reload();
+  });
+  currentWin.loadFile(path.join(ROOT, 'ui', 'index.html'));
 
   if (SCREENSHOT) {
     win.webContents.on('console-message', (e) => console.log('[ui]', e.message));
