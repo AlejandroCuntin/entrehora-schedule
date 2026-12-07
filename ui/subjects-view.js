@@ -14,7 +14,6 @@ const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" s
 
 export function renderSubjectsSection(container, { subjects, things = [], onSave, onToggleActive, onDelete }) {
   const prevHiddenOpen = container.querySelector('.act-hidden-details')?.open ?? false;
-  container.replaceChildren();
 
   const root = el('div', 'activities-view');
 
@@ -232,5 +231,5 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
     root.append(details);
   }
 
-  container.append(root);
+  container.replaceChildren(root);
 }

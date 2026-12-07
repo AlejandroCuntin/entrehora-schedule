@@ -42,12 +42,14 @@ export function planningContext(data, first, count, now = new Date(), index = cr
     if (day < today) continue;
     const active = index.candidates(day);
     const start = day === today ? Math.max(dayStart, nowMinute) : dayStart;
-    const items = active.filter((t) => occursOn(t, day) && !isDone(t, day));
     const busy = occupiedIntervals(active, day, dayStart, dayEnd);
     const free = freeIntervals(Math.min(start, dayEnd), dayEnd, busy);
     const available = free.reduce((total, [from, to]) => total + to - from, 0);
-    const demand = items.filter((t) => t.kind === 'tarea' && !t.protected && t.start == null)
-      .reduce((total, t) => total + taskDuration(t), 0);
+    let demand = 0;
+    for (const item of active) {
+      if (item.kind === 'tarea' && !item.protected && item.start == null
+        && occursOn(item, day) && !isDone(item, day)) demand += taskDuration(item);
+    }
     days.push({ day, free, available, demand });
   }
   return { days };

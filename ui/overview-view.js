@@ -184,7 +184,8 @@ export function renderTodayView(container, { data, openBlock, openTasks, openSch
       ].filter(Boolean);
       if (metaBits.length) main.append(el('span', 'today-row-meta', metaBits.join(' · ')));
       if (src?.notes) {
-        const firstLine = src.notes.split('\n')[0];
+        const lineEnd = src.notes.indexOf('\n');
+        const firstLine = lineEnd === -1 ? src.notes : src.notes.slice(0, lineEnd);
         main.append(el('span', 'today-task-note', firstLine));
       }
 

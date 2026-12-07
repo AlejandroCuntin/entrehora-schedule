@@ -8,7 +8,10 @@ const subjectAliases = (subject) => Array.isArray(subject?.short) ? subject.shor
 
 export function agendaContext(data) {
   const subjects = new Map((data.subjects ?? []).map((subject) => [subject.id, subject]));
-  const blocks = new Map((data.things ?? []).filter((item) => !item.blockId).map((item) => [item.id, item]));
+  const blocks = new Map();
+  for (const item of data.things ?? []) {
+    if (!item.blockId) blocks.set(item.id, item);
+  }
   const parentOf = (item) => blocks.get(item.blockId || item.seriesId);
   const isArchived = (item) => subjects.get(item.subject)?.active === false
     || subjects.get(parentOf(item)?.subject)?.active === false;
@@ -18,32 +21,43 @@ export function agendaContext(data) {
 export function searchAgenda(data, { query, type, status }, today) {
   const { subjects, parentOf, isArchived } = agendaContext(data);
   const words = normalized(query).trim().split(/\s+/).filter(Boolean);
-  const matches = (entry, ...fields) => (type === 'all' || type === entry.type)
-    && (status === 'all' || status === entry.status)
-    && words.every((word) => entry.searchText.includes(word));
+  const matchesFilter = (entryType, entryStatus) => (type === 'all' || type === entryType)
+    && (status === 'all' || status === entryStatus);
   const entries = [];
+  const titlePrefixes = new Map();
+  const addEntry = (entry) => {
+    titlePrefixes.set(entry, normalized(entry.title).startsWith(words[0] || ''));
+    entries.push(entry);
+  };
   for (const item of data.things) {
     if (item.draft || item.kind === 'habito' || item.kind === 'objetivo') continue;
+    const entryType = item.blockId || isInboxItem(item) ? 'task' : 'block';
+    if (type !== 'all' && type !== entryType) continue;
+    const entryStatus = isArchived(item) ? 'archived' : item.struck ? 'completed' : 'active';
+    if (!matchesFilter(entryType, entryStatus)) continue;
     const parent = parentOf(item);
     const subject = subjects.get(item.subject || parent?.subject);
+    const searchText = normalized([item.text, item.notes, subject?.name, subjectAliases(subject), parent?.text].join(' '));
+    if (!words.every((word) => searchText.includes(word))) continue;
     const entry = {
       id: item.id,
-      type: item.blockId || isInboxItem(item) ? 'task' : 'block',
-      status: isArchived(item) ? 'archived' : item.struck ? 'completed' : 'active',
+      type: entryType,
+      status: entryStatus,
       title: item.text, subjectName: subject?.name, parentName: parent?.text, parentId: parent?.id,
       notes: item.notes, day: item.repeat ? nextOccurrence(item, today) : item.day || item.remindAt?.slice(0, 10),
       start: item.start,
+      searchText,
     };
-    entry.searchText = normalized([entry.title, entry.notes, subject?.name, subjectAliases(subject), parent?.text].join(' '));
-    if (matches(entry, entry.notes, subject?.name, subjectAliases(subject), parent?.text)) entries.push(entry);
+    addEntry(entry);
   }
   for (const subject of data.subjects) {
     const entry = { id: subject.id, type: 'subject', status: subject.active === false ? 'archived' : 'active', title: subject.name };
+    if (!matchesFilter(entry.type, entry.status)) continue;
     entry.searchText = normalized([entry.title, subjectAliases(subject)].join(' '));
-    if (matches(entry, subjectAliases(subject))) entries.push(entry);
+    if (words.every((word) => entry.searchText.includes(word))) addEntry(entry);
   }
-  return entries.sort((a, b) => Number(normalized(b.title).startsWith(words[0] || ''))
-    - Number(normalized(a.title).startsWith(words[0] || '')) || a.title.localeCompare(b.title, 'es'));
+  return entries.sort((a, b) => Number(titlePrefixes.get(b))
+    - Number(titlePrefixes.get(a)) || a.title.localeCompare(b.title, 'es'));
 }
 
 export function overviewForToday(data, now = new Date()) {
@@ -54,6 +68,7 @@ export function overviewForToday(data, now = new Date()) {
   const blocks = [];
   const deadlines = [];
   const tasks = [];
+  const parentDays = new Map();
   for (const item of data.things) {
     if (item.struck || item.draft || isArchived(item)) continue;
     const parent = parentOf(item);
@@ -64,7 +79,10 @@ export function overviewForToday(data, now = new Date()) {
       if (item.start == null) continue;
     }
     if (item.kind === 'tarea' && (item.blockId || item.start == null)) {
-      const parentDay = parent?.repeat ? nextOccurrence(parent, day) : parent?.day;
+      if (parent && !parentDays.has(parent)) {
+        parentDays.set(parent, parent.repeat ? nextOccurrence(parent, day) : parent.day);
+      }
+      const parentDay = parentDays.get(parent);
       const isDue = parent?.struck || !parentDay || parentDay <= day;
       const recordDue = item.repeat ? occursOn(item, day) : !item.day || item.day <= day;
       if (isDue && recordDue && !isDone(item, day)) tasks.push({

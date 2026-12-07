@@ -44,11 +44,10 @@ export function renderTasksView(container, ctx) {
 
   const prevDoneOpen = container.querySelector('.tasks-completed')?.open ?? false;
   const scrollTop = container.firstElementChild?.scrollTop ?? 0;
-  container.replaceChildren();
 
   const items = things.filter((t) => !t.draft && !isArchived(t));
   const linkedByBlock = groupPendingTasksByBlock(items);
-  const pendingParents = new Set(linkedByBlock.keys());
+  const pendingParents = linkedByBlock;
 
   const scheduleBlocks = items
     .filter((t) => (!t.struck || pendingParents.has(t.id)) && !t.blockId && !t.seriesId
@@ -237,7 +236,14 @@ export function renderTasksView(container, ctx) {
     details.append(summary);
 
     const list = el('div', 'tasks-list');
-    for (const t of completed) list.append(makeTaskRow(t, { isCompleted: true }));
+    let populated = false;
+    const populate = () => {
+      if (!details.open || populated) return;
+      populated = true;
+      for (const t of completed) list.append(makeTaskRow(t, { isCompleted: true }));
+    };
+    details.addEventListener('toggle', populate);
+    populate();
     details.append(list);
     colSide.append(details);
   }
@@ -245,6 +251,6 @@ export function renderTasksView(container, ctx) {
   workspace.append(colMain, colSide);
   root.append(workspace);
 
-  container.append(root);
+  container.replaceChildren(root);
   root.scrollTop = scrollTop;
 }
