@@ -1,6 +1,6 @@
 import { addDaysYmd, diffDays, fromYmd, isDone, isOccurrenceExcluded, occursOn, ymd } from '../ui/dates.js';
 import { agendaContext } from '../ui/agenda-overview.js';
-import { DEFAULT_NOTIFICATIONS, isQuietTime } from '../ui/settings.js';
+import { DEFAULT_NOTIFICATIONS, isQuietTime, normalizeNotifications } from '../ui/settings.js';
 
 export const CHECK_INTERVAL = 60_000;
 export const DEFAULT_NOTIFICATION_SETTINGS = DEFAULT_NOTIFICATIONS;
@@ -127,7 +127,7 @@ function* thingAlerts(thing, since, now, lead) {
 export function collectNotifications(data, since, now, { catchUp = false, summaryReady = true, leadChanged = false } = {}) {
   const { isArchived } = agendaContext(data);
   const things = (data.things ?? []).filter((t) => !t.draft && !isArchived(t));
-  const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...data.notificationSettings };
+  const settings = normalizeNotifications(data.notificationSettings);
   const configuredLead = settings.appointmentLeadMinutes;
   const lead = Number.isInteger(configuredLead) && configuredLead >= -1 && configuredLead <= 1440
     ? configuredLead : DEFAULT_NOTIFICATION_SETTINGS.appointmentLeadMinutes;
@@ -219,13 +219,13 @@ export function createScheduler({ store, notify, now = Date.now }) {
         }
       }
     };
-    const finish = () => {
+    const finish = async () => {
       inFlight = false;
       state = { lastCheckedAt: retry ? since : at, sent };
       if (retry && changingLead) leadChanged = true;
       needsCatchUp = false;
       dirty = true;
-      if (delivered) flush();
+      if (delivered) await flush();
     };
     inFlight = true;
     const pending = [];
@@ -246,7 +246,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
       }
     }
     if (pending.length) delivery = Promise.all(pending).then(finish);
-    else finish();
+    else delivery = finish();
   }
 
   function tick() {

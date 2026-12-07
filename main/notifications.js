@@ -3,6 +3,7 @@ import { hhmm } from '../ui/dates.js';
 
 function escapeXml(value) {
   return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
@@ -96,11 +97,15 @@ export function createNotifier({ icon, open, getSettings = () => ({}) }) {
     );
     active.add(toast);
     // Windows puede emitir «close» al ocultar el banner antes de un clic en el centro de notificaciones.
-    const expiry = setTimeout(() => active.delete(toast), 7 * 24 * 60 * 60 * 1000);
+    const expiry = setTimeout(release, 7 * 24 * 60 * 60 * 1000);
     expiry.unref();
     function release() {
       clearTimeout(expiry);
       active.delete(toast);
+      toast.removeAllListeners('click');
+      toast.removeAllListeners('close');
+      toast.removeAllListeners('show');
+      toast.removeAllListeners('failed');
     }
     toast.once('click', () => {
       release();

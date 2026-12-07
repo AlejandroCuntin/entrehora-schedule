@@ -46,6 +46,7 @@ let pendingOpenTarget = null;
 let hiddenCleanupTimer = null;
 let closing = false;
 let closeToken = 0;
+let windowIntent = 0;
 
 async function flushRenderer() {
   if (!win || win.isDestroyed() || !rendererReady) return true;
@@ -202,7 +203,7 @@ if (!app.requestSingleInstanceLock()) {
       if (canceled || !filePaths?.length) return { canceled: true };
       let restored;
       try {
-        restored = normalizeAgenda(JSON.parse(fs.readFileSync(filePaths[0], 'utf8')));
+        restored = normalizeAgenda(JSON.parse(await fs.promises.readFile(filePaths[0], 'utf8')));
       } catch {
         return { error: 'No se ha importado nada: la copia está incompleta, dañada o no es compatible.' };
       }
@@ -348,6 +349,7 @@ function scheduleHiddenRelease() {
 
 function showWindow() {
   if (!store || quitting) return;
+  windowIntent++;
   clearTimeout(hiddenCleanupTimer);
   if (!win || win.isDestroyed()) {
     createWindow({ show: true });
@@ -466,9 +468,16 @@ function createWindow({ show }) {
     if (store.loadRef().settings.closeAction === 'quit') { app.quit(); return; }
     if (closing) return;
     closing = true;
+    const intent = windowIntent;
+    const closingWindow = win;
     void prepareClose().then((ok) => {
       closing = false;
-      if (!ok || !win || win.isDestroyed()) return;
+      if (!ok || closingWindow.isDestroyed()) return;
+      // Reabrir gana al cierre, pero solo desbloqueamos tras terminar el guardado.
+      if (intent !== windowIntent || win !== closingWindow) {
+        closingWindow.webContents.send('data:closeCanceled');
+        return;
+      }
       win.hide();
       if (rendererReady) win.webContents.send('window:reset');
       scheduleHiddenRelease();

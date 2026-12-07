@@ -2,12 +2,13 @@ export function createPersistence({ getData, write, onStatus }) {
   let timer;
   let revision = 0;
   let savedRevision = 0;
-  let queue = Promise.resolve(true);
+  let pending = null;
 
   function flush() {
     clearTimeout(timer);
     timer = null;
-    queue = queue.then(async () => {
+    if (pending) return pending;
+    pending = Promise.resolve().then(async () => {
       try {
         while (savedRevision < revision) {
           clearTimeout(timer);
@@ -25,8 +26,8 @@ export function createPersistence({ getData, write, onStatus }) {
         onStatus('error');
         return false;
       }
-    });
-    return queue;
+    }).finally(() => { pending = null; });
+    return pending;
   }
 
   return {

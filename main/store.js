@@ -49,6 +49,8 @@ export class Store {
       return this._data;
     } catch (e) {
       const missing = e.code === 'ENOENT';
+      // Un fallo de permisos o de E/S no demuestra que los datos estén dañados.
+      if (e.code && !missing) throw e;
       if (!missing) {
         try { fs.renameSync(this.file, `${this.file}.roto-${Date.now()}`); } catch {}
       }
@@ -66,7 +68,7 @@ export class Store {
   }
 
   update(change) {
-    const operation = this._queue.then(async () => {
+    return this._enqueue(async () => {
       const data = normalizeAgenda(await change(this.load()));
       await fs.promises.mkdir(this.dir, { recursive: true });
       this._dirEnsured = true;
@@ -82,6 +84,10 @@ export class Store {
       }
       return true;
     });
+  }
+
+  _enqueue(work) {
+    const operation = this._queue.then(work);
     this._queue = operation.catch(() => {});
     return operation;
   }
@@ -123,22 +129,24 @@ export class Store {
   }
 
   async backupAsync() {
+    const now = new Date();
     const day = today();
-    const hour = `${day}-${new Date().getHours()}`;
+    const hour = `${day}-${now.getHours()}`;
     await fs.promises.mkdir(this.backupDir, { recursive: true });
     const daily = path.join(this.backupDir, `renglon-${day}.json`);
     const tmp = `${daily}.tmp`;
     await fs.promises.copyFile(this.file, tmp);
     await fs.promises.rename(tmp, daily);
     if (hour !== this._lastBackupHour) {
-      const alreadyExists = this.backupFiles().some((name) => {
+      const files = await fs.promises.readdir(this.backupDir);
+      const alreadyExists = files.some((name) => {
         const stamp = new RegExp(`^renglon-${day}-auto-(\\d+)\\.json$`).exec(name)?.[1];
-        return stamp && new Date(Number(stamp)).getHours() === new Date().getHours();
+        return stamp && new Date(Number(stamp)).getHours() === now.getHours();
       });
       if (!alreadyExists) await fs.promises.copyFile(this.file, path.join(this.backupDir, `renglon-${day}-auto-${Date.now()}.json`));
+      for (const name of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, name));
       this._lastBackupHour = hour;
     }
-    for (const name of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, name));
     this.backupError = null;
   }
 
@@ -155,13 +163,25 @@ export class Store {
 
   async createBackup(reason = 'manual') {
     if (!['manual', 'antes-de-importar', 'antes-de-restaurar', 'antes-de-limpiar'].includes(reason)) throw new Error('Tipo de copia no válido.');
-    await this.idle();
-    await fs.promises.mkdir(this.backupDir, { recursive: true });
-    const name = `renglon-${today()}-${reason}-${Date.now()}.json`;
-    await fs.promises.writeFile(path.join(this.backupDir, name), JSON.stringify(this.load()), { flag: 'wx' });
-    for (const expired of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, expired));
-    this.backupError = null;
-    return name;
+    return this._enqueue(async () => {
+      const snapshot = JSON.stringify(this.load());
+      await fs.promises.mkdir(this.backupDir, { recursive: true });
+      let stamp = Date.now();
+      let name;
+      for (;;) {
+        name = `renglon-${today()}-${reason}-${stamp}.json`;
+        try {
+          await fs.promises.writeFile(path.join(this.backupDir, name), snapshot, { flag: 'wx' });
+          break;
+        } catch (error) {
+          if (error.code !== 'EEXIST') throw error;
+          stamp++;
+        }
+      }
+      for (const expired of this.expiredBackups()) await fs.promises.unlink(path.join(this.backupDir, expired));
+      this.backupError = null;
+      return name;
+    });
   }
 
   readBackup(name) {
