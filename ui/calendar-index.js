@@ -32,6 +32,10 @@ export function createCalendarIndex(data) {
   ];
   return {
     byId, subjects, children, candidates,
+    childrenForDay(block, day) {
+      return (children.get(block.seriesId || block.id) || [])
+        .filter((item) => item.day == null || item.day === day);
+    },
     entries(day) {
       if (cache.has(day)) return cache.get(day);
       const entries = [];

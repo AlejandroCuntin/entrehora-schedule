@@ -218,13 +218,13 @@ async function init() {
     onDeleteBlock: requestBlockRemoval,
     onManageSkippedDates: openSkippedDates,
     onEditSchedule: (block) => addModal.open(block),
-    onAddSubtask: (block, text) => {
+    onAddSubtask: (block, text, day) => {
       data.things.push({
         id: uid(),
         text,
         kind: 'tarea',
         ink: false,
-        day: null,
+        day: block.repeat || block.seriesId ? day : null,
         start: null,
         minutes: 0,
         repeat: null,
@@ -294,7 +294,7 @@ async function init() {
     if (resizeFrame) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = 0;
-      if (!document.hidden && activeTab === 'schedule') renderPage();
+      if (!document.hidden && !dragging && activeTab === 'schedule') renderPage();
     });
   });
 }
@@ -496,7 +496,8 @@ function confirmRemoval({ title, message, label, onConfirm }) {
   const cleanup = () => { ok.onclick = null; cancel.onclick = null; dlg.onclick = null; };
   const close = () => { cleanup(); dlg.close(); };
   cancel.onclick = close;
-  dlg.onclick = (ev) => { if (ev.target === dlg) close(); };
+  const dismissBackdrop = (ev) => { if (ev.target === dlg) close(); };
+  dlg.onclick = dismissBackdrop;
   ok.onclick = async () => {
     ok.disabled = cancel.disabled = true;
     dlg.onclick = null;
@@ -507,6 +508,7 @@ function confirmRemoval({ title, message, label, onConfirm }) {
     finally {
       ok.disabled = cancel.disabled = false;
       dlg.removeEventListener('cancel', preventCancel);
+      if (dlg.open) dlg.onclick = dismissBackdrop;
     }
   };
   dlg.showModal();
@@ -676,8 +678,8 @@ function openTaskForm({ task, blocks = [] }) {
         Object.assign(task, patch);
       } else {
         data.things.push({
-          id, ...patch, kind: 'tarea', ink: false, day: null, start: null, minutes: 0,
-          repeat: null, remindAt: null, blockId: parent?.id ?? null,
+          id, ...patch, kind: 'tarea', ink: false, day: parent?.seriesId ? parent.day : null, start: null, minutes: 0,
+          repeat: null, remindAt: null, blockId: parent?.seriesId || parent?.id || null,
           subject: parent?.subject ?? null, struck: false,
           createdBy: 'tu', createdAt: new Date().toISOString(),
         });
@@ -921,7 +923,7 @@ function renderMonth(page) {
     for (const { thing: t, occurrenceDay, from } of items.slice(0, 4)) {
       const done = D.isDone(t, occurrenceDay);
       const s = subj(t.subject);
-      const linked = index().children.get(t.seriesId || t.id) || [];
+      const linked = index().childrenForDay(t, occurrenceDay);
       const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : t.kind === 'entrega' ? ' priority' : ''}`);
       pill.type = 'button';
       if (s) pill.style.setProperty('--c', s.color);
@@ -991,8 +993,10 @@ function renderPage() {
     page.append(renderRow(day, today, nowMin, load ? Math.max(0, load.demand - load.available) : 0, markers, items));
   }
   // segunda pasada: ya en el DOM, colocar en carriles para que no se pisen
-  for (const track of page.querySelectorAll('.track')) layoutTrack(track);
-  page.style.setProperty('--header-height', `${ruler.firstElementChild.offsetHeight}px`);
+  const tracks = [...page.querySelectorAll('.track')].map(measureTrack);
+  const headerHeight = ruler.firstElementChild.offsetHeight;
+  for (const track of tracks) layoutTrack(track);
+  page.style.setProperty('--header-height', `${headerHeight}px`);
   page.scrollTo({ top: scrollTop, left: scrollLeft });
 }
 
@@ -1119,7 +1123,7 @@ function thingEl(t, day, ctx) {
   e.title = details.filter(Boolean).join(' · ');
 
   if (day) {
-    const linked = index().children.get(t.seriesId || t.id) || [];
+    const linked = index().childrenForDay(t, day);
     if (linked.length) {
       const sub = el('div', 'thing-subtasks');
       for (const task of linked) {
@@ -1225,12 +1229,16 @@ function startResize(e, cardEl, t, edge = 'bottom') {
   window.addEventListener('blur', cancel);
 }
 
-function layoutTrack(track) {
+function measureTrack(track) {
   const height = track.clientHeight;
-  if (!height) return;
   const measured = [...track.querySelectorAll(':scope > .thing')].map((node) => ({
     node, y: node.offsetTop, mins: Number(node.querySelector('.dur')?.dataset.minutes) || 45,
   }));
+  return { height, measured };
+}
+
+function layoutTrack({ height, measured }) {
+  if (!height) return;
   let lanes = [];
   let group = [];
   const finishGroup = () => {
@@ -1628,6 +1636,7 @@ function wire() {
   $('#taskCancel').onclick = () => $('#taskDialog').close();
 
   window.addEventListener('keydown', (event) => {
+    if (interfaceLocks) return;
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && lastUndo && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
@@ -1931,6 +1940,7 @@ function onPointerDown(e) {
 
 function startSlotSelection(e, day, track) {
   const epoch = interfaceEpoch;
+  dragging = true;
   e.preventDefault();
   try { track.setPointerCapture?.(e.pointerId); } catch {}
   const { dayStart, dayEnd } = data.settings;
@@ -1975,14 +1985,18 @@ function startSlotSelection(e, day, track) {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
+    window.removeEventListener('blur', cancel);
     draftEl?.remove();
+    dragging = false;
     if (ev.type === 'pointercancel' || epoch !== interfaceEpoch) return;
     addModal.open({ day, start: curStart, minutes: curEnd - curStart });
   };
 
+  const cancel = () => up({ type: 'pointercancel', pointerId: e.pointerId });
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  window.addEventListener('blur', cancel);
 }
 
 function startDrag(e, src) {
@@ -1999,6 +2013,7 @@ function startDrag(e, src) {
   let target = null;
   let marker = null;
   let frame;
+  let pointerMoved = false;
 
   const findTarget = (x, y) => {
     const hit = document.elementFromPoint(x, y);
@@ -2027,11 +2042,12 @@ function startDrag(e, src) {
     }
     target = nt;
     if (target?.track && target.start != null) {
+      const height = target.track.clientHeight;
+      const yPx = ((target.start - data.settings.dayStart) / span()) * height;
+      const hPx = Math.min((durationMins / span()) * height, height - yPx);
       marker ||= el('div', 'drop-preview');
       if (marker.parentNode !== target.track) target.track.append(marker);
       marker.style.top = `${timePosition(target.start)}%`;
-      const yPx = ((target.start - data.settings.dayStart) / span()) * target.track.clientHeight;
-      const hPx = Math.min((durationMins / span()) * target.track.clientHeight, target.track.clientHeight - yPx);
       marker.style.height = `${Math.max(24, hPx - 2)}px`;
     } else {
       marker?.remove();
@@ -2049,6 +2065,7 @@ function startDrag(e, src) {
   };
 
   const scrollWhileDragging = () => {
+    if (epoch !== interfaceEpoch) return;
     const { left, right, top, bottom } = page.getBoundingClientRect();
     if (pointer.x >= left && pointer.x <= right && pointer.y >= top && pointer.y <= bottom) {
       const { scrollLeft, scrollTop } = page;
@@ -2056,7 +2073,12 @@ function startDrag(e, src) {
         pointer.x < left + 40 ? -12 : pointer.x > right - 34 ? 12 : 0,
         pointer.y < top + 44 ? -12 : pointer.y > bottom - 36 ? 12 : 0,
       );
-      if (page.scrollLeft !== scrollLeft || page.scrollTop !== scrollTop) updateTarget();
+      if (page.scrollLeft !== scrollLeft || page.scrollTop !== scrollTop) pointerMoved = true;
+    }
+    if (pointerMoved) {
+      ghost.style.transform = `translate3d(${pointer.x - offX}px, ${pointer.y - offY}px, 0)`;
+      updateTarget();
+      pointerMoved = false;
     }
     frame = requestAnimationFrame(scrollWhileDragging);
   };
@@ -2080,13 +2102,13 @@ function startDrag(e, src) {
       ghost.style.top = '0px';
       ghost.style.width = `${rect.width}px`;
       ghost.style.height = `${rect.height}px`;
+      ghost.style.transform = `translate3d(${pointer.x - offX}px, ${pointer.y - offY}px, 0)`;
       document.body.append(ghost);
       src.classList.add('dragging-src');
       dragging = true;
       frame = requestAnimationFrame(scrollWhileDragging);
     }
-    ghost.style.transform = `translate3d(${pointer.x - offX}px, ${pointer.y - offY}px, 0)`;
-    updateTarget();
+    pointerMoved = true;
   };
 
   const finish = (event) => {

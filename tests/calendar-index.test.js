@@ -30,3 +30,28 @@ test('el índice conserva apariciones, tramos nocturnos, exclusiones y categorí
   }
   assert.equal(index.children.get('repeat')[0].id, 'child');
 });
+
+test('las subtareas del calendario pertenecen a su aparición también en bloques desplazados y nocturnos', () => {
+  const series = { id: 'series', day: '2026-12-01', start: 1380, minutes: 120, repeat: { unit: 'day' } };
+  const moved = { id: 'moved', seriesId: 'series', day: '2026-12-05', start: 600, minutes: 60 };
+  const data = {
+    subjects: [{ id: 'archived', active: false }],
+    things: [
+      series, moved,
+      { id: 'shared', blockId: 'series', day: null },
+      { id: 'first', blockId: 'series', day: '2026-12-01' },
+      { id: 'second', blockId: 'series', day: '2026-12-02' },
+      { id: 'moved-task', blockId: 'series', day: '2026-12-05' },
+      { id: 'done', blockId: 'series', day: '2026-12-01', struck: true },
+      { id: 'hidden', blockId: 'series', subject: 'archived' },
+    ],
+  };
+  const index = createCalendarIndex(data);
+  const ids = (block, day) => index.childrenForDay(block, day).map((item) => item.id);
+  assert.deepEqual(ids(series, '2026-12-01'), ['shared', 'first']);
+  assert.deepEqual(ids(series, '2026-12-02'), ['shared', 'second']);
+  assert.deepEqual(ids(moved, moved.day), ['shared', 'moved-task']);
+  const continuation = index.entries('2026-12-02').find((entry) => entry.occurrenceDay === '2026-12-01');
+  assert.deepEqual(ids(continuation.thing, continuation.occurrenceDay), ['shared', 'first']);
+  assert.deepEqual(ids({ id: 'empty' }, '2026-12-01'), []);
+});
