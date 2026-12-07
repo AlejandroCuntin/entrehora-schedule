@@ -1,5 +1,5 @@
 import { addDaysYmd, occursOn, timedSegments } from './dates.js';
-import { agendaContext } from './agenda-overview.js';
+import { agendaContext, isSubjectHiddenOn } from './agenda-overview.js';
 
 export function createCalendarIndex(data) {
   const byId = new Map(data.things.map((item) => [item.id, item]));
@@ -7,7 +7,9 @@ export function createCalendarIndex(data) {
   const children = new Map();
   const dated = new Map();
   const recurring = [];
-  const { isArchived } = agendaContext(data);
+  const { isArchived, parentOf } = agendaContext(data);
+  const isPermanentlyHidden = (item) => subjects.get(item.subject)?.active === false
+    || subjects.get(parentOf(item)?.subject)?.active === false;
   for (const item of data.things) {
     if (item.blockId) {
       if (!item.struck && subjects.get(item.subject)?.active !== false) {
@@ -16,7 +18,7 @@ export function createCalendarIndex(data) {
       }
       continue;
     }
-    if (item.draft || ['habito', 'nota', 'objetivo'].includes(item.kind) || isArchived(item)) continue;
+    if (item.draft || ['habito', 'nota', 'objetivo'].includes(item.kind) || isPermanentlyHidden(item)) continue;
     if (item.repeat) recurring.push(item);
     else if (item.day) {
       if (!dated.has(item.day)) dated.set(item.day, []);
@@ -34,16 +36,18 @@ export function createCalendarIndex(data) {
     byId, subjects, children, candidates,
     childrenForDay(block, day) {
       return (children.get(block.seriesId || block.id) || [])
-        .filter((item) => item.day == null || item.day === day);
+        .filter((item) => (item.day == null || item.day === day) && !isSubjectHiddenOn(subjects.get(item.subject), day));
     },
     entries(day) {
       if (cache.has(day)) return cache.get(day);
       const entries = [];
       for (const item of candidates(day)) {
         if (item.start == null) {
-          if (occursOn(item, day)) entries.push({ thing: item, occurrenceDay: day, from: null });
+          if (occursOn(item, day) && !isArchived(item, day)) entries.push({ thing: item, occurrenceDay: day, from: null });
         } else {
-          for (const segment of timedSegments(item, day)) entries.push({ thing: item, ...segment });
+          for (const segment of timedSegments(item, day)) {
+            if (!isArchived(item, segment.occurrenceDay)) entries.push({ thing: item, ...segment });
+          }
         }
       }
       entries.sort((a, b) => (a.from ?? -1) - (b.from ?? -1));

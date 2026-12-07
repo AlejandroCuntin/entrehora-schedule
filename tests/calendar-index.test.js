@@ -55,3 +55,21 @@ test('las subtareas del calendario pertenecen a su aparición también en bloque
   assert.deepEqual(ids(continuation.thing, continuation.occurrenceDay), ['shared', 'first']);
   assert.deepEqual(ids({ id: 'empty' }, '2026-12-01'), []);
 });
+
+test('activeUntil conserva el historial hasta esa fecha y oculta la categoría a partir del día siguiente', () => {
+  const data = {
+    subjects: [{ id: 'cuatri1', name: 'Sistemas Operativos', active: true, activeUntil: '2026-12-10' }],
+    things: [
+      { id: 'clase', subject: 'cuatri1', day: '2026-12-01', start: 600, minutes: 90, repeat: { unit: 'day' } },
+      { id: 'tarea', blockId: 'clase', subject: 'cuatri1', text: 'Práctica 1' },
+    ],
+  };
+  const index = createCalendarIndex(data);
+  assert.equal(index.entries('2026-12-09').length, 1);
+  assert.equal(index.entries('2026-12-10').length, 1);
+  assert.equal(index.entries('2026-12-11').length, 0);
+  assert.equal(index.childrenForDay(data.things[0], '2026-12-10').length, 1);
+  assert.equal(index.childrenForDay(data.things[0], '2026-12-11').length, 0);
+  assert.equal(agendaContext(data, '2026-12-10').isArchived(data.things[0]), false);
+  assert.equal(agendaContext(data, '2026-12-11').isArchived(data.things[0]), true);
+});

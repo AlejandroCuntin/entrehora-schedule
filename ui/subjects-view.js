@@ -1,7 +1,12 @@
+import * as D from './dates.js';
+import { isSubjectHiddenOn } from './agenda-overview.js';
+
 const PALETTE = [
   '#D99B43', '#4E8F74', '#6E75C4', '#C46851', '#4C86B8',
   '#9E5A7B', '#4A8C96', '#8B7355', '#5C9A5E', '#B8524C',
 ];
+const shortDateFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+const formatShortYmd = (day) => (day ? shortDateFmt.format(D.fromYmd(day)) : '');
 
 const el = (tag, cls = '', txt) => {
   const e = document.createElement(tag);
@@ -12,13 +17,13 @@ const el = (tag, cls = '', txt) => {
 
 const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
-export function renderSubjectsSection(container, { subjects, things = [], onSave, onToggleActive, onDelete }) {
+export function renderSubjectsSection(container, { subjects, things = [], today = D.ymd(new Date()), onSave, onToggleActive, onDelete }) {
   const prevHiddenOpen = container.querySelector('.act-hidden-details')?.open ?? false;
 
   const root = el('div', 'activities-view');
 
-  const activeList = subjects.filter((s) => s.active !== false);
-  const hiddenList = subjects.filter((s) => s.active === false);
+  const activeList = subjects.filter((s) => !isSubjectHiddenOn(s, today));
+  const hiddenList = subjects.filter((s) => isSubjectHiddenOn(s, today));
 
   // --- Cabecera ---
   const header = el('header', 'tasks-header');
@@ -102,6 +107,24 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
   swatches.append(customBtn);
   colorField.append(swatches);
 
+  const untilLabel = el('label', '', 'Activa hasta (opcional)');
+  untilLabel.htmlFor = 'categoryActiveUntil';
+  const untilRow = el('div', 'category-until-row');
+  const untilInput = el('input', 'settings-input');
+  untilInput.id = 'categoryActiveUntil';
+  untilInput.type = 'date';
+  const untilClear = el('button', 'add-cancel-btn category-until-clear', 'Sin límite');
+  untilClear.type = 'button';
+  const syncUntilClear = () => { untilClear.hidden = !untilInput.value; };
+  untilInput.oninput = syncUntilClear;
+  untilClear.onclick = () => {
+    untilInput.value = '';
+    syncUntilClear();
+    untilInput.focus();
+  };
+  untilRow.append(untilInput, untilClear);
+  const untilHint = el('p', 'category-until-hint', 'Conserva tus días anteriores; a partir del día siguiente deja de salir y pasa a Ocultas.');
+
   const footer = el('div', 'clean-dialog-footer');
   const cancel = el('button', 'add-cancel-btn', 'Cancelar');
   cancel.type = 'button';
@@ -109,7 +132,7 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
   const submitBtn = el('button', 'primary-btn', 'Añadir categoría');
   submitBtn.type = 'submit';
   footer.append(cancel, submitBtn);
-  form.append(title, nameLabel, nameInput, shortLabel, shortInput, colorField, footer);
+  form.append(title, nameLabel, nameInput, shortLabel, shortInput, colorField, untilLabel, untilRow, untilHint, footer);
   dialog.append(form);
   root.append(dialog);
 
@@ -119,6 +142,8 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
     nameInput.value = category?.name ?? '';
     const aliases = Array.isArray(category?.short) ? category.short : category?.short ? [category.short] : [];
     shortInput.value = aliases[0] ?? '';
+    untilInput.value = category?.activeUntil ?? '';
+    syncUntilClear();
     const defaultColor = PALETTE[subjects.length % PALETTE.length];
     setColor(/^#[0-9a-f]{6}$/i.test(category?.color ?? '') ? category.color : defaultColor);
     const initialColor = customColor.value;
@@ -134,8 +159,9 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
       const nextAliases = short === (aliases[0] ?? '') ? aliases
         : short ? [...new Set([short.toUpperCase(), ...aliases.slice(1)])] : [];
       const color = customColor.value === initialColor ? category?.color ?? initialColor : customColor.value;
+      const activeUntil = untilInput.value || null;
       dialog.close();
-      onSave(category, { name, short: nextAliases, color });
+      onSave(category, { name, short: nextAliases, color, activeUntil });
     };
     dialog.showModal();
   }
@@ -148,11 +174,16 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
     if (t.blockId || (!t.day && !t.repeat && t.kind !== 'entrega' && t.kind !== 'examen')) stats.tasks += 1;
     else if (t.kind !== 'habito') stats.blocks += 1;
   }
-  const countStats = (sId) => {
-    const { blocks = 0, tasks = 0 } = counts.get(sId) || {};
+  const countStats = (s, isHidden) => {
+    const { blocks = 0, tasks = 0 } = counts.get(s.id) || {};
     const bits = [];
-    if (blocks) bits.push(`${blocks} en horario`);
-    if (tasks) bits.push(`${tasks} ${tasks === 1 ? 'tarea' : 'tareas'}`);
+    if (isHidden && s.active !== false && s.activeUntil) {
+      bits.push(`Finalizó el ${formatShortYmd(s.activeUntil)}`);
+    } else {
+      if (blocks) bits.push(`${blocks} en horario`);
+      if (tasks) bits.push(`${tasks} ${tasks === 1 ? 'tarea' : 'tareas'}`);
+      if (!isHidden && s.activeUntil) bits.push(`Hasta ${formatShortYmd(s.activeUntil)}`);
+    }
     return bits.length ? bits.join(' · ') : 'Sin sesiones activas';
   };
 
@@ -171,7 +202,7 @@ export function renderSubjectsSection(container, { subjects, things = [], onSave
     if (s.short?.[0]) titleLine.append(el('span', 'act-code', s.short[0]));
     body.append(titleLine);
 
-    const meta = el('span', 'act-meta-right', countStats(s.id));
+    const meta = el('span', 'act-meta-right', countStats(s, isHidden));
 
     const actions = el('div', 'act-actions');
     const edit = el('button', 'task-action act-edit-btn', 'Editar');

@@ -1,3 +1,5 @@
+import { isSubjectHiddenOn } from './agenda-overview.js';
+
 function categoryOption(subject) {
   const option = document.createElement('option');
   option.value = subject?.id ?? '';
@@ -8,7 +10,7 @@ function categoryOption(subject) {
   else swatch.classList.add('is-empty');
   const name = document.createElement('span');
   name.className = 'block-category-name';
-  name.textContent = subject ? `${subject.name}${subject.active === false ? ' (archivada)' : ''}` : 'Sin categoría';
+  name.textContent = subject ? `${subject.name}${isSubjectHiddenOn(subject) ? ' (archivada)' : ''}` : 'Sin categoría';
   option.append(swatch, name);
   return option;
 }

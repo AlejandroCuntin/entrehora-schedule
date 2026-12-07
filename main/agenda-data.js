@@ -38,7 +38,8 @@ export function normalizeAgenda(data) {
   }
   const subjectIds = new Set();
   for (const subject of data.subjects) {
-    if (!record(subject) || !validId(subject.id) || subjectIds.has(subject.id) || typeof subject.name !== 'string') {
+    if (!record(subject) || !validId(subject.id) || subjectIds.has(subject.id) || typeof subject.name !== 'string'
+        || (subject.activeUntil != null && subject.activeUntil !== '' && !validDay(subject.activeUntil))) {
       throw new Error('La copia contiene actividades que no se pueden leer.');
     }
     subjectIds.add(subject.id);

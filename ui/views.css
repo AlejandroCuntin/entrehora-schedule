@@ -4253,3 +4253,24 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   line-height: 1.55;
   resize: vertical;
 }
+
+/* 10. Campo opcional «Activa hasta» en Nueva / Editar categoría */
+.category-until-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.category-until-row .settings-input {
+  flex: 1;
+  min-width: 0;
+}
+.category-until-clear {
+  flex: none;
+  white-space: nowrap;
+}
+.category-until-hint {
+  margin: -4px 0 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--graphite);
+}

@@ -1,5 +1,6 @@
 import * as D from './dates.js';
 import { setCategoryOptions } from './category-select.js';
+import { isSubjectHiddenOn } from './agenda-overview.js';
 
 const WEEKDAYS = [
   { dow: 1, label: 'Lun', name: 'Lunes' },
@@ -564,7 +565,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     syncKinds();
 
     const categories = (getSubjects?.() || []).filter((subject) =>
-      subject.active !== false || subject.id === state.editing?.subject,
+      !isSubjectHiddenOn(subject) || subject.id === state.editing?.subject,
     );
     setCategoryOptions(subjectSelect, categories, opts.subject);
     subjectField.hidden = categories.length === 0;

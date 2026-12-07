@@ -6,20 +6,26 @@ export const isInboxItem = (item) => !item.blockId && (item.kind === 'nota'
 const normalized = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const subjectAliases = (subject) => Array.isArray(subject?.short) ? subject.short.join(' ') : subject?.short;
 
-export function agendaContext(data) {
+export function isSubjectHiddenOn(subject, day = ymd(new Date())) {
+  if (!subject) return false;
+  if (subject.active === false) return true;
+  return Boolean(subject.activeUntil && day && day > subject.activeUntil);
+}
+
+export function agendaContext(data, day = ymd(new Date())) {
   const subjects = new Map((data.subjects ?? []).map((subject) => [subject.id, subject]));
   const blocks = new Map();
   for (const item of data.things ?? []) {
     if (!item.blockId) blocks.set(item.id, item);
   }
   const parentOf = (item) => blocks.get(item.blockId || item.seriesId);
-  const isArchived = (item) => subjects.get(item.subject)?.active === false
-    || subjects.get(parentOf(item)?.subject)?.active === false;
+  const isArchived = (item, targetDay = day) => isSubjectHiddenOn(subjects.get(item.subject), targetDay)
+    || isSubjectHiddenOn(subjects.get(parentOf(item)?.subject), targetDay);
   return { subjects, parentOf, isArchived };
 }
 
 export function searchAgenda(data, { query, type, status }, today) {
-  const { subjects, parentOf, isArchived } = agendaContext(data);
+  const { subjects, parentOf, isArchived } = agendaContext(data, today);
   const words = normalized(query).trim().split(/\s+/).filter(Boolean);
   const matchesFilter = (entryType, entryStatus) => (type === 'all' || type === entryType)
     && (status === 'all' || status === entryStatus);
@@ -51,7 +57,7 @@ export function searchAgenda(data, { query, type, status }, today) {
     addEntry(entry);
   }
   for (const subject of data.subjects) {
-    const entry = { id: subject.id, type: 'subject', status: subject.active === false ? 'archived' : 'active', title: subject.name };
+    const entry = { id: subject.id, type: 'subject', status: isSubjectHiddenOn(subject, today) ? 'archived' : 'active', title: subject.name };
     if (!matchesFilter(entry.type, entry.status)) continue;
     entry.searchText = normalized([entry.title, subjectAliases(subject)].join(' '));
     if (words.every((word) => entry.searchText.includes(word))) addEntry(entry);

@@ -7,7 +7,7 @@ import { createAddModal } from './add-modal.js';
 import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
 import { renderTodayView } from './overview-view.js';
-import { agendaContext, isInboxItem, searchAgenda } from './agenda-overview.js';
+import { agendaContext, isInboxItem, isSubjectHiddenOn, searchAgenda } from './agenda-overview.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
@@ -463,6 +463,7 @@ function renderSubjects() {
   renderSubjectsSection(panel, {
     subjects: data.subjects,
     things: data.things,
+    today: todayStr(),
     onSave: (subject, patch) => {
       const id = subject?.id ?? `s_${crypto.randomUUID()}`;
       performUndoable(subject ? `Categoría guardada: ${patch.name}` : `Categoría añadida: ${patch.name}`, () => {
@@ -475,7 +476,13 @@ function renderSubjects() {
     onToggleActive: (id) => {
       const s = subj(id);
       if (!s) return;
-      s.active = s.active === false;
+      const today = todayStr();
+      if (isSubjectHiddenOn(s, today)) {
+        s.active = true;
+        if (s.activeUntil && s.activeUntil < today) s.activeUntil = null;
+      } else {
+        s.active = false;
+      }
       save();
       render();
     },

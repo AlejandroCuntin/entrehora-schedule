@@ -1,6 +1,7 @@
 // Ficha rápida al hacer clic en un bloque ya existente (sin el formulario pesado de horario).
 import * as D from './dates.js';
 import { setCategoryOptions } from './category-select.js';
+import { isSubjectHiddenOn } from './agenda-overview.js';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'full' });
@@ -74,7 +75,7 @@ export function createBlockView({
     const dayKey = currentDay || block.day || today;
     const done = D.isDone(block, dayKey);
 
-    const categories = data.subjects.filter((subject) => subject.active !== false || subject.id === block.subject);
+    const categories = data.subjects.filter((subject) => !isSubjectHiddenOn(subject) || subject.id === block.subject);
     const assignedCategory = categories.find((subject) => subject.id === block.subject);
     const titleDirty = titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline;
     const titleDraft = !assignedCategory && titleDirty ? titleInput.value : block.text;
@@ -140,7 +141,7 @@ export function createBlockView({
 
     // --- Tareas dentro de este bloque ---
     const tasksSec = el('div', 'block-tasks-sec');
-    const hiddenSubjects = new Set(data.subjects.filter((s) => s.active === false).map((s) => s.id));
+    const hiddenSubjects = new Set(data.subjects.filter((s) => isSubjectHiddenOn(s, dayKey)).map((s) => s.id));
     const linked = data.things.filter((x) => x.blockId === (block.seriesId || block.id)
       && (x.day == null || x.day === dayKey) && !hiddenSubjects.has(x.subject));
     const pendingLinked = linked.filter((x) => !x.struck);
