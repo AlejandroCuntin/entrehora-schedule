@@ -4238,3 +4238,18 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   margin-left: auto;
   flex: none;
 }
+
+/* 9. Diálogo de Nueva tarea más amplio para planificar con comodidad */
+#taskDialog {
+  width: min(640px, calc(100% - 32px));
+}
+#taskDialog .clean-dialog-body {
+  padding: 22px 24px 20px;
+  gap: 12px;
+}
+#taskNotes {
+  min-height: 190px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
