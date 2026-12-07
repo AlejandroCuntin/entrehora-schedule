@@ -1,5 +1,6 @@
 import * as D from './dates.js';
 import { isSubjectHiddenOn } from './agenda-overview.js';
+import { createDatePicker } from './date-picker.js';
 
 const PALETTE = [
   '#D99B43', '#4E8F74', '#6E75C4', '#C46851', '#4C86B8',
@@ -110,20 +111,24 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   const untilLabel = el('label', '', 'Activa hasta (opcional)');
   untilLabel.htmlFor = 'categoryActiveUntil';
   const untilRow = el('div', 'category-until-row');
-  const untilInput = el('input', 'settings-input');
-  untilInput.id = 'categoryActiveUntil';
-  untilInput.type = 'date';
   const untilClear = el('button', 'add-cancel-btn category-until-clear', 'Sin límite');
   untilClear.type = 'button';
+  const untilInput = createDatePicker({
+    id: 'categoryActiveUntil',
+    className: 'settings-input',
+    placeholder: 'Sin fecha límite',
+    allowClear: true,
+    onChange: () => syncUntilClear(),
+  });
   const syncUntilClear = () => { untilClear.hidden = !untilInput.value; };
-  untilInput.oninput = syncUntilClear;
   untilClear.onclick = () => {
     untilInput.value = '';
     syncUntilClear();
     untilInput.focus();
   };
-  untilRow.append(untilInput, untilClear);
+  untilRow.append(untilInput.trigger, untilClear);
   const untilHint = el('p', 'category-until-hint', 'Conserva tus días anteriores; a partir del día siguiente deja de salir y pasa a Ocultas.');
+  dialog.addEventListener('close', () => untilInput.close());
 
   const footer = el('div', 'clean-dialog-footer');
   const cancel = el('button', 'add-cancel-btn', 'Cancelar');

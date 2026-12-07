@@ -1,6 +1,7 @@
 import * as D from './dates.js';
 import { setCategoryOptions } from './category-select.js';
 import { isSubjectHiddenOn } from './agenda-overview.js';
+import { createDatePicker } from './date-picker.js';
 
 const WEEKDAYS = [
   { dow: 1, label: 'Lun', name: 'Lunes' },
@@ -157,12 +158,17 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
   quickToday.type = 'button';
   const quickTomorrow = el('button', 'add-chip', 'Mañana');
   quickTomorrow.type = 'button';
-  const dateInput = el('input', 'add-input add-date-input');
-  dateInput.type = 'date';
-  dateInput.id = 'addModalDate';
+  const dateInput = createDatePicker({
+    id: 'addModalDate',
+    className: 'add-input add-date-input',
+    placeholder: 'Elegir fecha',
+    allowClear: false,
+    onChange: () => syncQuickDates(),
+  });
   const dateLabel = el('label', 'block-meta-label', 'Fecha');
-  dateLabel.htmlFor = dateInput.id;
-  dateField.append(dateLabel, dateInput);
+  dateLabel.htmlFor = dateInput.trigger.id;
+  dateField.append(dateLabel, dateInput.trigger);
+  dialog.addEventListener('close', () => dateInput.close());
   quickDates.append(quickToday, quickTomorrow);
   dayRow.append(dateField, quickDates);
 
@@ -312,7 +318,6 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     dateInput.value = D.addDaysYmd(D.ymd(new Date()), 1);
     syncQuickDates();
   });
-  dateInput.addEventListener('input', syncQuickDates);
 
   function rebuildStartOptions() {
     startSelect.replaceChildren();
