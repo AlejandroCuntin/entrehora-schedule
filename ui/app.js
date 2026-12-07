@@ -218,7 +218,7 @@ async function init() {
     onDeleteBlock: requestBlockRemoval,
     onManageSkippedDates: openSkippedDates,
     onEditSchedule: (block) => addModal.open(block),
-    onAddSubtask: (block, text, day) => {
+    onAddSubtask: (block, text, day) => performUndoable(`Tarea añadida: ${text}`, () => {
       data.things.push({
         id: uid(),
         text,
@@ -235,9 +235,7 @@ async function init() {
         createdBy: 'tu',
         createdAt: new Date().toISOString(),
       });
-      save();
-      render();
-    },
+    }),
     onToggleSubtask: changeCompletion,
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
