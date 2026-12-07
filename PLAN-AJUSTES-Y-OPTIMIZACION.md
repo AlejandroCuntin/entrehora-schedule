@@ -152,17 +152,17 @@ Estas opciones no forman parte de la primera entrega. Solo se añadirán si su u
 - [x] Comparar el rendimiento con la medición inicial.
 - [x] Optimizar guardado, calendario y segundo plano según los resultados.
 - [x] Repetir las mediciones después de cada cambio relevante.
-- [ ] Comprobar que no aparecen regresiones de datos, avisos o interacción.
+- [x] Comprobar que no aparecen regresiones de datos, avisos o interacción.
 
 **Criterio de aceptación:** mejoras respaldadas por mediciones en condiciones equivalentes.
 
 ### Fase 5. Validación de entrega
 
-- [ ] Ejecutar las pruebas existentes y las nuevas pruebas necesarias.
-- [ ] Comprobar los recorridos completos de usuario.
-- [ ] Revisar temas, zoom y tamaños de ventana.
-- [ ] Comprobar que una actualización conserva agenda y preferencias.
-- [ ] Documentar resultados y limitaciones pendientes.
+- [x] Ejecutar las pruebas existentes y las nuevas pruebas necesarias.
+- [x] Comprobar los recorridos completos de usuario.
+- [x] Revisar temas, zoom y tamaños de ventana.
+- [x] Comprobar que una actualización conserva agenda y preferencias.
+- [x] Documentar resultados y limitaciones pendientes.
 
 ## 5. Optimización técnica
 
@@ -243,6 +243,10 @@ No fijar promesas de mejora ni cifras de consumo antes de medir.
 - Revisar contraste, etiquetas y estados desactivados.
 - Comprobar tamaños de interfaz y ventana sin controles inaccesibles.
 - Mostrar estados de carga, vacío y error donde correspondan.
+
+## Resultado medido
+
+En la comparación alternada de dos ejecuciones por versión con 10.000 bloques, la navegación por el calendario pasó de 71,3 a 57,1 ms en mes, de 380,9 a 231,1 ms en semana y de 77,5 a 34,6 ms en día. La búsqueda de cinco consultas sobre 20.000 elementos bajó de 56,43 a 46,88 ms de mediana. La suite Node pasa 84 de 84 pruebas y la verificación de Electron completa, incluida la liberación y recreación de la ventana a los 60 segundos. Los detalles y las limitaciones están en `VALIDACION-AJUSTES.md`.
 
 ## Resultado esperado
 
