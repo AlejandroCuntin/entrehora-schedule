@@ -450,7 +450,7 @@ function createWindow({ show }) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color, symbolColor, height: 32 },
     fullscreen: false,
-    ...(process.platform === 'win32' ? {} : { icon: ICON }),
+    icon: process.platform === 'win32' ? WINDOWS_ICON : ICON,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -471,11 +471,12 @@ function createWindow({ show }) {
     if (!pendingShow) return;
     pendingShow = false;
     if (startFullscreen) {
+      currentWin.show();
       currentWin.setFullScreen(true);
-    } else if (!windowState || windowState.maximized) {
-      currentWin.maximize();
+    } else {
+      if (!windowState || windowState.maximized) currentWin.maximize();
+      currentWin.show();
     }
-    currentWin.show();
     currentWin.focus();
     if (rendererReady) currentWin.webContents.send('notifications:opening');
   };

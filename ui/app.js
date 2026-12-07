@@ -903,15 +903,19 @@ function renderMonth(page) {
     const cell = el('div', `month-cell${otherMonth ? ' other-month' : ''}${day === today ? ' today' : ''}`);
     cell.dataset.day = day;
 
+    const openWeekForDay = () => {
+      viewDate = day;
+      viewMonday = D.ymd(D.mondayOf(d));
+      setViewMode('week');
+    };
+
     const top = el('div', 'month-cell-top');
     const numBtn = el('button', 'month-day-num', String(d.getDate()));
     numBtn.type = 'button';
-    numBtn.title = 'Ver este día';
+    numBtn.title = 'Ver esta semana';
     numBtn.onclick = (ev) => {
       ev.stopPropagation();
-      viewDate = day;
-      viewMonday = D.ymd(D.mondayOf(d));
-      setViewMode('day');
+      openWeekForDay();
     };
     top.append(numBtn);
     cell.append(top);
@@ -948,7 +952,7 @@ function renderMonth(page) {
 
     cell.onclick = (ev) => {
       if (ev.target.closest('button')) return;
-      addModal.open({ day, start: null });
+      openWeekForDay();
     };
     page.append(cell);
   }
