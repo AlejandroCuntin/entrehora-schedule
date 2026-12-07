@@ -49,10 +49,11 @@ export function createBlockView({
   let currentId = null;
   let currentDay = null;
   let titleInput = null;
+  let titleBaseline = '';
   let subInput = null;
 
   function closeAndCommit() {
-    if (currentId && titleInput && !titleInput.readOnly) {
+    if (currentId && titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline) {
       const val = titleInput.value.trim();
       const b = getData().things.find((x) => x.id === currentId);
       if (b && val && val !== b.text) onSaveBlock(b, { text: val });
@@ -75,7 +76,9 @@ export function createBlockView({
 
     const categories = data.subjects.filter((subject) => subject.active !== false || subject.id === block.subject);
     const assignedCategory = categories.find((subject) => subject.id === block.subject);
-    const titleDraft = assignedCategory ? block.text : titleInput?.value ?? block.text;
+    const titleDirty = titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline;
+    const titleDraft = !assignedCategory && titleDirty ? titleInput.value : block.text;
+    titleBaseline = block.text || '';
     const taskDraft = subInput?.value || '';
     const scrollTop = dialog.querySelector('.block-detail-body')?.scrollTop ?? 0;
     dialog.replaceChildren();
@@ -129,7 +132,8 @@ export function createBlockView({
     category.onchange = () => {
       const selected = categories.find((subject) => subject.id === category.value);
       onSaveBlock(block, selected ? { subject: selected.id, text: selected.name } : { subject: null });
-      titleInput.value = block.text;
+      titleInput.value = getData().things.find((item) => item.id === currentId)?.text ?? block.text;
+      titleBaseline = titleInput.value;
       showName(Boolean(selected));
     };
     categoryRow.append(categoryLabel, category);
@@ -137,7 +141,8 @@ export function createBlockView({
     // --- Tareas dentro de este bloque ---
     const tasksSec = el('div', 'block-tasks-sec');
     const hiddenSubjects = new Set(data.subjects.filter((s) => s.active === false).map((s) => s.id));
-    const linked = data.things.filter((x) => x.blockId === (block.seriesId || block.id) && !hiddenSubjects.has(x.subject));
+    const linked = data.things.filter((x) => x.blockId === (block.seriesId || block.id)
+      && (x.day == null || x.day === dayKey) && !hiddenSubjects.has(x.subject));
     const pendingLinked = linked.filter((x) => !x.struck);
     const doneLinked = linked.filter((x) => x.struck);
 
@@ -189,7 +194,7 @@ export function createBlockView({
       ev.preventDefault();
       const text = subInput.value.trim();
       if (!text) return;
-      onAddSubtask(block, text);
+      onAddSubtask(block, text, dayKey);
       subInput.value = '';
       renderContent();
       subInput.focus();

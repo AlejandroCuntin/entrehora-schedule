@@ -189,7 +189,9 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
   const repeatError = el('p', 'add-error', 'Elige al menos un día de la semana.');
   repeatError.setAttribute('role', 'alert');
   repeatError.hidden = true;
-  repeatPanel.append(repeatWeekdays, repeatError);
+  const repeatHint = el('p', 'add-hint');
+  repeatHint.hidden = true;
+  repeatPanel.append(repeatWeekdays, repeatHint, repeatError);
 
   const timePanel = el('div', 'add-time-panel');
   const timeGrid = el('div', 'add-time-grid');
@@ -298,6 +300,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
+    syncRepeatDescription();
   }
 
   quickToday.addEventListener('click', () => {
@@ -393,6 +396,31 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       btn.classList.toggle('on', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
+    syncRepeatDescription();
+  }
+
+  function preservedRepeat() {
+    const previous = state.editing?.repeat;
+    if (!previous) return null;
+    const oldDays = extractRepeatDays(state.editing);
+    const sameDays = oldDays.length === state.repeatDays.size
+      && oldDays.every((dow) => state.repeatDays.has(dow));
+    const preservesWeeklyDay = previous.unit !== 'week'
+      || D.fromYmd(dateInput.value || D.ymd(new Date())).getDay() === oldDays[0];
+    return sameDays && preservesWeeklyDay ? previous : null;
+  }
+
+  function syncRepeatDescription() {
+    const repeat = preservedRepeat();
+    const interval = repeat?.every || 1;
+    const label = repeat?.unit === 'day'
+      ? interval === 1 ? 'Cada día' : `Cada ${interval} días`
+      : repeat?.unit === 'week' && interval > 1 ? `Cada ${interval} semanas` : '';
+    modeBtns.get('repeat').textContent = label || 'Repetir cada semana';
+    repeatHint.hidden = state.mode !== 'repeat' || !label;
+    repeatHint.textContent = label
+      ? `Regla actual: ${label.toLowerCase()}. Se conserva al guardar. Si cambias los días seleccionados, se usará una repetición semanal.`
+      : '';
   }
 
   function syncKinds() {
@@ -416,6 +444,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     subjectPanel.hidden = src !== 'activity';
     customPanel.hidden = src !== 'custom';
     textInput.required = src === 'custom';
+    textInput.disabled = src !== 'custom';
     subjectError.hidden = true;
   }
 
@@ -429,6 +458,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     dateLabel.textContent = mode === 'repeat' ? 'Repetir desde' : 'Fecha';
     repeatPanel.hidden = mode !== 'repeat';
     repeatError.hidden = true;
+    syncRepeatDescription();
   }
 
   form.addEventListener('submit', (e) => {
@@ -470,11 +500,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       const order = [1, 2, 3, 4, 5, 6, 0];
       const days = order.filter((d) => state.repeatDays.has(d));
       const previous = state.editing?.repeat;
-      const oldDays = extractRepeatDays(state.editing);
-      const sameDays = oldDays.length === days.length && days.every((dow) => oldDays.includes(dow));
-      const preservesWeeklyDay = previous?.unit !== 'week'
-        || D.fromYmd(dateInput.value || today).getDay() === oldDays[0];
-      repeat = previous && sameDays && preservesWeeklyDay ? previous : { unit: 'weekdays', days };
+      repeat = preservedRepeat() || { unit: 'weekdays', days };
       day = previous && !state.editing.day && dateInput.value === state.initialDate
         ? null : dateInput.value || today;
     }
