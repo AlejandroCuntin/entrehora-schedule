@@ -442,6 +442,15 @@
       <label for="taskBlock" id="taskBlockField">Bloque (opcional)
         <select class="settings-select" id="taskBlock"></select>
       </label>
+      <div class="task-kind-field">
+        <span class="task-kind-label">Tipo</span>
+        <div class="add-chips task-kind-chips" id="taskKindGroup" role="group" aria-label="Tipo de tarea">
+          <button type="button" class="add-chip add-kind-chip" data-task-kind="tarea"><span class="add-kind-dot" style="background: var(--accent)" aria-hidden="true"></span>Normal</button>
+          <button type="button" class="add-chip add-kind-chip" data-task-kind="entrega"><span class="add-kind-dot" style="background: var(--amber)" aria-hidden="true"></span>Prioritario</button>
+          <button type="button" class="add-chip add-kind-chip" data-task-kind="examen"><span class="add-kind-dot" style="background: var(--lacre)" aria-hidden="true"></span>Examen</button>
+        </div>
+        <p class="category-until-hint" id="taskKindHint"></p>
+      </div>
       <label for="taskNotes">Planificación o notas (opcional)</label>
       <textarea class="settings-input" id="taskNotes" rows="8"></textarea>
       <div class="clean-dialog-footer">

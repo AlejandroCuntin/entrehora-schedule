@@ -90,7 +90,11 @@ export function renderTasksView(container, ctx) {
     chk.onclick = () => onToggleDone?.(task);
 
     const body = el('div', 'task-clean-body');
-    body.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
+    const titleLine = el('div', 'task-clean-head');
+    titleLine.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
+    if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
+    else if (task.kind === 'entrega') titleLine.append(el('span', 'task-kind-tag task-kind-priority', 'Prioritario'));
+    body.append(titleLine);
     if (task.notes) body.append(el('div', 'task-notes-body', task.notes));
 
     const editBtn = el('button', 'task-subdel task-edit-btn');

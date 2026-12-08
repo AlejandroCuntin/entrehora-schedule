@@ -658,6 +658,29 @@ function openTaskForm({ task, blocks = [] }) {
   const notes = $('#taskNotes');
   const block = $('#taskBlock');
   const field = $('#taskBlockField');
+  const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
+  const kindHint = $('#taskKindHint');
+  const KIND_HINTS = {
+    tarea: 'Aparece en Tareas sin aviso especial al abrir.',
+    entrega: 'Destaca como prioritaria y aparece en el resumen al abrir la app.',
+    examen: 'Destaca como examen y aparece en el resumen al abrir la app.',
+  };
+  let selectedKind = (task?.kind === 'examen' || task?.kind === 'entrega') ? task.kind : 'tarea';
+  const syncTaskKind = () => {
+    for (const btn of kindBtns) {
+      const active = btn.dataset.taskKind === selectedKind;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    if (kindHint) kindHint.textContent = KIND_HINTS[selectedKind] || '';
+  };
+  for (const btn of kindBtns) {
+    btn.onclick = () => {
+      selectedKind = btn.dataset.taskKind;
+      syncTaskKind();
+    };
+  }
+  syncTaskKind();
   $('#taskDialogTitle').textContent = task ? 'Editar tarea' : 'Nueva tarea';
   $('#taskSubmit').textContent = task ? 'Guardar cambios' : 'Añadir tarea';
   name.value = task?.text ?? '';
@@ -673,7 +696,7 @@ function openTaskForm({ task, blocks = [] }) {
       name.focus();
       return;
     }
-    const patch = { text, notes: notes.value.trim() };
+    const patch = { text, notes: notes.value.trim(), kind: selectedKind };
     const parent = block.value ? thing(block.value) : null;
     const id = task?.id ?? uid();
     dialog.close();
@@ -683,7 +706,7 @@ function openTaskForm({ task, blocks = [] }) {
         Object.assign(task, patch);
       } else {
         data.things.push({
-          id, ...patch, kind: 'tarea', ink: false, day: parent?.seriesId ? parent.day : null, start: null, minutes: 0,
+          id, ...patch, ink: false, day: parent?.seriesId ? parent.day : null, start: null, minutes: 0,
           repeat: null, remindAt: null, blockId: parent?.seriesId || parent?.id || null,
           subject: parent?.subject ?? null, struck: false,
           createdBy: 'tu', createdAt: new Date().toISOString(),
@@ -1476,23 +1499,33 @@ async function renderOpeningReminder() {
       const exactDate = date ? D.prettyDay(date) : '';
 
       const item = el('li', 'opening-entry');
-      const row = el(date ? 'button' : 'div', `opening-item${date ? ' clickable' : ''}`);
+      const canJump = Boolean(date || id);
+      const row = el(canJump ? 'button' : 'div', `opening-item${canJump ? ' clickable' : ''}`);
       const dot = el('span', 'opening-item-dot');
       dot.style.background = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : 'var(--ink-soft)';
 
       const body = el('span', 'opening-item-body');
       body.append(el('span', 'opening-item-text', text));
       const kindLabel = isExam ? 'Examen' : isPrio ? 'Prioritario' : null;
-      const subBits = [kindLabel, s && s.name.toLowerCase() !== text.trim().toLowerCase() ? s.name : null, exactDate].filter(Boolean);
+      const fallbackPlace = !date && !s ? 'Bandeja general' : null;
+      const subBits = [kindLabel, s && s.name.toLowerCase() !== text.trim().toLowerCase() ? s.name : null, exactDate || fallbackPlace].filter(Boolean);
       if (subBits.length) body.append(el('span', 'opening-item-sub', subBits.join(' · ')));
 
       const right = el('span', 'opening-item-right');
       if (countdown) right.append(el('span', 'opening-item-when', countdown));
-      if (date) {
+      if (canJump) {
         right.append(el('span', 'opening-item-arrow', '›'));
         row.type = 'button';
-        row.title = 'Ver en horario';
-        row.onclick = () => { void closeOpeningReminder(() => openReminder({ day: date, id })); };
+        row.title = date ? 'Ver en horario' : 'Ver en Tareas';
+        row.onclick = () => {
+          void closeOpeningReminder(() => {
+            if (date) openReminder({ day: date, id });
+            else {
+              switchTab('tasks');
+              focusTaskRow(id, true);
+            }
+          });
+        };
       }
 
       row.append(dot, body, right);

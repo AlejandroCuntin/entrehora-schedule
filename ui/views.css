@@ -4471,3 +4471,51 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
+
+/* 12. Selector de tipo (Normal / Prioritario / Examen) en Nueva / Editar tarea */
+.task-kind-field {
+  display: grid;
+  gap: 6px;
+}
+.task-kind-label {
+  font-family: var(--small);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.task-kind-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.task-kind-chips .add-kind-chip {
+  justify-content: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.add-kind-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.add-kind-chip.kind-entrega.active,
+.task-kind-chips .add-kind-chip[data-task-kind="entrega"].active {
+  border-color: color-mix(in srgb, var(--amber) 58%, transparent);
+  background: color-mix(in srgb, var(--amber) 14%, var(--paper-2));
+  color: var(--amber);
+}
+.add-kind-chip.kind-examen.active,
+.task-kind-chips .add-kind-chip[data-task-kind="examen"].active {
+  border-color: color-mix(in srgb, var(--lacre) 58%, transparent);
+  background: color-mix(in srgb, var(--lacre) 14%, var(--paper-2));
+  color: var(--lacre);
+}
+.task-kind-chips .add-kind-chip[data-task-kind="tarea"].active {
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+  color: var(--accent);
+}
