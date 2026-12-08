@@ -4704,3 +4704,27 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   border-color: color-mix(in srgb, var(--accent) 48%, transparent);
   color: var(--accent);
 }
+.task-scope-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.task-scope-chips .add-chip {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.task-scope-chips .add-chip.active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent);
+}
+.task-scope-sub {
+  margin-top: 2px;
+}
+.task-scope-dows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

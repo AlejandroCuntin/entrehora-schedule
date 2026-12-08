@@ -447,6 +447,16 @@
       <label for="taskBlock" id="taskBlockField">Bloque (opcional)
         <select class="settings-select" id="taskBlock"></select>
       </label>
+      <div class="task-kind-field" id="taskScopeField" hidden>
+        <span class="task-kind-label">Alcance en el bloque</span>
+        <div class="add-chips task-scope-chips" id="taskScopeGroup" role="group" aria-label="Alcance de la tarea">
+          <button type="button" class="add-chip" data-task-scope="day">Solo un día</button>
+          <button type="button" class="add-chip" data-task-scope="weekday" id="taskScopeWeekdayBtn">Un día cada semana</button>
+          <button type="button" class="add-chip" data-task-scope="all" id="taskScopeAllBtn">Toda la serie</button>
+        </div>
+        <div id="taskScopeDayWrap" class="task-scope-sub" hidden></div>
+        <div id="taskScopeDowWrap" class="task-scope-sub task-scope-dows" role="group" aria-label="Día de la semana" hidden></div>
+      </div>
       <div class="task-kind-field">
         <span class="task-kind-label">Tipo</span>
         <div class="add-chips task-kind-chips" id="taskKindGroup" role="group" aria-label="Tipo de tarea">

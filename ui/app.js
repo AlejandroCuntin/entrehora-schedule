@@ -10,6 +10,7 @@ import { renderSubjectsSection } from './subjects-view.js';
 import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, isSubjectHiddenOn, searchAgenda } from './agenda-overview.js';
 import { applySeriesChange, describeSeriesOptions } from './series-edit.js';
+import { createDatePicker } from './date-picker.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
@@ -661,12 +662,40 @@ function renderTasks() {
   });
 }
 
+let taskScopeDatePicker = null;
+const TASK_WEEKDAY_PLURAL = {
+  0: 'domingos', 1: 'lunes', 2: 'martes', 3: 'miércoles',
+  4: 'jueves', 5: 'viernes', 6: 'sábados',
+};
+const TASK_WEEKDAY_CAP = {
+  0: 'Domingo', 1: 'Lunes', 2: 'Martes', 3: 'Miércoles',
+  4: 'Jueves', 5: 'Viernes', 6: 'Sábado',
+};
+
 function openTaskForm({ task, blocks = [] }) {
   const dialog = $('#taskDialog');
   const name = $('#taskName');
   const notes = $('#taskNotes');
   const block = $('#taskBlock');
   const field = $('#taskBlockField');
+  const scopeField = $('#taskScopeField');
+  const scopeBtns = [...document.querySelectorAll('#taskScopeGroup [data-task-scope]')];
+  const scopeWeekdayBtn = $('#taskScopeWeekdayBtn');
+  const scopeAllBtn = $('#taskScopeAllBtn');
+  const scopeDayWrap = $('#taskScopeDayWrap');
+  const scopeDowWrap = $('#taskScopeDowWrap');
+
+  if (!taskScopeDatePicker) {
+    taskScopeDatePicker = createDatePicker({
+      id: 'taskScopeDate',
+      className: 'settings-input',
+      placeholder: 'Elegir fecha',
+      allowClear: false,
+    });
+    scopeDayWrap.append(taskScopeDatePicker.trigger);
+    dialog.addEventListener('close', () => taskScopeDatePicker.close());
+  }
+
   const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
   const kindHint = $('#taskKindHint');
   const KIND_HINTS = {
@@ -698,6 +727,106 @@ function openTaskForm({ task, blocks = [] }) {
   for (const { id, label } of blocks) block.add(new Option(label, id));
   field.hidden = Boolean(task);
 
+  const resolveParent = () => {
+    const parentId = task ? task.blockId : block.value;
+    const p = parentId ? thing(parentId) : null;
+    if (!p) return null;
+    return p.seriesId ? (thing(p.seriesId) || p) : p;
+  };
+
+  let selectedScope = 'all';
+  let selectedDow = D.fromYmd(todayStr()).getDay();
+
+  const initScopeForParent = (parent) => {
+    if (!parent?.repeat) return;
+    const rep = parent.repeat;
+    const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
+    const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
+    const defaultDay = task?.day || D.nextOccurrence(parent, todayStr()) || parent.day || todayStr();
+    taskScopeDatePicker.value = defaultDay;
+
+    if (task?.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
+      selectedScope = 'weekday';
+      selectedDow = task.repeat.days[0];
+    } else if (task?.day) {
+      selectedScope = 'day';
+      selectedDow = D.fromYmd(task.day).getDay();
+    } else if (task) {
+      selectedScope = isSingle ? 'weekday' : 'all';
+      selectedDow = isSingle
+        ? (rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay())
+        : D.fromYmd(defaultDay).getDay();
+    } else {
+      selectedScope = 'day';
+      selectedDow = isMulti
+        ? (rep.days.includes(D.fromYmd(defaultDay).getDay()) ? D.fromYmd(defaultDay).getDay() : rep.days[0])
+        : isSingle
+          ? (rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay())
+          : D.fromYmd(defaultDay).getDay();
+    }
+    if (isMulti && !rep.days.includes(selectedDow)) selectedDow = rep.days[0];
+  };
+
+  const syncTaskScope = () => {
+    const parent = resolveParent();
+    const isRecurring = Boolean(parent?.repeat);
+    scopeField.hidden = !isRecurring;
+    if (!isRecurring) return;
+
+    const rep = parent.repeat;
+    const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
+    const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
+
+    scopeWeekdayBtn.hidden = !(isMulti || isSingle);
+    scopeAllBtn.hidden = !(isMulti || rep.unit === 'day');
+    if (isSingle) {
+      const singleDow = rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay();
+      selectedDow = singleDow;
+      scopeWeekdayBtn.textContent = `Todos los ${TASK_WEEKDAY_PLURAL[singleDow]}`;
+    } else {
+      scopeWeekdayBtn.textContent = 'Un día cada semana';
+    }
+
+    if (selectedScope === 'weekday' && scopeWeekdayBtn.hidden) selectedScope = 'all';
+    if (selectedScope === 'all' && scopeAllBtn.hidden) selectedScope = 'weekday';
+
+    for (const btn of scopeBtns) {
+      const active = btn.dataset.taskScope === selectedScope;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+
+    scopeDayWrap.hidden = selectedScope !== 'day';
+    scopeDowWrap.hidden = !(selectedScope === 'weekday' && isMulti);
+    if (selectedScope === 'weekday' && isMulti) {
+      scopeDowWrap.replaceChildren();
+      for (const dow of rep.days) {
+        const btn = el('button', `block-subscope-chip${selectedDow === dow ? ' active' : ''}`, `Todos los ${TASK_WEEKDAY_PLURAL[dow]}`);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(selectedDow === dow));
+        btn.title = TASK_WEEKDAY_CAP[dow];
+        btn.onclick = () => {
+          selectedDow = dow;
+          syncTaskScope();
+        };
+        scopeDowWrap.append(btn);
+      }
+    }
+  };
+
+  for (const btn of scopeBtns) {
+    btn.onclick = () => {
+      selectedScope = btn.dataset.taskScope;
+      syncTaskScope();
+    };
+  }
+  block.onchange = () => {
+    initScopeForParent(resolveParent());
+    syncTaskScope();
+  };
+  initScopeForParent(resolveParent());
+  syncTaskScope();
+
   $('#taskForm').onsubmit = (event) => {
     event.preventDefault();
     const text = name.value.trim();
@@ -706,7 +835,20 @@ function openTaskForm({ task, blocks = [] }) {
       return;
     }
     const patch = { text, notes: notes.value.trim(), kind: selectedKind };
-    const parent = block.value ? thing(block.value) : null;
+    const parent = task ? (task.blockId ? thing(task.blockId) : null) : (block.value ? thing(block.value) : null);
+    const seriesParent = parent?.seriesId ? (thing(parent.seriesId) || parent) : parent;
+    if (seriesParent?.repeat) {
+      if (selectedScope === 'day') {
+        patch.day = taskScopeDatePicker.value || todayStr();
+        patch.repeat = null;
+      } else if (selectedScope === 'weekday') {
+        patch.day = null;
+        patch.repeat = { unit: 'weekdays', days: [selectedDow] };
+      } else {
+        patch.day = null;
+        patch.repeat = null;
+      }
+    }
     const id = task?.id ?? uid();
     dialog.close();
     selectTaskMode(task?.struck ? 'done' : 'all');
@@ -715,10 +857,19 @@ function openTaskForm({ task, blocks = [] }) {
         Object.assign(task, patch);
       } else {
         data.things.push({
-          id, ...patch, ink: false, day: parent?.seriesId ? parent.day : null, start: null, minutes: 0,
-          repeat: null, remindAt: null, blockId: parent?.seriesId || parent?.id || null,
-          subject: parent?.subject ?? null, struck: false,
-          createdBy: 'tu', createdAt: new Date().toISOString(),
+          id,
+          day: parent?.seriesId ? parent.day : null,
+          repeat: null,
+          ...patch,
+          ink: false,
+          start: null,
+          minutes: 0,
+          remindAt: null,
+          blockId: parent?.seriesId || parent?.id || null,
+          subject: parent?.subject ?? null,
+          struck: false,
+          createdBy: 'tu',
+          createdAt: new Date().toISOString(),
         });
       }
     });

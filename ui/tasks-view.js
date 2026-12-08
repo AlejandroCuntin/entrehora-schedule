@@ -5,6 +5,10 @@ const WEEKDAYS = [
   { dow: 1, label: 'L' }, { dow: 2, label: 'M' }, { dow: 3, label: 'X' },
   { dow: 4, label: 'J' }, { dow: 5, label: 'V' }, { dow: 6, label: 'S' }, { dow: 0, label: 'D' },
 ];
+const WEEKDAY_PLURAL = {
+  0: 'domingos', 1: 'lunes', 2: 'martes', 3: 'miércoles',
+  4: 'jueves', 5: 'viernes', 6: 'sábados',
+};
 
 const CHECK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 const CLOCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
@@ -77,7 +81,7 @@ export function renderTasksView(container, ctx) {
     return bits.join(' · ');
   };
 
-  const makeTaskRow = (task, { isCompleted = false } = {}) => {
+  const makeTaskRow = (task, { isCompleted = false, parentBlock = null } = {}) => {
     const row = el('div', `task-clean-row${isCompleted ? ' is-completed' : ''}`);
     row.dataset.taskId = task.id;
     row.tabIndex = -1;
@@ -94,6 +98,15 @@ export function renderTasksView(container, ctx) {
     titleLine.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
     if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
     else if (task.kind === 'entrega') titleLine.append(el('span', 'task-kind-tag task-kind-priority', 'Prioritario'));
+    if (parentBlock?.repeat) {
+      if (task.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
+        titleLine.append(el('span', 'block-subscope-tag', `Todos los ${WEEKDAY_PLURAL[task.repeat.days[0]]}`));
+      } else if (task.day) {
+        titleLine.append(el('span', 'block-subscope-tag', D.prettyDay(task.day, today)));
+      } else {
+        titleLine.append(el('span', 'block-subscope-tag', 'Toda la serie'));
+      }
+    }
     body.append(titleLine);
     if (task.notes) body.append(el('div', 'task-notes-body', task.notes));
 
@@ -200,7 +213,7 @@ export function renderTasksView(container, ctx) {
       group.append(head);
 
       const subList = el('div', 'task-block-flat-list');
-      for (const t of linked) subList.append(makeTaskRow(t));
+      for (const t of linked) subList.append(makeTaskRow(t, { parentBlock: block }));
       group.append(subList);
 
       groups.append(group);
