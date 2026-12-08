@@ -305,11 +305,13 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function setAutoStart(openAtLogin, requested = false) {
-  const args = app.isPackaged ? [LOGIN_ARG] : [`"${app.getAppPath()}"`, LOGIN_ARG];
-  const launch = { path: process.execPath, args };
+  const args = app.isPackaged ? [LOGIN_ARG] : [app.getAppPath(), LOGIN_ARG];
+  const launch = { path: process.execPath, args, name: 'Entrehora' };
   try {
+    // Limpia la entrada antigua «Renglon» (con comillas escapadas) para que no bloquee el cambio.
+    try { app.setLoginItemSettings({ name: 'Renglon', openAtLogin: false }); } catch {}
     if (requested || app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
-      app.setLoginItemSettings({ ...launch, name: 'Renglon', openAtLogin });
+      app.setLoginItemSettings({ ...launch, openAtLogin });
     }
     if (requested && app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
       throw new Error('Windows no confirmó el cambio de inicio.');
