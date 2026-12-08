@@ -244,8 +244,13 @@
               <label for="setQuietStart">Desde</label><input id="setQuietStart" type="time" class="settings-input" required />
               <label for="setQuietEnd">Hasta</label><input id="setQuietEnd" type="time" class="settings-input" required />
             </div>
-            <p class="settings-item-desc">Al reanudar el ordenador, los avisos pendientes se agrupan. La prueba se muestra incluso durante el silencio.</p>
-            <button type="button" class="add-cancel-btn" id="testNotification">Probar notificación</button>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Comprobar avisos</span>
+                <span class="settings-item-desc">Al reanudar el ordenador, los avisos pendientes se agrupan. La prueba se muestra incluso durante el silencio.</span>
+              </div>
+              <button type="button" class="add-cancel-btn settings-action-btn" id="testNotification">Probar notificación</button>
+            </div>
             <label class="settings-item settings-toggle-item">
               <div class="settings-item-info">
                 <span class="settings-item-label">Resumen al abrir la app</span>
