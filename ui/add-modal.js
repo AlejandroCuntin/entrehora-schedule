@@ -22,7 +22,7 @@ const DURATIONS = [
 ];
 
 const KINDS = [
-  { id: 'tarea', label: 'Normal', dot: 'var(--accent)', hint: 'Clase, estudio, gimnasio o cita habitual' },
+  { id: 'tarea', label: 'Normal', dot: 'var(--normal-color)', hint: 'Clase, estudio, gimnasio o cita habitual' },
   { id: 'entrega', label: 'Prioritario', dot: 'var(--amber)', hint: 'Entrega o bloque prioritario (se destaca en ámbar y avisa al abrir)' },
   { id: 'examen', label: 'Examen', dot: 'var(--lacre)', hint: 'Examen o evaluación (se destaca en rojo y avisa al abrir)' },
 ];

@@ -4833,3 +4833,68 @@ select.settings-select:not(.block-category-select) {
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* 18. Color personalizable del tipo Normal (Ajustes + calendario + chips) */
+.thing {
+  --event-color: var(--c, var(--normal-color, var(--accent)));
+}
+.month-pill {
+  border-left-color: var(--c, var(--normal-color, var(--accent)));
+}
+.add-kind-chip.kind-tarea.active,
+.task-kind-chips .add-kind-chip[data-task-kind="tarea"].active {
+  border-color: color-mix(in srgb, var(--normal-color) 52%, transparent);
+  background: color-mix(in srgb, var(--normal-color) 13%, var(--paper-2));
+  color: var(--normal-color);
+}
+.settings-color-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-color-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.settings-normal-swatch {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  border-radius: 6px;
+}
+.settings-normal-custom {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px dashed var(--edge);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color .14s, border-color .14s, color .14s;
+}
+.settings-normal-custom:hover {
+  background: var(--hover);
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+.settings-normal-custom.active {
+  border-style: solid;
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--paper-2), 0 0 0 3.5px var(--ink);
+}
+.settings-color-reset {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}

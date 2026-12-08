@@ -12,6 +12,7 @@
   --rule: #34425a;
   --edge: #687d9c;
   --accent: #adc4ea;
+  --normal-color: var(--accent);
   --lacre: #dca098;
   --amber: #d4aa82;
   --backdrop: rgb(0 0 0 / 60%);

@@ -1,5 +1,5 @@
 export const DEFAULT_SETTINGS = Object.freeze({
-  name: '', theme: 'dark', palette: 'amber', fontPx: 14,
+  name: '', theme: 'dark', palette: 'amber', normalColor: null, fontPx: 14,
   dayStart: 480, dayEnd: 1440, defaultMinutes: 60, defaultView: 'week',
   openingReminder: true, openingSound: true, fullscreenOnStart: true,
   closeAction: 'tray', rememberWindow: true, snapMinutes: 15,
@@ -25,6 +25,8 @@ export function normalizeSettings(value) {
   s.name = typeof source.name === 'string' ? source.name.trim().slice(0, 40) : '';
   s.theme = choice(source.theme, ['dark', 'light', 'system'], 'dark');
   s.palette = choice(source.palette, ['amber', 'blue'], 'amber');
+  s.normalColor = typeof source.normalColor === 'string' && /^#[0-9a-f]{6}$/i.test(source.normalColor)
+    ? source.normalColor.toLowerCase() : null;
   s.defaultView = choice(source.defaultView, ['day', 'week', 'month'], 'week');
   s.closeAction = choice(source.closeAction, ['tray', 'quit'], 'tray');
   s.fontPx = integer(source.fontPx ?? ({ normal: 14, large: 16, xlarge: 18 }[source.fontScale]), 11, 26, 14);

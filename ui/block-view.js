@@ -88,7 +88,7 @@ export function createBlockView({
 
     const currentKind = block.kind === 'examen' ? 'examen' : block.kind === 'entrega' ? 'entrega' : 'tarea';
     const KIND_INFO = {
-      tarea: { label: 'Normal', dot: 'var(--accent)', cls: 'is-normal' },
+      tarea: { label: 'Normal', dot: 'var(--normal-color)', cls: 'is-normal' },
       entrega: { label: 'Prioritario', dot: 'var(--amber)', cls: 'is-priority' },
       examen: { label: 'Examen', dot: 'var(--lacre)', cls: 'is-exam' },
     }[currentKind];

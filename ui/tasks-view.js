@@ -170,7 +170,7 @@ export function renderTasksView(container, ctx) {
       const linked = linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
       const isPrio = block.kind === 'entrega';
-      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (subj?.color || 'var(--accent)');
+      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (subj?.color || 'var(--normal-color)');
 
       const group = el('article', 'task-block-group has-tasks');
       group.dataset.taskId = block.id;

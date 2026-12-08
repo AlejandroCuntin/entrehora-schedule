@@ -117,6 +117,16 @@
             </div>
             <div class="settings-item">
               <div class="settings-item-info">
+                <span class="settings-item-label">Color del tipo Normal</span>
+                <span class="settings-item-desc">Se usa en bloques normales sin categoría y en la etiqueta Normal.</span>
+              </div>
+              <div class="settings-color-controls" id="normalColorControls">
+                <div class="settings-color-swatches" id="normalColorSwatches" role="group" aria-label="Color del tipo Normal"></div>
+                <button type="button" class="add-cancel-btn settings-color-reset" id="normalColorReset" hidden>Por defecto</button>
+              </div>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
                 <span class="settings-item-label">Tamaño de la interfaz</span>
                 <span class="settings-item-desc">Amplía textos y controles. Tamaño de referencia: 11 a 26 px.</span>
               </div>
@@ -467,7 +477,7 @@
       <div class="task-kind-field">
         <span class="task-kind-label">Tipo</span>
         <div class="add-chips task-kind-chips" id="taskKindGroup" role="group" aria-label="Tipo de tarea">
-          <button type="button" class="add-chip add-kind-chip" data-task-kind="tarea"><span class="add-kind-dot" style="background: var(--accent)" aria-hidden="true"></span>Normal</button>
+          <button type="button" class="add-chip add-kind-chip" data-task-kind="tarea"><span class="add-kind-dot" style="background: var(--normal-color)" aria-hidden="true"></span>Normal</button>
           <button type="button" class="add-chip add-kind-chip" data-task-kind="entrega"><span class="add-kind-dot" style="background: var(--amber)" aria-hidden="true"></span>Prioritario</button>
           <button type="button" class="add-chip add-kind-chip" data-task-kind="examen"><span class="add-kind-dot" style="background: var(--lacre)" aria-hidden="true"></span>Examen</button>
         </div>

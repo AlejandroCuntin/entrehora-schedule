@@ -103,12 +103,62 @@ const timeLabel = (minutes) => minutes === 1440 ? '24:00' : D.hhmm(minutes);
 const fullDate = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
 const fullDateWithYear = new Intl.DateTimeFormat('es', { dateStyle: 'full' });
 
+const NORMAL_COLOR_PRESETS = ['#4C86B8', '#4E8F74', '#6E75C4', '#9E5A7B', '#4A8C96', '#8B7355'];
+let normalColorUI = null;
+
+function ensureNormalColorUI() {
+  if (normalColorUI) return normalColorUI;
+  const host = $('#normalColorSwatches');
+  const resetBtn = $('#normalColorReset');
+  if (!host) return null;
+
+  const setNormalColor = (hex) => {
+    data.settings.normalColor = hex || null;
+    renderTheme();
+    save();
+  };
+
+  const swatchBtns = new Map();
+  for (const hex of NORMAL_COLOR_PRESETS) {
+    const btn = el('button', 'act-swatch settings-normal-swatch');
+    btn.type = 'button';
+    btn.style.background = hex;
+    btn.setAttribute('aria-label', `Color ${hex}`);
+    btn.onclick = () => setNormalColor(hex.toLowerCase());
+    swatchBtns.set(hex.toLowerCase(), btn);
+    host.append(btn);
+  }
+
+  const customInput = el('input', 'act-swatch-custom-input');
+  customInput.type = 'color';
+  customInput.id = 'setNormalColorCustom';
+  customInput.setAttribute('aria-label', 'Color personalizado para tipo Normal');
+  const customBtn = el('label', 'act-swatch-custom-btn settings-normal-custom');
+  customBtn.htmlFor = customInput.id;
+  customBtn.title = 'Elegir color personalizado';
+  customBtn.setAttribute('aria-label', 'Elegir color personalizado');
+  const customPlus = el('span', 'act-swatch-custom-icon', '+');
+  customPlus.setAttribute('aria-hidden', 'true');
+  customBtn.append(customPlus, customInput);
+  customInput.oninput = () => setNormalColor(customInput.value.toLowerCase());
+  host.append(customBtn);
+
+  if (resetBtn) resetBtn.onclick = () => setNormalColor(null);
+
+  normalColorUI = { swatchBtns, customBtn, customInput, customPlus, resetBtn };
+  return normalColorUI;
+}
+
 function renderTheme() {
   const light = data.settings.theme === 'light'
     || (data.settings.theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches);
   const palette = data.settings.palette === 'blue' ? 'blue' : 'amber';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.palette = palette;
+  const customNormal = data.settings.normalColor;
+  if (customNormal) document.documentElement.style.setProperty('--normal-color', customNormal);
+  else document.documentElement.style.removeProperty('--normal-color');
+
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
   for (const [id, value] of [['themeDark', 'dark'], ['themeLight', 'light'], ['themeSystem', 'system']]) {
     const button = $(`#${id}`);
@@ -117,6 +167,23 @@ function renderTheme() {
   }
   $('#paletteAmber')?.classList.toggle('active', palette === 'amber');
   $('#paletteBlue')?.classList.toggle('active', palette === 'blue');
+
+  const ui = ensureNormalColorUI();
+  if (ui) {
+    let matchedPreset = false;
+    for (const [hex, btn] of ui.swatchBtns) {
+      const selected = customNormal === hex;
+      if (selected) matchedPreset = true;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+    const isCustom = Boolean(customNormal && !matchedPreset);
+    ui.customBtn.classList.toggle('active', isCustom);
+    ui.customBtn.style.background = isCustom ? customNormal : '';
+    ui.customPlus.hidden = isCustom;
+    if (customNormal) ui.customInput.value = customNormal;
+    if (ui.resetBtn) ui.resetBtn.hidden = !customNormal;
+  }
 }
 
 function updateCloseLabel() {
