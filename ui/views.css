@@ -4728,3 +4728,37 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* 16. Cabecera limpia de detalle de bloque (solo lectura: nombre + tipo) */
+.block-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.block-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.block-kind-pill.is-priority {
+  border-color: color-mix(in srgb, var(--amber) 42%, transparent);
+  background: color-mix(in srgb, var(--amber) 11%, var(--paper));
+  color: var(--amber);
+}
+.block-kind-pill.is-exam {
+  border-color: color-mix(in srgb, var(--lacre) 42%, transparent);
+  background: color-mix(in srgb, var(--lacre) 11%, var(--paper));
+  color: var(--lacre);
+}
+.block-detail-body > .block-tasks-sec {
+  margin: 14px 20px 16px;
+}

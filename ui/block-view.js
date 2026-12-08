@@ -1,6 +1,5 @@
 // Ficha rápida al hacer clic en un bloque ya existente (sin el formulario pesado de horario).
 import * as D from './dates.js';
-import { setCategoryOptions } from './category-select.js';
 import { isSubjectHiddenOn } from './agenda-overview.js';
 import { subtaskAppliesToDay } from './calendar-index.js';
 
@@ -20,7 +19,7 @@ const el = (tag, cls = '', txt) => {
 };
 
 const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-const CALENDAR_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
+const EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
 const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
 
 function repeatDescription(repeat) {
@@ -81,27 +80,42 @@ export function createBlockView({
     const dayKey = currentDay || block.day || today;
     const done = D.isDone(block, dayKey);
 
-    const categories = data.subjects.filter((subject) => !isSubjectHiddenOn(subject) || subject.id === block.subject);
-    const assignedCategory = categories.find((subject) => subject.id === block.subject);
-    const titleDirty = titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline;
-    const titleDraft = !assignedCategory && titleDirty ? titleInput.value : block.text;
-    titleBaseline = block.text || '';
+    const assignedCategory = data.subjects.find((subject) => subject.id === block.subject);
     const taskDraft = subInput?.value || '';
     const scrollTop = dialog.querySelector('.block-detail-body')?.scrollTop ?? 0;
     dialog.replaceChildren();
     const body = el('div', 'block-detail-body');
 
+    const currentKind = block.kind === 'examen' ? 'examen' : block.kind === 'entrega' ? 'entrega' : 'tarea';
+    const KIND_INFO = {
+      tarea: { label: 'Normal', dot: 'var(--accent)', cls: 'is-normal' },
+      entrega: { label: 'Prioritario', dot: 'var(--amber)', cls: 'is-priority' },
+      examen: { label: 'Examen', dot: 'var(--lacre)', cls: 'is-exam' },
+    }[currentKind];
+
     const top = el('header', 'block-detail-top');
     const headerText = el('div', 'block-detail-heading');
-    const heading = el('h2', '', 'Detalle del bloque');
+    const titleRow = el('div', 'block-detail-title-row');
+    if (assignedCategory) {
+      const catDot = el('span', 'block-title-dot');
+      catDot.style.background = assignedCategory.color || 'var(--accent)';
+      titleRow.append(catDot);
+    }
+    const heading = el('h2', '', block.text || 'Bloque');
     heading.id = 'blockDetailTitle';
     heading.tabIndex = -1;
+    const kindBadge = el('span', `block-kind-pill ${KIND_INFO.cls}`);
+    const kindDot = el('span', 'add-kind-dot');
+    kindDot.style.background = KIND_INFO.dot;
+    kindBadge.append(kindDot, document.createTextNode(KIND_INFO.label));
+    titleRow.append(heading, kindBadge);
+
     const date = currentDay || block.day;
     const start = block.start == null ? 'Sin hora fija' : D.hhmm(block.start);
     const end = block.start != null && block.minutes ? ` – ${D.endTimeLabel(block.start + block.minutes)}` : '';
     const when = el('p', 'block-detail-when', `${date ? `${dateFormat.format(D.fromYmd(date))} · ` : ''}${start}${end}`);
     when.id = 'blockDetailWhen';
-    headerText.append(heading, when);
+    headerText.append(titleRow, when);
     const repeat = repeatDescription(block.repeat);
     if (repeat) headerText.append(el('p', 'block-detail-repeat', repeat));
     if (done) headerText.append(el('span', 'block-detail-status', 'Completado'));
@@ -110,40 +124,6 @@ export function createBlockView({
     closeX.setAttribute('aria-label', 'Cerrar');
     closeX.onclick = closeAndCommit;
     top.append(headerText, closeX);
-
-    const nameField = el('div', 'block-meta-row block-name-field');
-    const nameLabel = el('label', 'block-meta-label', 'Nombre del bloque');
-    nameLabel.htmlFor = 'blockDetailName';
-    titleInput = el('input', 'block-title-input');
-    titleInput.id = 'blockDetailName';
-    titleInput.type = 'text';
-    titleInput.value = titleDraft || '';
-    titleInput.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); closeAndCommit(); }
-    });
-    nameField.append(nameLabel, titleInput);
-    body.append(nameField);
-
-    const categoryRow = el('div', 'block-meta-row block-category-row');
-    const categoryLabel = el('label', 'block-meta-label', 'Categoría');
-    const category = el('select', 'settings-select block-category-select');
-    category.id = 'blockCategory';
-    categoryLabel.htmlFor = category.id;
-    setCategoryOptions(category, categories, block.subject, { allowNone: true });
-    const showName = (linked) => {
-      nameField.hidden = linked;
-      titleInput.readOnly = linked;
-      heading.textContent = block.text || 'Bloque';
-    };
-    showName(Boolean(assignedCategory));
-    category.onchange = () => {
-      const selected = categories.find((subject) => subject.id === category.value);
-      onSaveBlock(block, selected ? { subject: selected.id, text: selected.name } : { subject: null });
-      titleInput.value = getData().things.find((item) => item.id === currentId)?.text ?? block.text;
-      titleBaseline = titleInput.value;
-      showName(Boolean(selected));
-    };
-    categoryRow.append(categoryLabel, category);
 
     // --- Tareas dentro de este bloque ---
     const tasksSec = el('div', 'block-tasks-sec');
@@ -253,45 +233,17 @@ export function createBlockView({
       tasksSec.append(scopeRow);
     }
 
-    // --- Tipo y fechas omitidas ---
-    const metaSec = el('div', 'block-meta-sec');
-
-    const currentKind = block.kind === 'examen' ? 'examen' : block.kind === 'entrega' ? 'entrega' : 'tarea';
-    const kindRow = el('div', 'block-meta-row');
-    kindRow.append(el('span', 'block-meta-label', 'Tipo'));
-    const kindChips = el('div', 'add-chips');
-    kindChips.setAttribute('role', 'group');
-    kindChips.setAttribute('aria-label', 'Tipo de bloque');
-    for (const [id, label, dot] of [
-      ['tarea', 'Normal', 'var(--accent)'],
-      ['entrega', 'Prioritario', 'var(--amber)'],
-      ['examen', 'Examen', 'var(--lacre)'],
-    ]) {
-      const b = el('button', `add-chip add-kind-chip kind-${id}${id === currentKind ? ' active' : ''}`);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(id === currentKind));
-      const d = el('span', 'task-subject-dot');
-      d.style.background = dot;
-      b.append(d, document.createTextNode(label));
-      b.onclick = () => {
-        onSaveBlock(block, { kind: id, ink: block.start != null || id === 'entrega' || id === 'examen' });
-        renderContent();
-        dialog.querySelector('.block-meta-sec .add-kind-chip.active')?.focus({ preventScroll: true });
-      };
-      kindChips.append(b);
-    }
-    kindRow.append(kindChips);
-    metaSec.append(categoryRow, kindRow);
+    body.append(tasksSec);
 
     if (block.repeat && block.skippedDates?.length) {
+      const metaSec = el('div', 'block-meta-sec');
       const manage = el('button', 'task-action block-skipped-dates', `Fechas omitidas (${new Set(block.skippedDates).size})`);
       manage.type = 'button';
       manage.setAttribute('aria-haspopup', 'dialog');
       manage.onclick = () => onManageSkippedDates(block);
       metaSec.append(manage);
+      body.append(metaSec);
     }
-    body.append(metaSec);
-    body.append(tasksSec);
 
     const footer = el('footer', 'block-detail-footer');
     const delBtn = el('button', 'add-delete-btn block-action-danger');
@@ -305,10 +257,10 @@ export function createBlockView({
     };
 
     const right = el('div', 'block-detail-actions');
-    const editSchedule = el('button', 'add-cancel-btn', 'Horario');
+    const editSchedule = el('button', 'add-cancel-btn', 'Modificar');
     editSchedule.type = 'button';
-    editSchedule.title = 'Editar fecha u hora';
-    editSchedule.insertAdjacentHTML('afterbegin', CALENDAR_SVG);
+    editSchedule.title = 'Modificar bloque';
+    editSchedule.insertAdjacentHTML('afterbegin', EDIT_SVG);
     editSchedule.onclick = () => {
       closeAndCommit();
       onEditSchedule(block);
