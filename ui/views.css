@@ -4873,6 +4873,9 @@ select.settings-select:not(.block-category-select) {
 .settings-normal-default {
   background: var(--accent);
 }
+.settings-block-default {
+  background: var(--normal-color);
+}
 .settings-normal-custom {
   position: relative;
   display: inline-grid;

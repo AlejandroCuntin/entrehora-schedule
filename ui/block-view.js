@@ -99,9 +99,12 @@ export function createBlockView({
     const top = el('header', 'block-detail-top');
     const headerText = el('div', 'block-detail-heading');
     const titleRow = el('div', 'block-detail-title-row');
-    if (assignedCategory) {
+    const headerDotColor = currentKind === 'tarea'
+      ? (block.color || assignedCategory?.color || null)
+      : (assignedCategory?.color || null);
+    if (headerDotColor) {
       const catDot = el('span', 'block-title-dot');
-      catDot.style.background = assignedCategory.color || 'var(--accent)';
+      catDot.style.background = headerDotColor;
       titleRow.append(catDot);
     }
     const heading = el('h2', '', block.text || 'Bloque');

@@ -21,6 +21,8 @@ const DURATIONS = [
   { minutes: 180, label: '3 h' },
 ];
 
+const BLOCK_COLOR_PRESETS = ['#4C86B8', '#4E8F74', '#6E75C4', '#9E5A7B', '#4A8C96', '#8B7355'];
+
 const KINDS = [
   { id: 'tarea', label: 'Normal', dot: 'var(--normal-color)', hint: 'Clase, estudio, gimnasio o cita habitual' },
   { id: 'entrega', label: 'Prioritario', dot: 'var(--amber)', hint: 'Entrega o bloque prioritario (se destaca en ámbar y avisa al abrir)' },
@@ -282,7 +284,66 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     kindBtns.set(id, btn);
     kindChips.append(btn);
   }
-  kindGroup.append(kindChips, kindHint);
+  const blockColorWrap = el('div', 'block-meta-row');
+  blockColorWrap.append(el('span', 'block-meta-label', 'Color (opcional)'));
+  const blockColorSwatches = el('div', 'settings-color-swatches');
+  blockColorSwatches.setAttribute('role', 'group');
+  blockColorSwatches.setAttribute('aria-label', 'Color del bloque');
+
+  const blockColorDefault = el('button', 'act-swatch settings-normal-swatch settings-block-default');
+  blockColorDefault.type = 'button';
+  blockColorDefault.title = 'Por defecto (categoría o color Normal)';
+  blockColorDefault.setAttribute('aria-label', 'Color por defecto');
+  blockColorDefault.onclick = () => { state.color = null; syncBlockColor(); };
+  blockColorSwatches.append(blockColorDefault);
+
+  const blockColorBtns = new Map();
+  for (const hex of BLOCK_COLOR_PRESETS) {
+    const sw = el('button', 'act-swatch settings-normal-swatch');
+    sw.type = 'button';
+    sw.style.background = hex;
+    sw.title = hex;
+    sw.setAttribute('aria-label', `Color ${hex}`);
+    sw.onclick = () => { state.color = hex.toLowerCase(); syncBlockColor(); };
+    blockColorBtns.set(hex.toLowerCase(), sw);
+    blockColorSwatches.append(sw);
+  }
+
+  const blockColorInput = el('input', 'act-swatch-custom-input');
+  blockColorInput.type = 'color';
+  blockColorInput.id = 'addModalBlockColor';
+  blockColorInput.setAttribute('aria-label', 'Color personalizado del bloque');
+  const blockColorCustom = el('label', 'act-swatch-custom-btn settings-normal-custom');
+  blockColorCustom.htmlFor = blockColorInput.id;
+  blockColorCustom.title = 'Elegir color personalizado';
+  blockColorCustom.setAttribute('aria-label', 'Elegir color personalizado');
+  const blockColorPlus = el('span', 'act-swatch-custom-icon', '+');
+  blockColorPlus.setAttribute('aria-hidden', 'true');
+  blockColorCustom.append(blockColorPlus, blockColorInput);
+  blockColorInput.oninput = () => { state.color = blockColorInput.value.toLowerCase(); syncBlockColor(); };
+  blockColorSwatches.append(blockColorCustom);
+  blockColorWrap.append(blockColorSwatches);
+
+  function syncBlockColor() {
+    const c = state.color;
+    const isDef = !c;
+    blockColorDefault.classList.toggle('active', isDef);
+    blockColorDefault.setAttribute('aria-pressed', String(isDef));
+    let matched = false;
+    for (const [hex, btn] of blockColorBtns) {
+      const selected = c === hex;
+      if (selected) matched = true;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+    const isCustom = Boolean(c && !matched);
+    blockColorCustom.classList.toggle('active', isCustom);
+    blockColorCustom.style.background = isCustom ? c : '';
+    blockColorPlus.hidden = isCustom;
+    if (c) blockColorInput.value = c;
+  }
+
+  kindGroup.append(kindChips, kindHint, blockColorWrap);
   body.append(kindGroup, whenGroup);
 
   const footer = el('footer', 'block-detail-footer');
@@ -460,6 +521,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     }
     const found = KINDS.find((k) => k.id === effective);
     kindHint.textContent = found ? found.hint : '';
+    blockColorWrap.hidden = effective !== 'tarea';
   }
 
   function setSource(src) {
@@ -548,6 +610,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       repeat,
       remindAt: state.editing?.remindAt ?? null,
       subject: subjectId,
+      color: kind === 'tarea' ? (state.color || null) : null,
     };
     if (state.editing?.id) {
       payload.id = state.editing.id;
@@ -594,6 +657,8 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     syncWeekdays();
 
     state.kind = opts.kind || 'tarea';
+    state.color = /^#[0-9a-f]{6}$/i.test(opts.color || '') ? opts.color.toLowerCase() : null;
+    syncBlockColor();
     syncKinds();
 
     const categories = (getSubjects?.() || []).filter((subject) =>

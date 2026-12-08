@@ -1207,7 +1207,8 @@ function renderMonth(page) {
       const linked = index().childrenForDay(t, occurrenceDay);
       const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : t.kind === 'entrega' ? ' priority' : ''}`);
       pill.type = 'button';
-      if (s) pill.style.setProperty('--c', s.color);
+      const blockColor = t.kind === 'tarea' ? (t.color || s?.color) : s?.color;
+      if (blockColor) pill.style.setProperty('--c', blockColor);
       pill.append(el('span', 'month-pill-title', `${from != null ? `${D.hhmm(from)} ` : ''}${t.text}${occurrenceDay !== day ? ' (continúa)' : ''}`));
       if (linked.length) {
         const subWrap = el('span', 'month-pill-tasks');
@@ -1378,7 +1379,8 @@ function thingEl(t, day, ctx) {
   e.dataset.id = t.id;
   if (day) e.dataset.day = day;
   if (ctx?.continuation || (ctx && t.start != null && !ctx.inTrack)) e.dataset.fixedPosition = '';
-  if (s) e.style.setProperty('--c', s.color);
+  const blockColor = t.kind === 'tarea' ? (t.color || s?.color) : s?.color;
+  if (blockColor) e.style.setProperty('--c', blockColor);
   e.tabIndex = 0;
   e.setAttribute('role', 'button');
   e.setAttribute('aria-label', `Editar ${t.text}${day && t.start != null ? `, ${timeLabel(t.start)}` : ''}${done ? ', completado' : ''}`);

@@ -152,7 +152,7 @@ export function renderTasksView(container, ctx) {
           ? 'var(--lacre)'
           : b.kind === 'entrega'
             ? 'var(--amber)'
-            : (subj?.color || 'var(--normal-color)');
+            : (b.color || subj?.color || 'var(--normal-color)');
         return { id: b.id, label: b.text, meta: formatBlockMeta(b), color };
       }),
   });
@@ -181,7 +181,7 @@ export function renderTasksView(container, ctx) {
       const linked = linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
       const isPrio = block.kind === 'entrega';
-      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (subj?.color || 'var(--normal-color)');
+      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (block.color || subj?.color || 'var(--normal-color)');
 
       const group = el('article', 'task-block-group has-tasks');
       group.dataset.taskId = block.id;
