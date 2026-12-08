@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, screen, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, screen, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,7 @@ const ICON = path.join(BRAND, 'entrehora.png');
 const WINDOWS_ICON = path.join(BRAND, 'entrehora.ico');
 const SCREENSHOT = process.env.RENGLON_SCREENSHOT;
 const LOGIN_ARG = '--renglon-login';
+const APP_ID = 'com.entrehora.app';
 const LOGIN_AVAILABLE = process.platform === 'win32' && !process.env.RENGLON_DATA_DIR && !SCREENSHOT;
 const HIDDEN_RELEASE_MS = 60_000;
 
@@ -108,7 +109,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     if (process.platform === 'win32') {
-      app.setAppUserModelId(process.execPath);
+      app.setAppUserModelId(APP_ID);
       if (LOGIN_AVAILABLE) ensureWindowsShortcuts();
     }
     store = new Store(app.getPath('userData'));
@@ -417,6 +418,7 @@ function ensureWindowsShortcuts() {
     cwd: ROOT,
     icon: WINDOWS_ICON,
     iconIndex: 0,
+    appUserModelId: APP_ID,
     description: 'Entrehora — tu semana en claro',
   };
   const paths = [
@@ -441,6 +443,7 @@ function createWindow({ show }) {
     try { windowState = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'window.json'), 'utf8')); } catch {}
   }
   const bounds = fitWindow(windowState?.bounds, screen.getAllDisplays());
+  const winIcon = nativeImage.createFromPath(ICON);
   const currentWin = new BrowserWindow({
     ...bounds,
     minWidth: Math.min(960, bounds.width),
@@ -450,7 +453,7 @@ function createWindow({ show }) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color, symbolColor, height: 32 },
     fullscreen: false,
-    icon: process.platform === 'win32' ? WINDOWS_ICON : ICON,
+    icon: winIcon,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -477,6 +480,7 @@ function createWindow({ show }) {
       if (!windowState || windowState.maximized) currentWin.maximize();
       currentWin.show();
     }
+    if (process.platform === 'win32' && !winIcon.isEmpty()) currentWin.setIcon(winIcon);
     currentWin.focus();
     if (rendererReady) currentWin.webContents.send('notifications:opening');
   };
