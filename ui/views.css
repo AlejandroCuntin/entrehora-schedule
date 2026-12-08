@@ -4906,3 +4906,24 @@ select.settings-select:not(.block-category-select) {
     grid-template-columns: 1fr;
   }
 }
+
+/* 20. Desplegable de Bloque en Nueva tarea con color + horario diferenciado */
+.block-option-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.block-option-meta {
+  font-size: 11.5px;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+#taskBlock.block-category-select option {
+  min-height: 36px;
+  padding: 6px 9px;
+}

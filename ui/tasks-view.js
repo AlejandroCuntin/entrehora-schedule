@@ -143,7 +143,15 @@ export function renderTasksView(container, ctx) {
   addBtn.onclick = () => openTaskForm({
     blocks: scheduleBlocks
       .filter((b) => !b.struck)
-      .map((b) => ({ id: b.id, label: b.text })),
+      .map((b) => {
+        const subj = b.subject ? subjects.get(b.subject) : null;
+        const color = b.kind === 'examen'
+          ? 'var(--lacre)'
+          : b.kind === 'entrega'
+            ? 'var(--amber)'
+            : (subj?.color || 'var(--normal-color)');
+        return { id: b.id, label: b.text, meta: formatBlockMeta(b), color };
+      }),
   });
   topBar.append(titleWrap, addBtn);
   root.append(topBar);

@@ -11,6 +11,7 @@ import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, isSubjectHiddenOn, searchAgenda } from './agenda-overview.js';
 import { applySeriesChange, describeSeriesOptions } from './series-edit.js';
 import { createDatePicker } from './date-picker.js';
+import { setBlockOptions } from './category-select.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
@@ -797,8 +798,7 @@ function openTaskForm({ task, blocks = [] }) {
   $('#taskSubmit').textContent = task ? 'Guardar cambios' : 'Añadir tarea';
   name.value = task?.text ?? '';
   notes.value = task?.notes ?? '';
-  block.replaceChildren(new Option('Bandeja general', ''));
-  for (const { id, label } of blocks) block.add(new Option(label, id));
+  setBlockOptions(block, blocks, '');
   field.hidden = Boolean(task);
 
   const resolveParent = () => {
