@@ -172,19 +172,21 @@
                 <option value="120">2 horas</option>
               </select>
             </div>
-            <fieldset class="settings-days">
-              <legend>Días visibles en semana y mes</legend>
-              <p class="settings-item-desc">Los días ocultos conservan sus bloques y avisos. Siempre puedes abrirlos en la vista Día.</p>
-              <div class="settings-inline-actions">
-                <label><input type="checkbox" name="visibleDay" value="1" /> Lun</label>
-                <label><input type="checkbox" name="visibleDay" value="2" /> Mar</label>
-                <label><input type="checkbox" name="visibleDay" value="3" /> Mié</label>
-                <label><input type="checkbox" name="visibleDay" value="4" /> Jue</label>
-                <label><input type="checkbox" name="visibleDay" value="5" /> Vie</label>
-                <label><input type="checkbox" name="visibleDay" value="6" /> Sáb</label>
-                <label><input type="checkbox" name="visibleDay" value="0" /> Dom</label>
+            <div class="settings-item settings-days-item" role="group" aria-labelledby="visibleDaysLabel">
+              <div class="settings-item-info">
+                <span id="visibleDaysLabel" class="settings-item-label">Días visibles en semana y mes</span>
+                <span class="settings-item-desc">Los días ocultos conservan sus bloques y avisos. Siempre puedes abrirlos en la vista Día.</span>
               </div>
-            </fieldset>
+              <div class="settings-days-pills">
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="1" /><span>Lun</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="2" /><span>Mar</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="3" /><span>Mié</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="4" /><span>Jue</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="5" /><span>Vie</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="6" /><span>Sáb</span></label>
+                <label class="settings-day-pill"><input type="checkbox" name="visibleDay" value="0" /><span>Dom</span></label>
+              </div>
+            </div>
             <div class="settings-item">
               <div class="settings-item-info">
                 <label for="setSnap" class="settings-item-label">Intervalo al arrastrar</label>

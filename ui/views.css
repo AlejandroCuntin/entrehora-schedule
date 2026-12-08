@@ -4762,3 +4762,67 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .block-detail-body > .block-tasks-sec {
   margin: 14px 20px 16px;
 }
+
+/* 17. Flecha centrada en todos los desplegables + Días visibles alineado en Ajustes */
+select.settings-select:not(.block-category-select) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 6px 34px 6px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+}
+:root[data-theme="light"] select.settings-select:not(.block-category-select) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235c5c63' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+.settings-days-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.settings-days-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settings-day-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 450;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.settings-day-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.settings-day-pill:hover {
+  background: var(--hover);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.settings-day-pill:has(input:checked) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
+  color: var(--accent);
+}
+.settings-day-pill:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
