@@ -9,6 +9,7 @@ import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
 import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, isSubjectHiddenOn, searchAgenda } from './agenda-overview.js';
+import { applySeriesChange, describeSeriesOptions } from './series-edit.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
 import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
@@ -1354,24 +1355,27 @@ function changeOccurrence(t, day, changes) {
     return;
   }
   const dialog = $('#seriesDialog');
-  $('#seriesCancel').onclick = () => dialog.close();
-  $('#seriesAll').onclick = () => {
+  const opts = describeSeriesOptions(t, day, changes);
+  $('#seriesDesc').textContent = opts.description;
+
+  const btnAll = $('#seriesAll');
+  const btnWeekday = $('#seriesWeekday');
+  const btnOne = $('#seriesOne');
+  btnAll.hidden = !opts.showAll;
+  btnWeekday.hidden = !opts.showWeekday;
+  btnWeekday.textContent = opts.weekdayLabel;
+
+  const runScope = (scope, label) => {
     dialog.close();
-    addModal.open(t);
-  };
-  $('#seriesOne').onclick = () => {
-    dialog.close();
-    if (!D.occursOn(t, day)) return;
-    performUndoable(message, () => {
-      const struck = D.isDone(t, day);
-      t.exceptDates = [...(t.exceptDates || []), day];
-      data.things.push({
-        ...t, id: uid(), seriesId: t.id, day, ...changes,
-        repeat: null, exceptDates: undefined, skippedDates: undefined, doneDates: undefined, struck,
-        struckAt: struck ? t.struckAt || null : null, remindAt: null, createdAt: new Date().toISOString(),
-      });
+    performUndoable(label, () => {
+      applySeriesChange(data, t, day, changes, scope, uid);
     });
   };
+
+  $('#seriesCancel').onclick = () => dialog.close();
+  btnAll.onclick = () => runScope('all', `${message} (toda la serie)`);
+  btnWeekday.onclick = () => runScope('weekday', `${message} (${opts.weekdayLabel.toLowerCase()})`);
+  btnOne.onclick = () => runScope('one', message);
   dialog.showModal();
 }
 

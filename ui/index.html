@@ -369,13 +369,16 @@
     </div>
   </dialog>
 
-  <dialog id="seriesDialog" class="clean-dialog" aria-labelledby="seriesTitle">
-    <div class="clean-dialog-body">
+  <dialog id="seriesDialog" class="clean-dialog confirm-dialog series-dialog" aria-labelledby="seriesTitle">
+    <div class="confirm-body">
       <h2 id="seriesTitle">¿Qué bloques quieres cambiar?</h2>
-      <p class="clean-dialog-text">Puedes cambiar solo este bloque o abrir los ajustes de toda la serie.</p>
-      <div class="clean-dialog-footer">
-        <button type="button" class="add-cancel-btn" id="seriesCancel" autofocus>Cancelar</button>
-        <button type="button" class="add-cancel-btn" id="seriesAll">Editar toda la serie</button>
+      <p id="seriesDesc" class="clean-dialog-text">Puedes aplicar este cambio solo a este bloque o a todas las semanas.</p>
+    </div>
+    <div class="confirm-footer series-footer">
+      <button type="button" class="add-cancel-btn" id="seriesCancel" autofocus>Cancelar</button>
+      <div class="series-footer-actions">
+        <button type="button" class="add-cancel-btn" id="seriesAll">Toda la serie</button>
+        <button type="button" class="add-cancel-btn" id="seriesWeekday">Todos los lunes</button>
         <button type="button" class="primary-btn" id="seriesOne">Solo este bloque</button>
       </div>
     </div>
