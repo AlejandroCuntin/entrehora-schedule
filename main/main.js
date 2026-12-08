@@ -305,10 +305,12 @@ if (!app.requestSingleInstanceLock()) {
 
 function setAutoStart(openAtLogin, requested = false) {
   const args = app.isPackaged ? [LOGIN_ARG] : [app.getAppPath(), LOGIN_ARG];
-  const launch = { path: process.execPath, args, name: 'Entrehora' };
+  const launch = { path: process.execPath, args };
   try {
-    // Limpia la entrada antigua «Renglon» (con comillas escapadas) para que no bloquee el cambio.
-    try { app.setLoginItemSettings({ name: 'Renglon', openAtLogin: false }); } catch {}
+    // Limpia entradas antiguas con nombre personalizado para evitar duplicados en HKCU\...\Run.
+    for (const legacy of ['Renglon', 'Entrehora']) {
+      try { app.setLoginItemSettings({ name: legacy, openAtLogin: false }); } catch {}
+    }
     if (requested || app.getLoginItemSettings(launch).openAtLogin !== openAtLogin) {
       app.setLoginItemSettings({ ...launch, openAtLogin });
     }
