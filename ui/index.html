@@ -59,6 +59,7 @@
     <section id="organizeView" class="view-pane organize-view" aria-label="Organizar" hidden>
       <nav class="page-tabs organize-nav" aria-label="Vistas de Organizar">
         <button type="button" class="page-tab" data-tab="tasks" aria-controls="tasksView">Tareas</button>
+        <button type="button" class="page-tab" data-tab="deadlines" aria-controls="deadlinesView">Exámenes y prioritarios</button>
         <button type="button" class="page-tab" data-tab="subjects" aria-controls="subjectsView">Categorías</button>
         <button type="button" class="page-tab organize-search-btn" id="searchBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+F" title="Buscar en la agenda">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -66,6 +67,7 @@
         </button>
       </nav>
       <section id="tasksView" class="view-pane" aria-label="Todas tus tareas" hidden></section>
+      <section id="deadlinesView" class="view-pane" aria-label="Exámenes y prioritarios" hidden></section>
       <section id="subjectsView" class="view-pane time-view" aria-label="Mis categorías" hidden>
         <div id="subjectsPanel"></div>
       </section>

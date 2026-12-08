@@ -3,6 +3,7 @@ import { rng } from './ink.js';
 import { planningContext } from './planning.js';
 import { openingPending } from './opening-reminder.js';
 import { renderTasksView } from './tasks-view.js';
+import { renderDeadlinesView } from './deadlines-view.js';
 import { createAddModal } from './add-modal.js';
 import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
@@ -33,7 +34,7 @@ let addModal = null;
 let blockView = null;
 let activeTab = 'schedule';
 let organizeTab = 'tasks';
-const organizeTabs = new Set(['tasks', 'subjects']);
+const organizeTabs = new Set(['tasks', 'deadlines', 'subjects']);
 let dragging = false;
 let lastUndo = null;
 let searchLimit = 60;
@@ -361,6 +362,7 @@ function switchTab(tab) {
   $('#organizeView').hidden = !isOrganizing;
   $('#scheduleView').hidden = tab !== 'schedule';
   $('#tasksView').hidden = tab !== 'tasks';
+  $('#deadlinesView').hidden = tab !== 'deadlines';
   $('#subjectsView').hidden = tab !== 'subjects';
   $('#settingsView').hidden = tab !== 'settings';
   $('#weekNav').hidden = tab !== 'schedule';
@@ -375,6 +377,7 @@ function switchTab(tab) {
     if (enteringSchedule) scrollToCurrentHour();
   }
   if (tab === 'tasks') renderTasks();
+  if (tab === 'deadlines') renderDeadlines();
   if (tab === 'subjects') renderSubjects();
   if (tab === 'settings') void syncSettingsPage();
 }
@@ -713,15 +716,30 @@ function openTaskForm({ task, blocks = [] }) {
         });
       }
     });
-    focusTaskRow(id, true);
+    if (activeTab === 'tasks') focusTaskRow(id, true);
   };
   dialog.showModal();
+}
+
+function renderDeadlines() {
+  const host = $('#deadlinesView');
+  if (!host) return;
+  renderDeadlinesView(host, {
+    data,
+    today: todayStr(),
+    onAddExam: () => addModal.open({ kind: 'examen' }),
+    onJumpToDay: (day, id) => openReminder({ day, id }),
+    onOpenBlock: (block, day) => blockView.open(block, day),
+    onEditTask: (task) => openTaskForm({ task }),
+    onToggleDone: (item, day) => changeCompletion(item, day),
+  });
 }
 
 function render() {
   renderHead();
   if (activeTab === 'schedule') renderPage();
   if (activeTab === 'tasks') renderTasks();
+  if (activeTab === 'deadlines') renderDeadlines();
   if (activeTab === 'subjects') renderSubjects();
 }
 

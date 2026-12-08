@@ -4197,8 +4197,9 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
-/* 8. Alineación exacta entre Tareas y Categorías + barra de scroll en el borde derecho */
+/* 8. Alineación exacta entre Tareas, Exámenes y Categorías + barra de scroll en el borde derecho */
 #tasksView,
+#deadlinesView,
 #subjectsView {
   width: 100%;
   max-width: none;
@@ -4208,6 +4209,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   scrollbar-gutter: stable both-edges;
 }
 #tasksView > .tasks-view,
+#deadlinesView > .deadlines-view,
 #subjectsView > #subjectsPanel {
   width: min(100%, 1160px);
   max-width: 1160px;
@@ -4518,4 +4520,125 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   border-color: color-mix(in srgb, var(--accent) 52%, transparent);
   background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
   color: var(--accent);
+}
+
+/* 13. Vista Exámenes y prioritarios en Organizar */
+.deadlines-view {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.deadlines-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .deadlines-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+.deadlines-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+  overflow: hidden;
+}
+:root[data-theme="light"] .deadlines-list {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+.deadline-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px 12px 18px;
+  transition: background-color .12s;
+}
+.deadline-row + .deadline-row {
+  border-top: 1px solid var(--rule);
+}
+.deadline-row:hover {
+  background: color-mix(in srgb, var(--hover) 45%, transparent);
+}
+.deadline-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+}
+.deadline-row.is-exam::before {
+  background: var(--lacre);
+}
+.deadline-row.is-priority::before {
+  background: var(--amber);
+}
+.deadline-row.is-completed {
+  opacity: .68;
+}
+.deadline-row .task-subcheck {
+  margin-top: 3px;
+  flex: none;
+}
+.deadline-body-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: left;
+  color: inherit;
+}
+.deadline-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deadline-title {
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.deadline-cat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.deadline-cat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+.deadline-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.deadline-notes {
+  margin-top: 2px;
+}
+.deadline-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 1px;
 }
