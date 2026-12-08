@@ -220,16 +220,21 @@ async function init() {
     onDeleteBlock: requestBlockRemoval,
     onManageSkippedDates: openSkippedDates,
     onEditSchedule: (block) => addModal.open(block),
-    onAddSubtask: (block, text, day) => performUndoable(`Tarea añadida: ${text}`, () => {
+    onAddSubtask: (block, text, day, scope = 'day') => performUndoable(`Tarea añadida: ${text}`, () => {
+      const isSeries = Boolean(block.repeat || block.seriesId);
+      const taskDay = isSeries && scope === 'day' ? day : null;
+      const taskRepeat = isSeries && scope === 'weekday' && day
+        ? { unit: 'weekdays', days: [D.fromYmd(day).getDay()] }
+        : null;
       data.things.push({
         id: uid(),
         text,
         kind: 'tarea',
         ink: false,
-        day: block.repeat || block.seriesId ? day : null,
+        day: taskDay,
         start: null,
         minutes: 0,
-        repeat: null,
+        repeat: taskRepeat,
         remindAt: null,
         blockId: block.seriesId || block.id,
         subject: block.subject || null,
@@ -238,7 +243,7 @@ async function init() {
         createdAt: new Date().toISOString(),
       });
     }),
-    onToggleSubtask: changeCompletion,
+    onToggleSubtask: (task, day) => changeCompletion(task, day),
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
   wire();

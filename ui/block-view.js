@@ -2,8 +2,13 @@
 import * as D from './dates.js';
 import { setCategoryOptions } from './category-select.js';
 import { isSubjectHiddenOn } from './agenda-overview.js';
+import { subtaskAppliesToDay } from './calendar-index.js';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
+const WEEKDAY_PLURAL = {
+  0: 'domingos', 1: 'lunes', 2: 'martes', 3: 'miércoles',
+  4: 'jueves', 5: 'viernes', 6: 'sábados',
+};
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'full' });
 const weekdayList = new Intl.ListFormat('es', { type: 'conjunction' });
 
@@ -52,6 +57,7 @@ export function createBlockView({
   let titleInput = null;
   let titleBaseline = '';
   let subInput = null;
+  let subtaskScope = 'day';
 
   function closeAndCommit() {
     if (currentId && titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline) {
@@ -141,32 +147,42 @@ export function createBlockView({
 
     // --- Tareas dentro de este bloque ---
     const tasksSec = el('div', 'block-tasks-sec');
+    const seriesRoot = block.seriesId ? data.things.find((x) => x.id === block.seriesId) : block;
+    const isRecurring = Boolean(seriesRoot?.repeat);
     const hiddenSubjects = new Set(data.subjects.filter((s) => isSubjectHiddenOn(s, dayKey)).map((s) => s.id));
     const linked = data.things.filter((x) => x.blockId === (block.seriesId || block.id)
-      && (x.day == null || x.day === dayKey) && !hiddenSubjects.has(x.subject));
-    const pendingLinked = linked.filter((x) => !x.struck);
-    const doneLinked = linked.filter((x) => x.struck);
+      && subtaskAppliesToDay(x, dayKey) && !hiddenSubjects.has(x.subject));
+    const pendingLinked = linked.filter((x) => !D.isDone(x, dayKey));
+    const doneLinked = linked.filter((x) => D.isDone(x, dayKey));
 
     const tHead = el('div', 'block-sec-label');
     tHead.append(el('h3', '', 'Tareas en este bloque'));
     if (linked.length) tHead.append(el('span', 'block-task-progress', `${doneLinked.length} de ${linked.length} hechas`));
     tasksSec.append(tHead);
-    if (block.repeat || block.seriesId) {
-      tasksSec.append(el('p', 'add-hint', 'La lista de tareas es la misma para todas las fechas de la serie.'));
-    }
 
     if (linked.length) {
       const ul = el('ul', 'block-sublist');
       for (const task of [...pendingLinked, ...doneLinked]) {
-        const li = el('li', `block-subitem${task.struck ? ' is-done' : ''}`);
+        const taskDone = D.isDone(task, dayKey);
+        const li = el('li', `block-subitem${taskDone ? ' is-done' : ''}`);
         const chk = el('button', 'block-subchk');
         chk.type = 'button';
         chk.innerHTML = CHECK_SVG;
-        chk.title = task.struck ? 'Marcar como pendiente' : 'Marcar hecha';
-        chk.onclick = () => { onToggleSubtask(task); renderContent(); };
+        chk.title = taskDone ? 'Marcar como pendiente' : 'Marcar hecha';
+        chk.onclick = () => { onToggleSubtask(task, dayKey); renderContent(); };
 
         const txtWrap = el('div', 'task-subbody');
-        txtWrap.append(el('span', 'block-subtxt', task.text));
+        const txtLine = el('div', 'block-subtxt-line');
+        txtLine.append(el('span', 'block-subtxt', task.text));
+        if (isRecurring) {
+          if (task.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
+            const label = `Todos los ${WEEKDAY_PLURAL[task.repeat.days[0]] || ''}`.trim();
+            txtLine.append(el('span', 'block-subscope-tag', label));
+          } else if (task.day == null) {
+            txtLine.append(el('span', 'block-subscope-tag', 'Toda la serie'));
+          }
+        }
+        txtWrap.append(txtLine);
         if (task.notes) txtWrap.append(el('div', 'task-notes-body', task.notes));
         const del = el('button', 'block-subdel', '✕');
         del.type = 'button';
@@ -179,6 +195,20 @@ export function createBlockView({
       tasksSec.append(ul);
     } else {
       tasksSec.append(el('p', 'block-task-empty', 'Todavía no hay tareas en este bloque.'));
+    }
+
+    let scopeChoices = [];
+    if (isRecurring) {
+      const dow = D.fromYmd(dayKey).getDay();
+      const rep = seriesRoot.repeat;
+      const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
+      const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
+      scopeChoices.push({ id: 'day', label: 'Solo este día' });
+      if (isMulti || isSingle) scopeChoices.push({ id: 'weekday', label: `Todos los ${WEEKDAY_PLURAL[dow]}` });
+      if (isMulti || rep.unit === 'day') scopeChoices.push({ id: 'all', label: 'Toda la serie' });
+      if (!scopeChoices.some((c) => c.id === subtaskScope)) subtaskScope = 'day';
+    } else {
+      subtaskScope = 'day';
     }
 
     const addForm = el('form', 'block-subadd');
@@ -195,12 +225,33 @@ export function createBlockView({
       ev.preventDefault();
       const text = subInput.value.trim();
       if (!text) return;
-      onAddSubtask(block, text, dayKey);
+      onAddSubtask(block, text, dayKey, isRecurring ? subtaskScope : 'day');
       subInput.value = '';
       renderContent();
       subInput.focus();
     };
     tasksSec.append(addForm);
+
+    if (scopeChoices.length > 1) {
+      const scopeRow = el('div', 'block-subscope-row');
+      scopeRow.setAttribute('role', 'group');
+      scopeRow.setAttribute('aria-label', 'Alcance de la nueva tarea');
+      for (const { id, label } of scopeChoices) {
+        const chip = el('button', `block-subscope-chip${subtaskScope === id ? ' active' : ''}`, label);
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(subtaskScope === id));
+        chip.onclick = () => {
+          subtaskScope = id;
+          for (const btn of scopeRow.children) {
+            const on = btn === chip;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', String(on));
+          }
+        };
+        scopeRow.append(chip);
+      }
+      tasksSec.append(scopeRow);
+    }
 
     // --- Tipo y fechas omitidas ---
     const metaSec = el('div', 'block-meta-sec');
@@ -292,6 +343,7 @@ export function createBlockView({
       currentDay = day || block.day || null;
       titleInput = null;
       subInput = null;
+      subtaskScope = 'day';
       renderContent();
       if (!dialog.open) dialog.showModal();
       dialog.querySelector('#blockDetailTitle').focus({ preventScroll: true });

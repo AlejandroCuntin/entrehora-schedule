@@ -4659,3 +4659,48 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   gap: 8px;
   margin-left: auto;
 }
+
+/* 15. Alcance de nuevas subtareas en bloques repetidos (Solo este día / Todos los X / Toda la serie) */
+.block-subtxt-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.block-subscope-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--graphite);
+  font-size: 10.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.block-subscope-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.block-subscope-chip {
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 450;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.block-subscope-chip:hover {
+  background: var(--hover);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.block-subscope-chip.active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper-2));
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent);
+}

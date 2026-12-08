@@ -73,3 +73,26 @@ test('activeUntil conserva el historial hasta esa fecha y oculta la categoría a
   assert.equal(agendaContext(data, '2026-12-10').isArchived(data.things[0]), false);
   assert.equal(agendaContext(data, '2026-12-11').isArchived(data.things[0]), true);
 });
+
+test('subtareas de un bloque repetido distinguen solo este día, todos los miércoles y toda la serie', () => {
+  const gym = { id: 'gym', text: 'GYM', day: '2026-12-07', start: 780, minutes: 90, repeat: { unit: 'weekdays', days: [1, 3, 5] } };
+  const data = {
+    subjects: [],
+    things: [
+      gym,
+      { id: 'onlyWed9', blockId: 'gym', day: '2026-12-09', repeat: null, text: 'Solo miércoles 9' },
+      { id: 'everyWed', blockId: 'gym', day: null, repeat: { unit: 'weekdays', days: [3] }, doneDates: ['2026-12-09'], text: 'Pecho' },
+      { id: 'allDays', blockId: 'gym', day: null, repeat: null, text: 'Botella de agua' },
+    ],
+  };
+  const index = createCalendarIndex(data);
+  const ids = (day) => index.childrenForDay(gym, day).map((x) => x.id);
+  // Lunes 7: solo la de toda la serie
+  assert.deepEqual(ids('2026-12-07'), ['allDays']);
+  // Miércoles 9: onlyWed9 + allDays (everyWed ya completada ese día concreto)
+  assert.deepEqual(ids('2026-12-09'), ['onlyWed9', 'allDays']);
+  // Viernes 11: solo la de toda la serie
+  assert.deepEqual(ids('2026-12-11'), ['allDays']);
+  // Miércoles 16: everyWed vuelve a salir pendiente + allDays (onlyWed9 no)
+  assert.deepEqual(ids('2026-12-16'), ['everyWed', 'allDays']);
+});

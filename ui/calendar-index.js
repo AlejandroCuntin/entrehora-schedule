@@ -1,5 +1,14 @@
-import { addDaysYmd, occursOn, timedSegments } from './dates.js';
+import { addDaysYmd, fromYmd, isDone, occursOn, timedSegments } from './dates.js';
 import { agendaContext, isSubjectHiddenOn } from './agenda-overview.js';
+
+export function subtaskAppliesToDay(task, day) {
+  if (!task) return false;
+  if (task.repeat?.unit === 'weekdays' && Array.isArray(task.repeat.days)) {
+    if (!day) return true;
+    return task.repeat.days.includes(fromYmd(day).getDay());
+  }
+  return task.day == null || task.day === day;
+}
 
 export function createCalendarIndex(data) {
   const byId = new Map(data.things.map((item) => [item.id, item]));
@@ -36,7 +45,7 @@ export function createCalendarIndex(data) {
     byId, subjects, children, candidates,
     childrenForDay(block, day) {
       return (children.get(block.seriesId || block.id) || [])
-        .filter((item) => (item.day == null || item.day === day) && !isSubjectHiddenOn(subjects.get(item.subject), day));
+        .filter((item) => !isDone(item, day) && subtaskAppliesToDay(item, day) && !isSubjectHiddenOn(subjects.get(item.subject), day));
     },
     entries(day) {
       if (cache.has(day)) return cache.get(day);
