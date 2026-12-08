@@ -96,3 +96,32 @@ test('subtareas de un bloque repetido distinguen solo este día, todos los miér
   // Miércoles 16: everyWed vuelve a salir pendiente + allDays (onlyWed9 no)
   assert.deepEqual(ids('2026-12-16'), ['everyWed', 'allDays']);
 });
+
+test('repeat.until detiene la repetición del bloque a partir del día siguiente sin ocultar la categoría', () => {
+  const clase = {
+    id: 'clase',
+    text: 'Sistemas Operativos',
+    subject: 'so',
+    day: '2026-12-07',
+    start: 540,
+    minutes: 120,
+    repeat: { unit: 'weekdays', days: [1, 2], until: '2026-12-15' },
+  };
+  const estudio = {
+    id: 'estudio',
+    text: 'Estudiar SO',
+    subject: 'so',
+    day: '2026-12-21',
+    start: 600,
+    minutes: 120,
+  };
+  const data = {
+    subjects: [{ id: 'so', name: 'Sistemas Operativos', active: true }],
+    things: [clase, estudio],
+  };
+  const index = createCalendarIndex(data);
+  assert.equal(index.entries('2026-12-14').length, 1); // lunes 14 <= 15
+  assert.equal(index.entries('2026-12-15').length, 1); // martes 15 <= 15
+  assert.equal(index.entries('2026-12-21').map((e) => e.thing.id).join(','), 'estudio'); // lunes 21: clase ya no sale, estudio sí
+  assert.equal(index.entries('2026-12-22').length, 0); // martes 22: ya no sale
+});

@@ -198,7 +198,29 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
   repeatError.hidden = true;
   const repeatHint = el('p', 'add-hint');
   repeatHint.hidden = true;
-  repeatPanel.append(repeatWeekdays, repeatHint, repeatError);
+
+  const repeatUntilLabel = el('label', 'block-meta-label', 'Repetir hasta (opcional)');
+  repeatUntilLabel.htmlFor = 'addModalRepeatUntil';
+  const repeatUntilRow = el('div', 'category-until-row');
+  const repeatUntilClear = el('button', 'add-cancel-btn category-until-clear', 'Sin límite');
+  repeatUntilClear.type = 'button';
+  const repeatUntilInput = createDatePicker({
+    id: 'addModalRepeatUntil',
+    className: 'add-input add-date-input',
+    placeholder: 'Sin fecha límite',
+    allowClear: true,
+    onChange: () => syncRepeatUntilClear(),
+  });
+  const syncRepeatUntilClear = () => { repeatUntilClear.hidden = !repeatUntilInput.value; };
+  repeatUntilClear.onclick = () => {
+    repeatUntilInput.value = '';
+    syncRepeatUntilClear();
+    repeatUntilInput.focus();
+  };
+  repeatUntilRow.append(repeatUntilInput.trigger, repeatUntilClear);
+  dialog.addEventListener('close', () => repeatUntilInput.close());
+
+  repeatPanel.append(repeatWeekdays, repeatHint, repeatError, repeatUntilLabel, repeatUntilRow);
 
   const timePanel = el('div', 'add-time-panel');
   const timeGrid = el('div', 'add-time-grid');
@@ -506,7 +528,10 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
       const order = [1, 2, 3, 4, 5, 6, 0];
       const days = order.filter((d) => state.repeatDays.has(d));
       const previous = state.editing?.repeat;
-      repeat = preservedRepeat() || { unit: 'weekdays', days };
+      const baseRepeat = preservedRepeat() || { unit: 'weekdays', days };
+      repeat = { ...baseRepeat };
+      if (repeatUntilInput.value) repeat.until = repeatUntilInput.value;
+      else delete repeat.until;
       day = previous && !state.editing.day && dateInput.value === state.initialDate
         ? null : dateInput.value || today;
     }
@@ -564,6 +589,8 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     const repDays = extractRepeatDays(opts);
     const fallbackDow = D.fromYmd(opts.day || today).getDay();
     state.repeatDays = new Set(repDays.length ? repDays : [fallbackDow]);
+    repeatUntilInput.value = opts.repeat?.until || '';
+    syncRepeatUntilClear();
     syncWeekdays();
 
     state.kind = opts.kind || 'tarea';

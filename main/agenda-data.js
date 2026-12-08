@@ -29,7 +29,8 @@ export function normalizeAgenda(data) {
         || (item.exceptDates != null && (!Array.isArray(item.exceptDates) || !item.exceptDates.every(validDay)))
         || (item.skippedDates != null && (!Array.isArray(item.skippedDates) || !item.skippedDates.every(validDay)))
         || (item.repeat != null && (!record(item.repeat) || !['day', 'week', 'weekdays'].includes(item.repeat.unit)
-          || (item.repeat.every != null && (!Number.isSafeInteger(item.repeat.every) || item.repeat.every < 1))))
+          || (item.repeat.every != null && (!Number.isSafeInteger(item.repeat.every) || item.repeat.every < 1))
+          || (item.repeat.until != null && item.repeat.until !== '' && !validDay(item.repeat.until))))
         || (item.repeat?.unit === 'weekdays' && (!Array.isArray(item.repeat.days)
           || !item.repeat.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)))) {
       throw new Error('La copia contiene tareas o bloques que no se pueden leer.');

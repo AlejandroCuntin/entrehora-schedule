@@ -78,6 +78,9 @@ export function renderTasksView(container, ctx) {
       const end = b.minutes ? `–${D.endTimeLabel(b.start + b.minutes)}` : '';
       bits.push(`${D.hhmm(b.start)}${end}`);
     }
+    if (b.repeat?.until) {
+      bits.push(`hasta ${D.prettyDay(b.repeat.until)}`);
+    }
     return bits.join(' · ');
   };
 

@@ -36,6 +36,7 @@ export function isOccurrenceExcluded(thing, day) {
 /** ¿Una cosa (posiblemente repetida) ocurre el día dado? */
 export function occursOn(t, day) {
   if (isOccurrenceExcluded(t, day)) return false;
+  if (t.repeat?.until && day > t.repeat.until) return false;
   if (t.repeat?.unit === 'weekdays') {
     if (!Array.isArray(t.repeat.days) || !t.repeat.days.length) return false;
     if (t.day && diffDays(t.day, day) < 0) return false;
@@ -55,15 +56,17 @@ export const isDone = (t, day) => (t.repeat ? (t.doneDates || []).includes(day) 
 
 export function nextOccurrence(thing, from, { pending = false } = {}) {
   if (!thing.repeat) return thing.day || null;
-  const { unit, every = 1 } = thing.repeat;
+  const { unit, every = 1, until } = thing.repeat;
   const anchor = thing.day;
   const first = anchor && anchor > from ? anchor : from;
+  if (until && first > until) return null;
   const missed = (thing.exceptDates?.length || 0) + (thing.skippedDates?.length || 0)
     + (pending ? thing.doneDates?.length || 0 : 0);
   const available = (day) => occursOn(thing, day) && (!pending || !isDone(thing, day));
   if (unit === 'weekdays') {
     for (let i = 0; i < (missed + 1) * 7; i++) {
       const day = addDaysYmd(first, i);
+      if (until && day > until) return null;
       if (available(day)) return day;
     }
     return null;
@@ -73,6 +76,7 @@ export function nextOccurrence(thing, from, { pending = false } = {}) {
   const offset = Math.ceil(diffDays(anchor, first) / step) * step;
   for (let i = 0; i <= missed; i++) {
     const day = addDaysYmd(anchor, offset + i * step);
+    if (until && day > until) return null;
     if (available(day)) return day;
   }
   return null;

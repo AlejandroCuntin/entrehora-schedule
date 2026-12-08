@@ -24,13 +24,16 @@ const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 
 function repeatDescription(repeat) {
   if (!repeat) return '';
+  let base;
   if (repeat.unit === 'weekdays' && repeat.days?.length) {
     const days = WEEKDAYS.filter((day) => repeat.days.includes(day)).map((day) => D.DAY_LONG[day]);
-    return `Cada semana: ${weekdayList.format(days)}`;
+    base = `Cada semana: ${weekdayList.format(days)}`;
+  } else {
+    const interval = repeat.every || 1;
+    if (repeat.unit === 'day') base = interval === 1 ? 'Cada día' : `Cada ${interval} días`;
+    else base = interval === 1 ? 'Cada semana' : `Cada ${interval} semanas`;
   }
-  const interval = repeat.every || 1;
-  if (repeat.unit === 'day') return interval === 1 ? 'Cada día' : `Cada ${interval} días`;
-  return interval === 1 ? 'Cada semana' : `Cada ${interval} semanas`;
+  return repeat.until ? `${base} · hasta ${D.prettyDay(repeat.until)}` : base;
 }
 
 export function createBlockView({
