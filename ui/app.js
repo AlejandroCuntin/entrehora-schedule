@@ -109,7 +109,6 @@ let normalColorUI = null;
 function ensureNormalColorUI() {
   if (normalColorUI) return normalColorUI;
   const host = $('#normalColorSwatches');
-  const resetBtn = $('#normalColorReset');
   if (!host) return null;
 
   const setNormalColor = (hex) => {
@@ -118,11 +117,19 @@ function ensureNormalColorUI() {
     save();
   };
 
+  const defaultBtn = el('button', 'act-swatch settings-normal-swatch settings-normal-default');
+  defaultBtn.type = 'button';
+  defaultBtn.title = 'Por defecto (color de la app)';
+  defaultBtn.setAttribute('aria-label', 'Color por defecto de la app');
+  defaultBtn.onclick = () => setNormalColor(null);
+  host.append(defaultBtn);
+
   const swatchBtns = new Map();
   for (const hex of NORMAL_COLOR_PRESETS) {
     const btn = el('button', 'act-swatch settings-normal-swatch');
     btn.type = 'button';
     btn.style.background = hex;
+    btn.title = hex;
     btn.setAttribute('aria-label', `Color ${hex}`);
     btn.onclick = () => setNormalColor(hex.toLowerCase());
     swatchBtns.set(hex.toLowerCase(), btn);
@@ -143,9 +150,7 @@ function ensureNormalColorUI() {
   customInput.oninput = () => setNormalColor(customInput.value.toLowerCase());
   host.append(customBtn);
 
-  if (resetBtn) resetBtn.onclick = () => setNormalColor(null);
-
-  normalColorUI = { swatchBtns, customBtn, customInput, customPlus, resetBtn };
+  normalColorUI = { defaultBtn, swatchBtns, customBtn, customInput, customPlus };
   return normalColorUI;
 }
 
@@ -170,6 +175,9 @@ function renderTheme() {
 
   const ui = ensureNormalColorUI();
   if (ui) {
+    const isDefault = !customNormal;
+    ui.defaultBtn.classList.toggle('active', isDefault);
+    ui.defaultBtn.setAttribute('aria-pressed', String(isDefault));
     let matchedPreset = false;
     for (const [hex, btn] of ui.swatchBtns) {
       const selected = customNormal === hex;
@@ -182,7 +190,6 @@ function renderTheme() {
     ui.customBtn.style.background = isCustom ? customNormal : '';
     ui.customPlus.hidden = isCustom;
     if (customNormal) ui.customInput.value = customNormal;
-    if (ui.resetBtn) ui.resetBtn.hidden = !customNormal;
   }
 }
 
