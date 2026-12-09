@@ -4858,17 +4858,34 @@ select.settings-select:not(.block-category-select) {
   align-items: center;
   flex-wrap: nowrap;
   gap: 8px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
 }
+#settingsView .settings-normal-swatch,
+#settingsView .settings-normal-custom,
+.schedule-block-dialog .settings-normal-swatch,
+.schedule-block-dialog .settings-normal-custom,
 .settings-normal-swatch,
 .settings-normal-custom {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   box-sizing: border-box;
   flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  transition: transform .12s, box-shadow .12s, background-color .12s, border-color .12s, color .12s;
+}
+.settings-normal-swatch:hover {
+  transform: scale(1.1);
+}
+.settings-normal-swatch.active {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.2px var(--ink);
 }
 .settings-normal-default {
   background: var(--accent);
@@ -4881,23 +4898,32 @@ select.settings-select:not(.block-category-select) {
   display: inline-grid;
   place-items: center;
   border: 1px dashed var(--edge);
-  background: var(--paper);
+  background: var(--paper-2);
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1;
+  box-shadow: none;
   cursor: pointer;
   overflow: hidden;
-  transition: background-color .14s, border-color .14s, color .14s;
 }
 .settings-normal-custom:hover {
   background: var(--hover);
   border-color: var(--ink-soft);
   color: var(--ink);
+  transform: scale(1.08);
 }
 .settings-normal-custom.active {
   border-style: solid;
   border-color: transparent;
-  box-shadow: 0 0 0 2px var(--paper-2), 0 0 0 3.5px var(--ink);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.2px var(--ink);
+}
+.schedule-block-dialog .settings-color-swatches {
+  width: max-content;
+  background: var(--paper-2);
+}
+.schedule-block-dialog .settings-normal-swatch.active,
+.schedule-block-dialog .settings-normal-custom.active {
+  box-shadow: 0 0 0 2px var(--paper-2), 0 0 0 3.2px var(--ink);
 }
 
 /* 19. Columnas simétricas 50/50 en Tareas (En tus bloques = Bandeja general) */
