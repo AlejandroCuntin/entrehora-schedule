@@ -488,13 +488,21 @@ function createWindow({ show }) {
     pendingShow = false;
     if (startFullscreen) {
       currentWin.show();
-      currentWin.setFullScreen(true);
+      if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+      currentWin.focus();
+      // Deja que Windows registre primero el botón y el icono en la barra de tareas antes de pasar a pantalla completa.
+      setTimeout(() => {
+        if (!currentWin.isDestroyed() && currentWin.isVisible()) {
+          currentWin.setFullScreen(true);
+          if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+        }
+      }, 60);
     } else {
       if (!windowState || windowState.maximized) currentWin.maximize();
       currentWin.show();
+      if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+      currentWin.focus();
     }
-    if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
-    currentWin.focus();
     if (rendererReady) currentWin.webContents.send('notifications:opening');
   };
 
