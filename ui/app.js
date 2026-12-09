@@ -1201,29 +1201,37 @@ function renderMonth(page) {
 
     const items = calendarEntries(day);
     const list = el('div', 'month-items');
-    for (const { thing: t, occurrenceDay, from } of items.slice(0, 4)) {
+    for (const { thing: t, occurrenceDay, from } of items.slice(0, 5)) {
       const done = D.isDone(t, occurrenceDay);
       const s = subj(t.subject);
       const linked = index().childrenForDay(t, occurrenceDay);
       const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : t.kind === 'entrega' ? ' priority' : ''}`);
       pill.type = 'button';
-      const blockColor = t.kind === 'tarea' ? (t.color || s?.color) : s?.color;
-      if (blockColor) pill.style.setProperty('--c', blockColor);
-      pill.append(el('span', 'month-pill-title', `${from != null ? `${D.hhmm(from)} ` : ''}${t.text}${occurrenceDay !== day ? ' (continúa)' : ''}`));
+      const blockColor = t.kind === 'examen'
+        ? 'var(--lacre)'
+        : t.kind === 'entrega'
+          ? 'var(--amber)'
+          : (t.color || s?.color || 'var(--normal-color)');
+      pill.style.setProperty('--c', blockColor);
+
+      pill.append(el('span', 'month-pill-title', `${t.text}${occurrenceDay !== day ? ' (continúa)' : ''}`));
       if (linked.length) {
-        const subWrap = el('span', 'month-pill-tasks');
-        for (const task of linked.slice(0, 2)) {
-          subWrap.append(el('span', 'month-pill-task', `↳ ${task.text}`));
-        }
-        if (linked.length > 2) subWrap.append(el('span', 'month-pill-task', `+${linked.length - 2} más`));
-        pill.append(subWrap);
+        const badge = el('span', 'month-pill-subcount', `· ${linked.length}`);
+        badge.setAttribute('aria-label', `${linked.length} ${linked.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}`);
+        pill.append(badge);
       }
-      pill.title = linked.length ? `${t.text}\n${linked.map((x) => `• ${x.text}`).join('\n')}` : t.text;
+      if (from != null) {
+        pill.append(el('span', 'month-pill-time', D.hhmm(from)));
+      }
+      const timeHint = from != null ? `${D.hhmm(from)} · ` : '';
+      pill.title = linked.length
+        ? `${timeHint}${t.text}\n${linked.map((x) => `• ${x.text}`).join('\n')}`
+        : `${timeHint}${t.text}`;
       pill.onclick = () => blockView.open(t, occurrenceDay);
       list.append(pill);
     }
-    if (items.length > 4) {
-      const more = el('button', 'month-more', `+${items.length - 4} más`);
+    if (items.length > 5) {
+      const more = el('button', 'month-more', `+${items.length - 5} más`);
       more.type = 'button';
       more.onclick = () => numBtn.click();
       list.append(more);
