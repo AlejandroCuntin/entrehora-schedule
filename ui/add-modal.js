@@ -284,7 +284,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     kindBtns.set(id, btn);
     kindChips.append(btn);
   }
-  const blockColorWrap = el('div', 'block-meta-row');
+  const blockColorWrap = el('div', 'block-meta-row block-color-inline');
   blockColorWrap.append(el('span', 'block-meta-label', 'Color (opcional)'));
   const blockColorSwatches = el('div', 'settings-color-swatches');
   blockColorSwatches.setAttribute('role', 'group');
