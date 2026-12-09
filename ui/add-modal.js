@@ -343,7 +343,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     if (c) blockColorInput.value = c;
   }
 
-  kindGroup.append(kindChips, kindHint, blockColorWrap);
+  kindGroup.append(kindChips, blockColorWrap);
   body.append(kindGroup, whenGroup);
 
   const footer = el('footer', 'block-detail-footer');

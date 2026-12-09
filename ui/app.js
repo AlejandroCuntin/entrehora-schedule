@@ -772,12 +772,6 @@ function openTaskForm({ task, blocks = [] }) {
   }
 
   const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
-  const kindHint = $('#taskKindHint');
-  const KIND_HINTS = {
-    tarea: 'Aparece en Tareas sin aviso especial al abrir.',
-    entrega: 'Destaca como prioritaria y aparece en el resumen al abrir la app.',
-    examen: 'Destaca como examen y aparece en el resumen al abrir la app.',
-  };
   let selectedKind = (task?.kind === 'examen' || task?.kind === 'entrega') ? task.kind : 'tarea';
   const syncTaskKind = () => {
     for (const btn of kindBtns) {
@@ -785,7 +779,6 @@ function openTaskForm({ task, blocks = [] }) {
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     }
-    if (kindHint) kindHint.textContent = KIND_HINTS[selectedKind] || '';
   };
   for (const btn of kindBtns) {
     btn.onclick = () => {
