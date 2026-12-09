@@ -1201,7 +1201,7 @@ function renderMonth(page) {
 
     const items = calendarEntries(day);
     const list = el('div', 'month-items');
-    for (const { thing: t, occurrenceDay, from } of items.slice(0, 5)) {
+    for (const { thing: t, occurrenceDay, from } of items) {
       const done = D.isDone(t, occurrenceDay);
       const s = subj(t.subject);
       const linked = index().childrenForDay(t, occurrenceDay);
@@ -1230,12 +1230,18 @@ function renderMonth(page) {
       pill.onclick = () => blockView.open(t, occurrenceDay);
       list.append(pill);
     }
-    if (items.length > 5) {
-      const more = el('button', 'month-more', `+${items.length - 5} más`);
-      more.type = 'button';
-      more.onclick = () => numBtn.click();
-      list.append(more);
-    }
+    const syncMoreFade = () => {
+      const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
+      list.classList.toggle('has-more', remaining > 4);
+    };
+    list.addEventListener('scroll', syncMoreFade, { passive: true });
+    cell.addEventListener('wheel', (ev) => {
+      if (list.scrollHeight <= list.clientHeight + 1) return;
+      if (!ev.target.closest('.month-items')) {
+        list.scrollTop += ev.deltaY;
+        ev.preventDefault();
+      }
+    }, { passive: false });
     cell.append(list);
 
     cell.onclick = (ev) => {
@@ -1243,6 +1249,7 @@ function renderMonth(page) {
       openWeekForDay();
     };
     page.append(cell);
+    requestAnimationFrame(syncMoreFade);
   }
 }
 

@@ -4931,7 +4931,12 @@ select.settings-select:not(.block-category-select) {
   padding: 6px 9px;
 }
 
-/* 21. Vista Mes rediseñada: tarjetas tonales suaves, hora a la derecha y contador discreto */
+/* 21. Vista Mes rediseñada: tarjetas tonales suaves, hora a la derecha y scroll por día */
+#page.mode-month {
+  grid-template-rows: auto repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
 .month-head {
   padding: 9px 10px;
   font-family: var(--small);
@@ -4942,6 +4947,8 @@ select.settings-select:not(.block-category-select) {
   color: var(--graphite);
 }
 .month-cell {
+  min-height: 0;
+  overflow: hidden;
   padding: 7px 8px;
   gap: 5px;
   transition: background-color .12s;
@@ -4958,9 +4965,23 @@ select.settings-select:not(.block-category-select) {
   transition: color .12s, background-color .12s;
 }
 .month-items {
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.month-items::-webkit-scrollbar {
+  display: none;
+}
+.month-items.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
 }
 .month-pill {
+  flex: none;
   display: flex;
   flex-direction: row;
   align-items: center;
