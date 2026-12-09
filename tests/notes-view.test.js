@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAgenda } from '../main/agenda-data.js';
 import { searchAgenda } from '../ui/agenda-overview.js';
-import { createNoteRecord, normalizeNoteColor, NOTE_COLORS } from '../ui/notes-view.js';
+import { createNoteRecord, normalizeNoteColor, NOTE_COLORS, parseNoteLines, serializeNoteLines } from '../ui/notes-view.js';
 
 const baseData = () => ({
   version: 1,
@@ -77,4 +77,16 @@ test('searchAgenda encuentra notas por título y por contenido y respeta el filt
 
   const onlyNotes = searchAgenda(data, { query: '', type: 'note', status: 'all' }, '2026-12-09');
   assert.deepEqual(onlyNotes.map((r) => r.id), ['n1', 'n2']);
+});
+
+test('parseNoteLines y serializeNoteLines conservan casillas marcadas, sin marcar y texto normal', () => {
+  const raw = '- [x] TAXI DRIVER\n- [x] SHUTTER ISLAND\n- [ ] FAHRENHEIT 451\nPendiente de ver este finde';
+  const parsed = parseNoteLines(raw);
+  assert.deepEqual(parsed, [
+    { type: 'todo', checked: true, text: 'TAXI DRIVER' },
+    { type: 'todo', checked: true, text: 'SHUTTER ISLAND' },
+    { type: 'todo', checked: false, text: 'FAHRENHEIT 451' },
+    { type: 'text', checked: false, text: 'Pendiente de ver este finde' },
+  ]);
+  assert.equal(serializeNoteLines(parsed), raw);
 });

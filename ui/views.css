@@ -5442,3 +5442,107 @@ select.settings-select:not(.block-category-select) {
   background: var(--hover);
   border-color: var(--ink-soft);
 }
+
+/* Botón Casilla y líneas interactivas con checkboxes */
+.note-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.note-tool-btn:hover {
+  background: var(--hover);
+  border-color: var(--ink-soft);
+}
+
+.note-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 420px;
+  padding: 4px 0 36px;
+  cursor: text;
+}
+
+.note-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.note-line.is-todo {
+  padding-block: 1px;
+}
+
+.note-check-box {
+  flex: none;
+  margin-top: 4px;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink-soft);
+  background: transparent;
+  color: #111214;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, transform 90ms ease;
+}
+
+.note-check-box:hover {
+  border-color: var(--ink);
+}
+
+.note-check-box:active {
+  transform: scale(0.92);
+}
+
+.note-check-box.is-checked {
+  background: var(--note-accent, var(--accent));
+  border-color: var(--note-accent, var(--accent));
+  color: #111214;
+}
+
+.note-line-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.62;
+  resize: none;
+  outline: none;
+  overflow: hidden;
+  padding: 1px 0;
+  transition: color 130ms ease, opacity 130ms ease;
+}
+
+.note-line-input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.48;
+}
+
+.note-line.is-checked .note-line-input {
+  color: var(--ink-soft);
+  opacity: 0.62;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.2px;
+}

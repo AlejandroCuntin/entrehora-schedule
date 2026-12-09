@@ -3,6 +3,8 @@ const LIST_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 const BACK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
 const EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
 const TRASH_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+const CHECK_BOX_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><polyline points="8.5 12.5 11 15 16 9.5"></polyline></svg>';
+const TICK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
 export const NOTE_COLORS = [
   '#ebd08a', // Ámbar pastel
@@ -33,6 +35,31 @@ export function createNoteRecord({ id, title, color = null, icon = 'doc', now = 
   };
 }
 
+const TODO_LINE_RE = /^-\s*\[([ xX])\]\s?(.*)$/;
+const TODO_SHORTCUT_RE = /^(?:-\s*)?\[\s?\]\s(.*)$/;
+
+export function parseNoteLines(content) {
+  const raw = String(content ?? '');
+  if (!raw) return [{ type: 'text', checked: false, text: '' }];
+  return raw.split(/\r?\n/).map((line) => {
+    const match = TODO_LINE_RE.exec(line);
+    if (match) {
+      return { type: 'todo', checked: match[1].toLowerCase() === 'x', text: match[2] };
+    }
+    return { type: 'text', checked: false, text: line };
+  });
+}
+
+export function serializeNoteLines(lines) {
+  if (!Array.isArray(lines) || !lines.length) return '';
+  return lines.map((line) => {
+    if (line.type === 'todo') {
+      return `- [${line.checked ? 'x' : ' '}] ${line.text ?? ''}`;
+    }
+    return String(line.text ?? '');
+  }).join('\n');
+}
+
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -49,6 +76,11 @@ function formatUpdatedDate(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+
+function autoResizeLine(textarea) {
+  textarea.style.height = 'auto';
+  textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
 export function buildNoteColorCapsule({ currentColor, onSelect }) {
@@ -152,6 +184,12 @@ export function renderNotesView(container, ctx) {
 
     const tools = el('div', 'note-editor-tools');
 
+    const addCheckBtn = el('button', 'note-tool-btn');
+    addCheckBtn.type = 'button';
+    addCheckBtn.title = 'Añadir casilla de verificación (también puedes escribir [] + espacio)';
+    addCheckBtn.innerHTML = CHECK_BOX_SVG;
+    addCheckBtn.append(el('span', '', 'Casilla'));
+
     const iconGroup = el('div', 'note-icon-toggle');
     iconGroup.setAttribute('role', 'group');
     iconGroup.setAttribute('aria-label', 'Icono de la nota');
@@ -174,6 +212,9 @@ export function renderNotesView(container, ctx) {
     listBtn.onclick = () => setIcon('list');
     iconGroup.append(docBtn, listBtn);
 
+    const canvas = el('div', 'note-editor-canvas');
+    if (activeNote.color) canvas.style.setProperty('--note-accent', activeNote.color);
+
     const titleInput = el('input', 'note-editor-title');
     titleInput.type = 'text';
     titleInput.value = activeNote.title;
@@ -185,6 +226,8 @@ export function renderNotesView(container, ctx) {
       currentColor: activeNote.color,
       onSelect: (hex) => {
         titleInput.style.color = hex || '';
+        if (hex) canvas.style.setProperty('--note-accent', hex);
+        else canvas.style.removeProperty('--note-accent');
         onUpdateNote?.(activeNote.id, { color: hex }, { immediate: true });
       },
     });
@@ -196,14 +239,8 @@ export function renderNotesView(container, ctx) {
     delBtn.innerHTML = TRASH_SVG;
     delBtn.onclick = () => onDeleteNote?.(activeNote);
 
-    tools.append(iconGroup, colorCapsule.element, delBtn);
+    tools.append(addCheckBtn, iconGroup, colorCapsule.element, delBtn);
     topBar.append(backBtn, tools);
-
-    const canvas = el('div', 'note-editor-canvas');
-    const body = el('textarea', 'note-editor-body');
-    body.value = activeNote.content || '';
-    body.placeholder = 'Escribe aquí tus ideas, listas, apuntes…';
-    body.setAttribute('aria-label', 'Contenido de la nota');
 
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
 
@@ -215,23 +252,8 @@ export function renderNotesView(container, ctx) {
     };
     titleInput.onblur = () => {
       const cleaned = titleInput.value.trim();
-      if (!cleaned) {
-        titleInput.value = activeNote.title || 'Sin título';
-      }
+      if (!cleaned) titleInput.value = activeNote.title || 'Sin título';
       onUpdateNote?.(activeNote.id, { title: titleInput.value.trim() || 'Sin título' }, {
-        immediate: true,
-        onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
-      });
-    };
-
-    body.oninput = () => {
-      saveStatus.textContent = 'Guardando…';
-      onUpdateNote?.(activeNote.id, { content: body.value }, {
-        onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
-      });
-    };
-    body.onblur = () => {
-      onUpdateNote?.(activeNote.id, { content: body.value }, {
         immediate: true,
         onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
       });
@@ -240,13 +262,213 @@ export function renderNotesView(container, ctx) {
     const titleWrap = el('div', 'note-editor-title-wrap');
     titleWrap.append(titleInput, saveStatus);
 
-    canvas.append(titleWrap, body);
+    const lines = parseNoteLines(activeNote.content);
+    const linesHost = el('div', 'note-lines');
+    let focusedIndex = -1;
+
+    const persistLines = (immediate = false) => {
+      saveStatus.textContent = 'Guardando…';
+      onUpdateNote?.(activeNote.id, { content: serializeNoteLines(lines) }, {
+        immediate,
+        onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
+      });
+    };
+
+    const focusLine = (index, caret = 'end') => {
+      const target = linesHost.children[index]?.querySelector('.note-line-input');
+      if (!target) return;
+      target.focus();
+      const pos = caret === 'end' ? target.value.length : Math.min(caret, target.value.length);
+      target.setSelectionRange(pos, pos);
+    };
+
+    const renderLines = (focusIdx = null, caret = 'end') => {
+      if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
+      linesHost.replaceChildren();
+
+      lines.forEach((line, idx) => {
+        const row = el('div', `note-line${line.type === 'todo' ? ' is-todo' : ''}${line.checked ? ' is-checked' : ''}`);
+
+        if (line.type === 'todo') {
+          const checkBtn = el('button', `note-check-box${line.checked ? ' is-checked' : ''}`);
+          checkBtn.type = 'button';
+          checkBtn.setAttribute('role', 'checkbox');
+          checkBtn.setAttribute('aria-checked', String(Boolean(line.checked)));
+          checkBtn.setAttribute('aria-label', line.checked ? 'Desmarcar elemento' : 'Marcar elemento');
+          if (line.checked) checkBtn.innerHTML = TICK_SVG;
+          checkBtn.onclick = () => {
+            line.checked = !line.checked;
+            row.classList.toggle('is-checked', line.checked);
+            checkBtn.classList.toggle('is-checked', line.checked);
+            checkBtn.setAttribute('aria-checked', String(line.checked));
+            checkBtn.innerHTML = line.checked ? TICK_SVG : '';
+            persistLines(true);
+          };
+          row.append(checkBtn);
+        }
+
+        const input = el('textarea', 'note-line-input');
+        input.rows = 1;
+        input.value = line.text;
+        input.placeholder = line.type === 'todo'
+          ? 'Elemento de lista…'
+          : (lines.length === 1 && idx === 0 ? 'Escribe aquí… o escribe [] + espacio para añadir una casilla' : '');
+        input.setAttribute('aria-label', line.type === 'todo' ? 'Elemento de lista' : 'Línea de texto');
+
+        input.onfocus = () => { focusedIndex = idx; };
+
+        input.oninput = () => {
+          if (line.type === 'text') {
+            const shortcut = TODO_SHORTCUT_RE.exec(input.value);
+            if (shortcut) {
+              line.type = 'todo';
+              line.checked = false;
+              line.text = shortcut[1];
+              persistLines(true);
+              renderLines(idx, line.text.length);
+              return;
+            }
+          }
+          line.text = input.value;
+          autoResizeLine(input);
+          persistLines(false);
+        };
+
+        input.onblur = () => {
+          persistLines(true);
+        };
+
+        input.onpaste = (ev) => {
+          const pasted = ev.clipboardData?.getData('text/plain');
+          if (!pasted || !/\r?\n/.test(pasted)) return;
+          ev.preventDefault();
+          const start = input.selectionStart;
+          const end = input.selectionEnd;
+          const before = line.text.slice(0, start);
+          const after = line.text.slice(end);
+          const parsed = parseNoteLines(pasted);
+          if (!parsed.length) return;
+          line.text = before + parsed[0].text;
+          if (before === '' && line.type === 'text' && parsed[0].type === 'todo') {
+            line.type = 'todo';
+            line.checked = parsed[0].checked;
+          }
+          const middle = parsed.slice(1);
+          if (middle.length) {
+            middle[middle.length - 1].text += after;
+            lines.splice(idx + 1, 0, ...middle);
+          } else {
+            line.text += after;
+          }
+          persistLines(true);
+          const lastIdx = idx + middle.length;
+          renderLines(lastIdx, lines[lastIdx].text.length - after.length);
+        };
+
+        input.onkeydown = (ev) => {
+          if (ev.key === 'Enter' && !ev.shiftKey) {
+            ev.preventDefault();
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            if (line.type === 'todo' && !line.text.trim()) {
+              line.type = 'text';
+              line.checked = false;
+              persistLines(true);
+              renderLines(idx, 0);
+              return;
+            }
+            const before = line.text.slice(0, start);
+            const after = line.text.slice(end);
+            line.text = before;
+            const nextLine = {
+              type: line.type === 'todo' ? 'todo' : 'text',
+              checked: false,
+              text: after,
+            };
+            lines.splice(idx + 1, 0, nextLine);
+            persistLines(true);
+            renderLines(idx + 1, 0);
+            return;
+          }
+          if (ev.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0) {
+            if (line.type === 'todo') {
+              ev.preventDefault();
+              line.type = 'text';
+              line.checked = false;
+              persistLines(true);
+              renderLines(idx, 0);
+              return;
+            }
+            if (idx > 0) {
+              ev.preventDefault();
+              const prev = lines[idx - 1];
+              const caretPos = prev.text.length;
+              prev.text += line.text;
+              lines.splice(idx, 1);
+              persistLines(true);
+              renderLines(idx - 1, caretPos);
+              return;
+            }
+          }
+          if (ev.key === 'ArrowUp' && idx > 0 && input.selectionStart === 0) {
+            ev.preventDefault();
+            focusLine(idx - 1, 'end');
+          } else if (ev.key === 'ArrowDown' && idx < lines.length - 1 && input.selectionEnd === input.value.length) {
+            ev.preventDefault();
+            focusLine(idx + 1, 0);
+          }
+        };
+
+        row.append(input);
+        linesHost.append(row);
+      });
+
+      requestAnimationFrame(() => {
+        for (const ta of linesHost.querySelectorAll('.note-line-input')) autoResizeLine(ta);
+        if (focusIdx != null) focusLine(focusIdx, caret);
+      });
+    };
+
+    addCheckBtn.onmousedown = (ev) => ev.preventDefault();
+    addCheckBtn.onclick = () => {
+      if (focusedIndex >= 0 && focusedIndex < lines.length) {
+        const cur = lines[focusedIndex];
+        if (cur.type === 'text') {
+          cur.type = 'todo';
+          cur.checked = false;
+          persistLines(true);
+          renderLines(focusedIndex, cur.text.length);
+          return;
+        }
+        lines.splice(focusedIndex + 1, 0, { type: 'todo', checked: false, text: '' });
+        persistLines(true);
+        renderLines(focusedIndex + 1, 0);
+        return;
+      }
+      const last = lines[lines.length - 1];
+      if (last && last.type === 'text' && !last.text.trim()) {
+        last.type = 'todo';
+        last.checked = false;
+        persistLines(true);
+        renderLines(lines.length - 1, 0);
+      } else {
+        lines.push({ type: 'todo', checked: false, text: '' });
+        persistLines(true);
+        renderLines(lines.length - 1, 0);
+      }
+    };
+
+    canvas.onclick = (ev) => {
+      if (ev.target === canvas || ev.target === linesHost) {
+        focusLine(lines.length - 1, 'end');
+      }
+    };
+
+    canvas.append(titleWrap, linesHost);
     wrap.append(topBar, canvas);
     container.replaceChildren(wrap);
 
-    if (focusBodyOnOpen) {
-      requestAnimationFrame(() => body.focus());
-    }
+    renderLines(focusBodyOnOpen ? 0 : null, 'end');
     return;
   }
 
