@@ -62,6 +62,13 @@ export function searchAgenda(data, { query, type, status }, today) {
     entry.searchText = normalized([entry.title, subjectAliases(subject)].join(' '));
     if (words.every((word) => entry.searchText.includes(word))) addEntry(entry);
   }
+  for (const note of data.notes || []) {
+    const snippet = String(note.content || '').trim().split(/\r?\n/).find(Boolean)?.slice(0, 110) || '';
+    const entry = { id: note.id, type: 'note', status: 'active', title: note.title || 'Sin título', notes: snippet };
+    if (!matchesFilter(entry.type, entry.status)) continue;
+    entry.searchText = normalized([entry.title, note.content || ''].join(' '));
+    if (words.every((word) => entry.searchText.includes(word))) addEntry(entry);
+  }
   return entries.sort((a, b) => Number(titlePrefixes.get(b))
     - Number(titlePrefixes.get(a)) || a.title.localeCompare(b.title, 'es'));
 }

@@ -4,6 +4,7 @@ import { planningContext } from './planning.js';
 import { openingPending } from './opening-reminder.js';
 import { renderTasksView } from './tasks-view.js';
 import { renderDeadlinesView } from './deadlines-view.js';
+import { buildNoteColorCapsule, createNoteRecord, renderNotesView } from './notes-view.js';
 import { createAddModal } from './add-modal.js';
 import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
@@ -37,7 +38,10 @@ let addModal = null;
 let blockView = null;
 let activeTab = 'schedule';
 let organizeTab = 'tasks';
-const organizeTabs = new Set(['tasks', 'deadlines', 'subjects']);
+const organizeTabs = new Set(['tasks', 'deadlines', 'notes', 'subjects']);
+let activeNoteId = null;
+let noteSaveTimer = null;
+let noteFocusBody = false;
 let dragging = false;
 let lastUndo = null;
 let searchLimit = 60;
@@ -226,6 +230,7 @@ async function init() {
     const unlock = closeUnlock;
     const release = () => { if (closeUnlock === unlock) releaseCloseLock(); };
     try {
+      flushNoteSave();
       await agendaOperation;
       const saved = await persistence.flush();
       if (!saved) release();
@@ -347,6 +352,7 @@ async function init() {
       btn.classList.toggle('active', btn.dataset.range === viewMode);
     }
     organizeTab = 'tasks';
+    activeNoteId = null;
     switchTab('schedule');
     render();
     scrollToCurrentHour();
@@ -437,6 +443,7 @@ function tick() {
 // ======================================================================
 function switchTab(tab) {
   if (tab === 'organize') tab = organizeTab;
+  if (activeTab === 'notes' && tab !== 'notes') flushNoteSave();
   const isOrganizing = organizeTabs.has(tab);
   const enteringSchedule = tab === 'schedule' && activeTab !== 'schedule';
   if (isOrganizing) organizeTab = tab;
@@ -445,6 +452,7 @@ function switchTab(tab) {
   $('#scheduleView').hidden = tab !== 'schedule';
   $('#tasksView').hidden = tab !== 'tasks';
   $('#deadlinesView').hidden = tab !== 'deadlines';
+  $('#notesView').hidden = tab !== 'notes';
   $('#subjectsView').hidden = tab !== 'subjects';
   $('#settingsView').hidden = tab !== 'settings';
   $('#weekNav').hidden = tab !== 'schedule';
@@ -460,6 +468,7 @@ function switchTab(tab) {
   }
   if (tab === 'tasks') renderTasks();
   if (tab === 'deadlines') renderDeadlines();
+  if (tab === 'notes') renderNotes();
   if (tab === 'subjects') renderSubjects();
   if (tab === 'settings') void syncSettingsPage();
 }
@@ -957,11 +966,137 @@ function renderDeadlines() {
   });
 }
 
+function flushNoteSave() {
+  if (!noteSaveTimer) return;
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = null;
+  save();
+}
+
+function openNoteDialog(existingNote = null) {
+  const dialog = $('#noteDialog');
+  const form = $('#noteForm');
+  const titleInput = $('#noteTitleInput');
+  const colorHost = $('#noteColorHost');
+  const iconBtns = [...document.querySelectorAll('#noteIconGroup [data-note-icon]')];
+  let chosenIcon = existingNote?.icon === 'list' ? 'list' : 'doc';
+
+  $('#noteDialogTitle').textContent = existingNote ? 'Editar nota' : 'Nueva nota';
+  $('#noteSubmit').textContent = existingNote ? 'Guardar cambios' : 'Crear nota';
+  titleInput.value = existingNote?.title || '';
+
+  const colorCapsule = buildNoteColorCapsule({ currentColor: existingNote?.color ?? null });
+  colorHost.replaceChildren(colorCapsule.element);
+
+  const syncIcons = () => {
+    for (const btn of iconBtns) {
+      const on = btn.dataset.noteIcon === chosenIcon;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  };
+  for (const btn of iconBtns) {
+    btn.onclick = () => {
+      chosenIcon = btn.dataset.noteIcon;
+      syncIcons();
+    };
+  }
+  syncIcons();
+
+  $('#noteCancel').onclick = () => dialog.close();
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const title = titleInput.value.trim();
+    if (!title) return;
+    const color = colorCapsule.getValue();
+    dialog.close();
+    data.notes ||= [];
+    if (existingNote) {
+      const target = data.notes.find((n) => n.id === existingNote.id);
+      if (target) {
+        target.title = title;
+        target.color = color;
+        target.icon = chosenIcon;
+        target.updatedAt = new Date().toISOString();
+        save();
+        renderNotes();
+      }
+    } else {
+      const note = createNoteRecord({ id: uid(), title, color, icon: chosenIcon });
+      data.notes.push(note);
+      save();
+      activeNoteId = note.id;
+      noteFocusBody = true;
+      renderNotes();
+    }
+  };
+  dialog.showModal();
+  requestAnimationFrame(() => titleInput.focus());
+}
+
+function confirmDeleteNote(note) {
+  confirmRemoval({
+    title: '¿Eliminar esta nota?',
+    message: `Se eliminará «${note.title || 'Sin título'}» y todo su contenido.`,
+    label: 'Eliminar nota',
+    onConfirm: () => {
+      flushNoteSave();
+      performUndoable(`Nota eliminada: ${note.title || 'Sin título'}`, () => {
+        data.notes = (data.notes || []).filter((n) => n.id !== note.id);
+        if (activeNoteId === note.id) activeNoteId = null;
+      });
+    },
+  });
+}
+
+function renderNotes() {
+  const host = $('#notesView');
+  if (!host) return;
+  const focusBody = noteFocusBody;
+  noteFocusBody = false;
+  renderNotesView(host, {
+    data,
+    activeNoteId,
+    focusBodyOnOpen: focusBody,
+    onOpenNote: (id) => {
+      flushNoteSave();
+      activeNoteId = id;
+      renderNotes();
+    },
+    onCloseNote: () => {
+      flushNoteSave();
+      activeNoteId = null;
+      renderNotes();
+    },
+    onCreateDialog: () => openNoteDialog(null),
+    onEditDialog: (note) => openNoteDialog(note),
+    onUpdateNote: (id, patch, opts = {}) => {
+      const target = (data.notes || []).find((n) => n.id === id);
+      if (!target) return;
+      Object.assign(target, patch, { updatedAt: new Date().toISOString() });
+      clearTimeout(noteSaveTimer);
+      if (opts.immediate) {
+        noteSaveTimer = null;
+        save();
+        opts.onSaved?.();
+      } else {
+        noteSaveTimer = setTimeout(() => {
+          noteSaveTimer = null;
+          save();
+          opts.onSaved?.();
+        }, 300);
+      }
+    },
+    onDeleteNote: (note) => confirmDeleteNote(note),
+  });
+}
+
 function render() {
   renderHead();
   if (activeTab === 'schedule') renderPage();
   if (activeTab === 'tasks') renderTasks();
   if (activeTab === 'deadlines') renderDeadlines();
+  if (activeTab === 'notes') renderNotes();
   if (activeTab === 'subjects') renderSubjects();
 }
 
@@ -1020,6 +1155,9 @@ function openSearchResult(result) {
       renderSubjects();
     }
     focusResult($(`#subjectsView [data-subject-id="${CSS.escape(result.id)}"]`));
+  } else if (result.type === 'note') {
+    activeNoteId = result.id;
+    switchTab('notes');
   } else if (result.type === 'block') {
     const block = thing(result.id);
     if (block) blockView.open(block, result.day);
@@ -1044,7 +1182,7 @@ function renderSearch() {
   for (const result of results.slice(0, searchLimit)) {
     const row = el('li');
     const statusName = { archived: 'Archivado', completed: 'Completado' }[result.status];
-    const typeName = { task: 'Tarea', block: 'Bloque', subject: 'Categoría' }[result.type];
+    const typeName = { task: 'Tarea', block: 'Bloque', note: 'Nota', subject: 'Categoría' }[result.type];
     const when = result.day ? D.prettyDay(result.day, today) : null;
     const meta = [typeName, statusName, result.parentName, result.subjectName, when,
       result.start == null ? null : timeLabel(result.start)].filter(Boolean).join(' · ');
@@ -1869,9 +2007,14 @@ function toast(msg, { undo = false } = {}) {
 function performUndoable(message, mutate) {
   const before = structuredClone(data.things);
   const subjectsBefore = structuredClone(data.subjects);
+  const notesBefore = structuredClone(data.notes || []);
   mutate();
-  const changes = { things: recordChanges(before, data.things), subjects: recordChanges(subjectsBefore, data.subjects) };
-  const canUndo = Boolean(changes.things.length || changes.subjects.length);
+  const changes = {
+    things: recordChanges(before, data.things),
+    subjects: recordChanges(subjectsBefore, data.subjects),
+    notes: recordChanges(notesBefore, data.notes || []),
+  };
+  const canUndo = Boolean(changes.things.length || changes.subjects.length || changes.notes.length);
   if (canUndo) lastUndo = changes;
   const pending = save();
   render();
@@ -1883,14 +2026,16 @@ function undoLastAction() {
   if (!lastUndo) return;
   const things = undoRecordChanges(data.things, lastUndo.things);
   const subjects = undoRecordChanges(data.subjects, lastUndo.subjects);
+  const notes = undoRecordChanges(data.notes || [], lastUndo.notes || []);
   lastUndo = null;
-  if (!things || !subjects) {
+  if (!things || !subjects || !notes) {
     toast('Ese cambio ya no se puede deshacer porque el elemento se modificó después.');
     blockView.refresh();
     return;
   }
   data.things = things;
   data.subjects = subjects;
+  data.notes = notes;
   const skippedDates = $('#skippedDatesDialog');
   if (skippedDates.open) skippedDates.close();
   void save();

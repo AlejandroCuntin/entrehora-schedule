@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { normalizeAgenda } from '../main/agenda-data.js';
+import { searchAgenda } from '../ui/agenda-overview.js';
+import { createNoteRecord, normalizeNoteColor, NOTE_COLORS } from '../ui/notes-view.js';
+
+const baseData = () => ({
+  version: 1,
+  settings: { dayStart: 480, dayEnd: 1440 },
+  things: [],
+  subjects: [],
+});
+
+test('normalizeAgenda conserva notes y mantiene compatibilidad con copias antiguas sin notes', () => {
+  const legacy = normalizeAgenda(baseData());
+  assert.deepEqual(legacy.notes, []);
+
+  const withNotes = normalizeAgenda({
+    ...baseData(),
+    notes: [
+      { id: 'n1', title: 'Películas', content: 'Interstellar\nDune', color: '#A58AD4', icon: 'doc' },
+      { id: 'n2', title: 'Gym', content: 'Pierna', color: 'invalid', icon: 'list' },
+    ],
+  });
+  assert.equal(withNotes.notes.length, 2);
+  assert.equal(withNotes.notes[0].color, '#a58ad4');
+  assert.equal(withNotes.notes[0].icon, 'doc');
+  assert.equal(withNotes.notes[1].color, null);
+  assert.equal(withNotes.notes[1].icon, 'list');
+});
+
+test('normalizeAgenda rechaza notas con estructura inválida o IDs duplicados', () => {
+  assert.throws(() => normalizeAgenda({
+    ...baseData(),
+    notes: [{ id: 'dup', title: 'A' }, { id: 'dup', title: 'B' }],
+  }));
+  assert.throws(() => normalizeAgenda({
+    ...baseData(),
+    notes: 'no-es-array',
+  }));
+});
+
+test('createNoteRecord y normalizeNoteColor crean registros limpios', () => {
+  assert.equal(normalizeNoteColor('  #EBD08A '), '#ebd08a');
+  assert.equal(normalizeNoteColor('rojo'), null);
+  const note = createNoteRecord({
+    id: 'n-goals',
+    title: '  Objetivos 2027  ',
+    color: NOTE_COLORS[0],
+    icon: 'list',
+    now: '2026-12-09T16:00:00.000Z',
+  });
+  assert.deepEqual(note, {
+    id: 'n-goals',
+    title: 'Objetivos 2027',
+    content: '',
+    color: '#ebd08a',
+    icon: 'list',
+    createdAt: '2026-12-09T16:00:00.000Z',
+    updatedAt: '2026-12-09T16:00:00.000Z',
+  });
+});
+
+test('searchAgenda encuentra notas por título y por contenido y respeta el filtro de tipo', () => {
+  const data = normalizeAgenda({
+    ...baseData(),
+    notes: [
+      { id: 'n1', title: 'Comida y recetas', content: 'Pasta al pesto\nEnsalada', color: '#b5997a', icon: 'doc' },
+      { id: 'n2', title: 'Gym', content: 'Press banca 4x8', color: '#7aa8c9', icon: 'list' },
+    ],
+  });
+  const byContent = searchAgenda(data, { query: 'pesto', type: 'all', status: 'all' }, '2026-12-09');
+  assert.equal(byContent.length, 1);
+  assert.equal(byContent[0].type, 'note');
+  assert.equal(byContent[0].id, 'n1');
+  assert.equal(byContent[0].notes, 'Pasta al pesto');
+
+  const onlyNotes = searchAgenda(data, { query: '', type: 'note', status: 'all' }, '2026-12-09');
+  assert.deepEqual(onlyNotes.map((r) => r.id), ['n1', 'n2']);
+});

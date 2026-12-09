@@ -4200,6 +4200,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 /* 8. Alineación exacta entre Tareas, Exámenes y Categorías + barra de scroll en el borde derecho */
 #tasksView,
 #deadlinesView,
+#notesView,
 #subjectsView {
   width: 100%;
   max-width: none;
@@ -4210,6 +4211,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 }
 #tasksView > .tasks-view,
 #deadlinesView > .deadlines-view,
+#notesView > .notes-view,
 #subjectsView > #subjectsPanel {
   width: min(100%, 1160px);
   max-width: 1160px;
@@ -5101,4 +5103,342 @@ select.settings-select:not(.block-category-select) {
   color: var(--ink);
   background: var(--hover);
   text-decoration: none;
+}
+
+
+/* ======================================================================
+   Vista de Notas (Organizar -> Notas)
+   ====================================================================== */
+.notes-list-card {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.notes-empty {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.note-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background-color 140ms ease;
+}
+
+.note-list-row:hover,
+.note-list-row:focus-within {
+  background: var(--hover);
+}
+
+.note-row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-row-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+  opacity: 0.78;
+  transition: color 140ms ease, opacity 140ms ease;
+}
+
+.note-list-row:hover .note-row-icon {
+  color: var(--ink);
+  opacity: 1;
+}
+
+.note-row-title {
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 450;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid color-mix(in srgb, var(--note-underline, var(--ink-soft)) 32%, transparent);
+  padding-bottom: 1px;
+  transition: border-color 140ms ease;
+}
+
+.note-list-row:hover .note-row-title {
+  border-bottom-color: color-mix(in srgb, var(--note-underline, var(--ink)) 72%, transparent);
+}
+
+.note-row-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-row-date {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  opacity: 0.72;
+  margin-right: 4px;
+}
+
+.note-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.note-list-row:hover .note-row-action,
+.note-list-row:focus-within .note-row-action {
+  opacity: 0.85;
+}
+
+.note-row-action:hover {
+  opacity: 1 !important;
+  color: var(--ink);
+  background: var(--paper-2);
+  border-color: var(--rule);
+}
+
+/* Editor de nota abierta */
+.note-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.note-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.note-back-btn:hover {
+  background: var(--hover);
+  border-color: var(--ink-soft);
+}
+
+.note-editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.note-icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+}
+
+.note-icon-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.note-icon-choice:hover {
+  color: var(--ink);
+}
+
+.note-icon-choice.is-active {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.note-editor-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.note-editor-del:hover {
+  color: var(--ink);
+  background: var(--hover);
+  border-color: var(--edge);
+}
+
+.note-editor-canvas {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: calc(100vh - 235px);
+}
+
+.note-editor-title-wrap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.note-editor-title {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  outline: none;
+  padding: 2px 0;
+}
+
+.note-editor-title::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+
+.note-editor-status {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+.note-editor-body {
+  flex: 1;
+  width: 100%;
+  min-height: 420px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.7;
+  resize: none;
+  outline: none;
+  padding: 4px 0;
+}
+
+.note-editor-body::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.52;
+}
+
+/* Diálogo Nueva/Editar nota */
+.note-dialog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.note-dialog-label {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-soft);
+}
+
+.note-dialog-icons {
+  display: flex;
+  gap: 8px;
+}
+
+.note-dialog-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.note-dialog-icon-btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+.note-dialog-icon-btn.is-active {
+  color: var(--ink);
+  background: var(--hover);
+  border-color: var(--ink-soft);
 }

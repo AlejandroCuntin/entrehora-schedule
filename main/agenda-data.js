@@ -45,6 +45,31 @@ export function normalizeAgenda(data) {
     }
     subjectIds.add(subject.id);
   }
+  const rawNotes = data.notes == null ? [] : data.notes;
+  if (!Array.isArray(rawNotes)) {
+    throw new Error('La copia contiene notas que no se pueden leer.');
+  }
+  const noteIds = new Set();
+  const notes = [];
+  for (const note of rawNotes) {
+    if (!record(note) || !validId(note.id) || noteIds.has(note.id) || typeof note.title !== 'string'
+        || (note.content != null && typeof note.content !== 'string')) {
+      throw new Error('La copia contiene notas que no se pueden leer.');
+    }
+    noteIds.add(note.id);
+    const color = typeof note.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(note.color.trim())
+      ? note.color.trim().toLowerCase()
+      : null;
+    notes.push({
+      id: note.id,
+      title: note.title,
+      content: note.content ?? '',
+      color,
+      icon: note.icon === 'list' ? 'list' : 'doc',
+      createdAt: typeof note.createdAt === 'string' ? note.createdAt : '',
+      updatedAt: typeof note.updatedAt === 'string' ? note.updatedAt : '',
+    });
+  }
   const parents = new Set(data.things.filter((item) => !item.blockId && (item.day || item.repeat)).map((item) => item.id));
   const settings = normalizeSettings({ ...data.settings, dayStart, dayEnd });
   delete settings.welcomeCompleted;
@@ -63,6 +88,7 @@ export function normalizeAgenda(data) {
       } else if (item.start === '') fixed.start = null;
       return fixed;
     }),
+    notes,
     habits: Array.isArray(data.habits) ? data.habits : [],
     habitLog: record(data.habitLog)
       ? Object.fromEntries(Object.entries(data.habitLog).filter(([day, ids]) => validDay(day) && Array.isArray(ids)))
