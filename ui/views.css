@@ -5546,3 +5546,123 @@ select.settings-select:not(.block-category-select) {
   text-decoration: line-through;
   text-decoration-thickness: 1.2px;
 }
+
+/* Barra de formato en el header de la nota (Sección, Lista, Casilla, Separador, Copiar) */
+.note-format-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+}
+
+.note-format-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.note-format-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.note-editor-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.note-editor-icon-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+
+/* Líneas de sección, viñeta y separador */
+.note-line.is-heading {
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+
+.note-line.is-heading:first-child {
+  margin-top: 0;
+}
+
+.note-line.is-heading .note-line-input {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--note-accent, var(--ink));
+  line-height: 1.45;
+}
+
+.note-bullet-dot {
+  flex: none;
+  width: 17px;
+  text-align: center;
+  margin-top: 1px;
+  color: var(--note-accent, var(--ink-soft));
+  font-size: 16px;
+  line-height: 1.5;
+  user-select: none;
+}
+
+.note-line-divider {
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+}
+
+.note-divider-rule {
+  flex: 1;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+.note-divider-rm {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.note-line-divider:hover .note-divider-rm {
+  opacity: 0.75;
+}
+
+.note-divider-rm:hover {
+  opacity: 1 !important;
+  background: var(--hover);
+  color: var(--ink);
+}

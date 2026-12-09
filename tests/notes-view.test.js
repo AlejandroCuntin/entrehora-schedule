@@ -79,13 +79,15 @@ test('searchAgenda encuentra notas por título y por contenido y respeta el filt
   assert.deepEqual(onlyNotes.map((r) => r.id), ['n1', 'n2']);
 });
 
-test('parseNoteLines y serializeNoteLines conservan casillas marcadas, sin marcar y texto normal', () => {
-  const raw = '- [x] TAXI DRIVER\n- [x] SHUTTER ISLAND\n- [ ] FAHRENHEIT 451\nPendiente de ver este finde';
+test('parseNoteLines y serializeNoteLines conservan secciones, viñetas, casillas, separadores y texto normal', () => {
+  const raw = '## Pendientes\n- [x] TAXI DRIVER\n- [ ] FAHRENHEIT 451\n---\n- Recomendación de clase\nPendiente de ver este finde';
   const parsed = parseNoteLines(raw);
   assert.deepEqual(parsed, [
+    { type: 'heading', checked: false, text: 'Pendientes' },
     { type: 'todo', checked: true, text: 'TAXI DRIVER' },
-    { type: 'todo', checked: true, text: 'SHUTTER ISLAND' },
     { type: 'todo', checked: false, text: 'FAHRENHEIT 451' },
+    { type: 'divider', checked: false, text: '' },
+    { type: 'bullet', checked: false, text: 'Recomendación de clase' },
     { type: 'text', checked: false, text: 'Pendiente de ver este finde' },
   ]);
   assert.equal(serializeNoteLines(parsed), raw);

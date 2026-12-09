@@ -63,8 +63,8 @@ export function searchAgenda(data, { query, type, status }, today) {
     if (words.every((word) => entry.searchText.includes(word))) addEntry(entry);
   }
   for (const note of data.notes || []) {
-    const firstLine = String(note.content || '').trim().split(/\r?\n/).find(Boolean) || '';
-    const snippet = firstLine.replace(/^-\s*\[[ xX]\]\s?/, '').slice(0, 110);
+    const firstLine = String(note.content || '').trim().split(/\r?\n/).find((l) => l.trim() && !/^-{3,}$/.test(l.trim())) || '';
+    const snippet = firstLine.replace(/^-\s*\[[ xX]\]\s?/, '').replace(/^#{1,3}\s+/, '').replace(/^[-*]\s+/, '').slice(0, 110);
     const entry = { id: note.id, type: 'note', status: 'active', title: note.title || 'Sin título', notes: snippet };
     if (!matchesFilter(entry.type, entry.status)) continue;
     entry.searchText = normalized([entry.title, note.content || ''].join(' '));

@@ -1,9 +1,12 @@
 const DOC_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
 const LIST_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>';
 const BACK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
-const EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
 const TRASH_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
 const CHECK_BOX_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><polyline points="8.5 12.5 11 15 16 9.5"></polyline></svg>';
+const HEADING_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"></path><path d="M18 4v16"></path><path d="M6 12h12"></path></svg>';
+const BULLET_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"></circle></svg>';
+const DIVIDER_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line></svg>';
+const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
 const TICK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
 export const NOTE_COLORS = [
@@ -36,16 +39,25 @@ export function createNoteRecord({ id, title, color = null, icon = 'doc', now = 
 }
 
 const TODO_LINE_RE = /^-\s*\[([ xX])\]\s?(.*)$/;
+const HEADING_LINE_RE = /^#{1,3}\s+(.*)$/;
+const BULLET_LINE_RE = /^[-*]\s+(.*)$/;
+const DIVIDER_LINE_RE = /^-{3,}$/;
+
 const TODO_SHORTCUT_RE = /^(?:-\s*)?\[\s?\]\s(.*)$/;
+const HEADING_SHORTCUT_RE = /^#{1,3}\s(.*)$/;
+const BULLET_SHORTCUT_RE = /^[-*]\s(.*)$/;
 
 export function parseNoteLines(content) {
   const raw = String(content ?? '');
   if (!raw) return [{ type: 'text', checked: false, text: '' }];
   return raw.split(/\r?\n/).map((line) => {
-    const match = TODO_LINE_RE.exec(line);
-    if (match) {
-      return { type: 'todo', checked: match[1].toLowerCase() === 'x', text: match[2] };
-    }
+    const todo = TODO_LINE_RE.exec(line);
+    if (todo) return { type: 'todo', checked: todo[1].toLowerCase() === 'x', text: todo[2] };
+    if (DIVIDER_LINE_RE.test(line.trim())) return { type: 'divider', checked: false, text: '' };
+    const heading = HEADING_LINE_RE.exec(line);
+    if (heading) return { type: 'heading', checked: false, text: heading[1] };
+    const bullet = BULLET_LINE_RE.exec(line);
+    if (bullet) return { type: 'bullet', checked: false, text: bullet[1] };
     return { type: 'text', checked: false, text: line };
   });
 }
@@ -53,9 +65,10 @@ export function parseNoteLines(content) {
 export function serializeNoteLines(lines) {
   if (!Array.isArray(lines) || !lines.length) return '';
   return lines.map((line) => {
-    if (line.type === 'todo') {
-      return `- [${line.checked ? 'x' : ' '}] ${line.text ?? ''}`;
-    }
+    if (line.type === 'todo') return `- [${line.checked ? 'x' : ' '}] ${line.text ?? ''}`;
+    if (line.type === 'heading') return `## ${line.text ?? ''}`;
+    if (line.type === 'bullet') return `- ${line.text ?? ''}`;
+    if (line.type === 'divider') return '---';
     return String(line.text ?? '');
   }).join('\n');
 }
@@ -163,7 +176,6 @@ export function renderNotesView(container, ctx) {
     onOpenNote,
     onCloseNote,
     onCreateDialog,
-    onEditDialog,
     onUpdateNote,
     onDeleteNote,
   } = ctx;
@@ -182,13 +194,33 @@ export function renderNotesView(container, ctx) {
     backBtn.append(el('span', '', 'Notas'));
     backBtn.onclick = () => onCloseNote?.();
 
+    const formatGroup = el('div', 'note-format-group');
+    formatGroup.setAttribute('role', 'toolbar');
+    formatGroup.setAttribute('aria-label', 'Formato de texto');
+
+    const makeFormatBtn = (svg, label, title) => {
+      const btn = el('button', 'note-format-btn');
+      btn.type = 'button';
+      btn.title = title;
+      btn.innerHTML = svg;
+      btn.append(el('span', '', label));
+      btn.onmousedown = (ev) => ev.preventDefault();
+      return btn;
+    };
+
+    const headingBtn = makeFormatBtn(HEADING_SVG, 'Sección', 'Título de sección (también ## + espacio)');
+    const bulletBtn = makeFormatBtn(BULLET_SVG, 'Lista', 'Lista con viñetas (también - + espacio)');
+    const checkBtnTool = makeFormatBtn(CHECK_BOX_SVG, 'Casilla', 'Casilla de verificación (también [] + espacio)');
+    const dividerBtn = makeFormatBtn(DIVIDER_SVG, 'Separador', 'Insertar línea separadora');
+    formatGroup.append(headingBtn, bulletBtn, checkBtnTool, dividerBtn);
+
     const tools = el('div', 'note-editor-tools');
 
-    const addCheckBtn = el('button', 'note-tool-btn');
-    addCheckBtn.type = 'button';
-    addCheckBtn.title = 'Añadir casilla de verificación (también puedes escribir [] + espacio)';
-    addCheckBtn.innerHTML = CHECK_BOX_SVG;
-    addCheckBtn.append(el('span', '', 'Casilla'));
+    const copyBtn = el('button', 'note-editor-icon-btn');
+    copyBtn.type = 'button';
+    copyBtn.title = 'Copiar texto de la nota';
+    copyBtn.setAttribute('aria-label', 'Copiar texto de la nota');
+    copyBtn.innerHTML = COPY_SVG;
 
     const iconGroup = el('div', 'note-icon-toggle');
     iconGroup.setAttribute('role', 'group');
@@ -239,8 +271,8 @@ export function renderNotesView(container, ctx) {
     delBtn.innerHTML = TRASH_SVG;
     delBtn.onclick = () => onDeleteNote?.(activeNote);
 
-    tools.append(addCheckBtn, iconGroup, colorCapsule.element, delBtn);
-    topBar.append(backBtn, tools);
+    tools.append(copyBtn, iconGroup, colorCapsule.element, delBtn);
+    topBar.append(backBtn, formatGroup, tools);
 
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
 
@@ -274,8 +306,27 @@ export function renderNotesView(container, ctx) {
       });
     };
 
+    copyBtn.onclick = async () => {
+      const textToCopy = [titleInput.value.trim(), serializeNoteLines(lines)].filter(Boolean).join('\n\n');
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        copyBtn.innerHTML = TICK_SVG;
+        saveStatus.textContent = 'Copiado al portapapeles';
+        setTimeout(() => {
+          copyBtn.innerHTML = COPY_SVG;
+          saveStatus.textContent = 'Guardado automáticamente';
+        }, 1600);
+      } catch {
+        saveStatus.textContent = 'No se pudo copiar';
+      }
+    };
+
     const focusLine = (index, caret = 'end') => {
-      const target = linesHost.children[index]?.querySelector('.note-line-input');
+      let targetIdx = index;
+      while (targetIdx >= 0 && targetIdx < lines.length && lines[targetIdx].type === 'divider') {
+        targetIdx += index < focusedIndex ? -1 : 1;
+      }
+      const target = linesHost.children[targetIdx]?.querySelector('.note-line-input');
       if (!target) return;
       target.focus();
       const pos = caret === 'end' ? target.value.length : Math.min(caret, target.value.length);
@@ -287,7 +338,32 @@ export function renderNotesView(container, ctx) {
       linesHost.replaceChildren();
 
       lines.forEach((line, idx) => {
-        const row = el('div', `note-line${line.type === 'todo' ? ' is-todo' : ''}${line.checked ? ' is-checked' : ''}`);
+        if (line.type === 'divider') {
+          const divRow = el('div', 'note-line note-line-divider');
+          const hr = el('hr', 'note-divider-rule');
+          const rmBtn = el('button', 'note-divider-rm');
+          rmBtn.type = 'button';
+          rmBtn.title = 'Quitar separador';
+          rmBtn.setAttribute('aria-label', 'Quitar separador');
+          rmBtn.textContent = '×';
+          rmBtn.onclick = () => {
+            lines.splice(idx, 1);
+            persistLines(true);
+            renderLines(Math.max(0, idx - 1), 'end');
+          };
+          divRow.append(hr, rmBtn);
+          linesHost.append(divRow);
+          return;
+        }
+
+        const cls = [
+          'note-line',
+          line.type === 'todo' ? 'is-todo' : '',
+          line.type === 'heading' ? 'is-heading' : '',
+          line.type === 'bullet' ? 'is-bullet' : '',
+          line.checked ? 'is-checked' : '',
+        ].filter(Boolean).join(' ');
+        const row = el('div', cls);
 
         if (line.type === 'todo') {
           const checkBtn = el('button', `note-check-box${line.checked ? ' is-checked' : ''}`);
@@ -305,6 +381,8 @@ export function renderNotesView(container, ctx) {
             persistLines(true);
           };
           row.append(checkBtn);
+        } else if (line.type === 'bullet') {
+          row.append(el('span', 'note-bullet-dot', '•'));
         }
 
         const input = el('textarea', 'note-line-input');
@@ -312,18 +390,40 @@ export function renderNotesView(container, ctx) {
         input.value = line.text;
         input.placeholder = line.type === 'todo'
           ? 'Elemento de lista…'
-          : (lines.length === 1 && idx === 0 ? 'Escribe aquí… o escribe [] + espacio para añadir una casilla' : '');
+          : line.type === 'heading'
+            ? 'Título de sección…'
+            : line.type === 'bullet'
+              ? 'Elemento…'
+              : (lines.length === 1 && idx === 0 ? 'Escribe aquí… o usa la barra superior para secciones, listas y casillas' : '');
         input.setAttribute('aria-label', line.type === 'todo' ? 'Elemento de lista' : 'Línea de texto');
 
         input.onfocus = () => { focusedIndex = idx; };
 
         input.oninput = () => {
           if (line.type === 'text') {
-            const shortcut = TODO_SHORTCUT_RE.exec(input.value);
-            if (shortcut) {
+            const todoShort = TODO_SHORTCUT_RE.exec(input.value);
+            if (todoShort) {
               line.type = 'todo';
               line.checked = false;
-              line.text = shortcut[1];
+              line.text = todoShort[1];
+              persistLines(true);
+              renderLines(idx, line.text.length);
+              return;
+            }
+            const headShort = HEADING_SHORTCUT_RE.exec(input.value);
+            if (headShort) {
+              line.type = 'heading';
+              line.checked = false;
+              line.text = headShort[1];
+              persistLines(true);
+              renderLines(idx, line.text.length);
+              return;
+            }
+            const bulletShort = BULLET_SHORTCUT_RE.exec(input.value);
+            if (bulletShort) {
+              line.type = 'bullet';
+              line.checked = false;
+              line.text = bulletShort[1];
               persistLines(true);
               renderLines(idx, line.text.length);
               return;
@@ -349,13 +449,15 @@ export function renderNotesView(container, ctx) {
           const parsed = parseNoteLines(pasted);
           if (!parsed.length) return;
           line.text = before + parsed[0].text;
-          if (before === '' && line.type === 'text' && parsed[0].type === 'todo') {
-            line.type = 'todo';
+          if (before === '' && line.type === 'text' && parsed[0].type !== 'text' && parsed[0].type !== 'divider') {
+            line.type = parsed[0].type;
             line.checked = parsed[0].checked;
           }
           const middle = parsed.slice(1);
           if (middle.length) {
-            middle[middle.length - 1].text += after;
+            const lastAdded = middle[middle.length - 1];
+            if (lastAdded.type !== 'divider') lastAdded.text += after;
+            else if (after) middle.push({ type: 'text', checked: false, text: after });
             lines.splice(idx + 1, 0, ...middle);
           } else {
             line.text += after;
@@ -370,7 +472,7 @@ export function renderNotesView(container, ctx) {
             ev.preventDefault();
             const start = input.selectionStart;
             const end = input.selectionEnd;
-            if (line.type === 'todo' && !line.text.trim()) {
+            if ((line.type === 'todo' || line.type === 'bullet') && !line.text.trim()) {
               line.type = 'text';
               line.checked = false;
               persistLines(true);
@@ -380,18 +482,14 @@ export function renderNotesView(container, ctx) {
             const before = line.text.slice(0, start);
             const after = line.text.slice(end);
             line.text = before;
-            const nextLine = {
-              type: line.type === 'todo' ? 'todo' : 'text',
-              checked: false,
-              text: after,
-            };
-            lines.splice(idx + 1, 0, nextLine);
+            const nextType = (line.type === 'todo' || line.type === 'bullet') ? line.type : 'text';
+            lines.splice(idx + 1, 0, { type: nextType, checked: false, text: after });
             persistLines(true);
             renderLines(idx + 1, 0);
             return;
           }
           if (ev.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0) {
-            if (line.type === 'todo') {
+            if (line.type === 'todo' || line.type === 'bullet' || line.type === 'heading') {
               ev.preventDefault();
               line.type = 'text';
               line.checked = false;
@@ -401,6 +499,12 @@ export function renderNotesView(container, ctx) {
             }
             if (idx > 0) {
               ev.preventDefault();
+              if (lines[idx - 1].type === 'divider') {
+                lines.splice(idx - 1, 1);
+                persistLines(true);
+                renderLines(idx - 1, 0);
+                return;
+              }
               const prev = lines[idx - 1];
               const caretPos = prev.text.length;
               prev.text += line.text;
@@ -429,33 +533,48 @@ export function renderNotesView(container, ctx) {
       });
     };
 
-    addCheckBtn.onmousedown = (ev) => ev.preventDefault();
-    addCheckBtn.onclick = () => {
-      if (focusedIndex >= 0 && focusedIndex < lines.length) {
+    const applyLineType = (targetType) => {
+      if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider') {
         const cur = lines[focusedIndex];
-        if (cur.type === 'text') {
-          cur.type = 'todo';
-          cur.checked = false;
-          persistLines(true);
-          renderLines(focusedIndex, cur.text.length);
+        if (cur.type === targetType) {
+          if (targetType === 'heading') {
+            cur.type = 'text';
+            persistLines(true);
+            renderLines(focusedIndex, cur.text.length);
+          } else {
+            lines.splice(focusedIndex + 1, 0, { type: targetType, checked: false, text: '' });
+            persistLines(true);
+            renderLines(focusedIndex + 1, 0);
+          }
           return;
         }
-        lines.splice(focusedIndex + 1, 0, { type: 'todo', checked: false, text: '' });
+        cur.type = targetType;
+        cur.checked = false;
         persistLines(true);
-        renderLines(focusedIndex + 1, 0);
+        renderLines(focusedIndex, cur.text.length);
         return;
       }
       const last = lines[lines.length - 1];
       if (last && last.type === 'text' && !last.text.trim()) {
-        last.type = 'todo';
+        last.type = targetType;
         last.checked = false;
         persistLines(true);
         renderLines(lines.length - 1, 0);
       } else {
-        lines.push({ type: 'todo', checked: false, text: '' });
+        lines.push({ type: targetType, checked: false, text: '' });
         persistLines(true);
         renderLines(lines.length - 1, 0);
       }
+    };
+
+    headingBtn.onclick = () => applyLineType('heading');
+    bulletBtn.onclick = () => applyLineType('bullet');
+    checkBtnTool.onclick = () => applyLineType('todo');
+    dividerBtn.onclick = () => {
+      const insertAt = focusedIndex >= 0 && focusedIndex < lines.length ? focusedIndex + 1 : lines.length;
+      lines.splice(insertAt, 0, { type: 'divider', checked: false, text: '' }, { type: 'text', checked: false, text: '' });
+      persistLines(true);
+      renderLines(insertAt + 1, 0);
     };
 
     canvas.onclick = (ev) => {
@@ -515,16 +634,6 @@ export function renderNotesView(container, ctx) {
       const updated = formatUpdatedDate(note.updatedAt || note.createdAt);
       if (updated) actions.append(el('span', 'note-row-date', updated));
 
-      const editBtn = el('button', 'note-row-action');
-      editBtn.type = 'button';
-      editBtn.title = 'Cambiar nombre o color';
-      editBtn.setAttribute('aria-label', `Editar ${note.title}`);
-      editBtn.innerHTML = EDIT_SVG;
-      editBtn.onclick = (ev) => {
-        ev.stopPropagation();
-        onEditDialog?.(note);
-      };
-
       const delBtn = el('button', 'note-row-action note-row-del');
       delBtn.type = 'button';
       delBtn.title = 'Eliminar nota';
@@ -535,7 +644,7 @@ export function renderNotesView(container, ctx) {
         onDeleteNote?.(note);
       };
 
-      actions.append(editBtn, delBtn);
+      actions.append(delBtn);
       row.append(openBtn, actions);
       list.append(row);
     }
