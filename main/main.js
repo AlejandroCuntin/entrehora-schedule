@@ -30,7 +30,8 @@ const ICON = path.join(BRAND, 'entrehora.png');
 const WINDOWS_ICON = path.join(BRAND, 'entrehora.ico');
 const SCREENSHOT = process.env.RENGLON_SCREENSHOT;
 const LOGIN_ARG = '--renglon-login';
-const HAS_PACKAGED_APP = fs.existsSync(path.join(path.dirname(process.execPath), 'resources', 'app.asar'));
+const HAS_PACKAGED_APP = fs.existsSync(path.join(path.dirname(process.execPath), 'resources', 'app.asar'))
+  || fs.existsSync(path.join(path.dirname(process.execPath), 'resources', 'app', 'package.json'));
 const LOGIN_AVAILABLE = process.platform === 'win32' && !process.env.RENGLON_DATA_DIR && !SCREENSHOT;
 const HIDDEN_RELEASE_MS = 60_000;
 
@@ -420,7 +421,7 @@ function ensureWindowsShortcuts() {
   const opts = {
     target: process.execPath,
     args: HAS_PACKAGED_APP ? '' : '.',
-    cwd: ROOT,
+    cwd: HAS_PACKAGED_APP ? path.dirname(process.execPath) : ROOT,
     icon: WINDOWS_ICON,
     iconIndex: 0,
     description: 'Entrehora — tu semana en claro',
