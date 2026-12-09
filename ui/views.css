@@ -4870,6 +4870,10 @@ select.settings-select:not(.block-category-select) {
 #settingsView .settings-normal-custom,
 .schedule-block-dialog .settings-normal-swatch,
 .schedule-block-dialog .settings-normal-custom,
+#noteDialog .note-color-capsule .settings-normal-swatch,
+#noteDialog .note-color-capsule .settings-normal-custom,
+.note-color-capsule .settings-normal-swatch,
+.note-color-capsule .settings-normal-custom,
 .settings-normal-swatch,
 .settings-normal-custom {
   width: 18px;
@@ -5408,7 +5412,19 @@ select.settings-select:not(.block-category-select) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+#noteDialog .note-color-capsule {
+  width: max-content;
+  background: var(--paper-2);
+}
+
+#noteDialog .note-color-capsule .settings-normal-swatch.active,
+#noteDialog .note-color-capsule .settings-normal-custom.active,
+.note-color-capsule .settings-normal-swatch.active,
+.note-color-capsule .settings-normal-custom.active {
+  box-shadow: 0 0 0 2px var(--paper-2), 0 0 0 3.2px var(--ink);
 }
 
 .note-dialog-label {

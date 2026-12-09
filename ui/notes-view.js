@@ -133,13 +133,16 @@ export function buildNoteColorCapsule({ currentColor, onSelect }) {
     selected = normalizeNoteColor(next);
     const isPreset = Boolean(selected && presetBtns.has(selected));
     const isCustom = Boolean(selected && !isPreset);
+    defaultBtn.classList.toggle('active', !selected);
     defaultBtn.classList.toggle('is-selected', !selected);
     defaultBtn.setAttribute('aria-pressed', String(!selected));
     for (const [hex, btn] of presetBtns) {
       const on = selected === hex;
+      btn.classList.toggle('active', on);
       btn.classList.toggle('is-selected', on);
       btn.setAttribute('aria-pressed', String(on));
     }
+    customBtn.classList.toggle('active', isCustom);
     customBtn.classList.toggle('is-selected', isCustom);
     customBtn.style.background = isCustom ? selected : '';
     customPlus.hidden = isCustom;
