@@ -368,6 +368,7 @@ function showWindow() {
   const opening = !win.isVisible() || win.isMinimized();
   if (win.isMinimized()) win.restore();
   win.show();
+  if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
   win.focus();
   if (opening && rendererReady) win.webContents.send('notifications:opening');
 }
@@ -428,8 +429,26 @@ function ensureWindowsShortcuts() {
     path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Entrehora.lnk'),
   ];
   for (const shortcutPath of paths) {
-    try { shell.writeShortcutLink(shortcutPath, 'create', opts); }
-    catch (error) { console.error('No se pudo actualizar el acceso directo:', shortcutPath, error); }
+    try {
+      let needsWrite = true;
+      if (fs.existsSync(shortcutPath)) {
+        try {
+          const cur = shell.readShortcutLink(shortcutPath);
+          if (
+            cur.target?.toLowerCase() === opts.target.toLowerCase()
+            && (cur.args || '') === opts.args
+            && cur.cwd?.toLowerCase() === opts.cwd.toLowerCase()
+            && cur.icon?.toLowerCase() === opts.icon.toLowerCase()
+            && (cur.iconIndex ?? 0) === opts.iconIndex
+          ) {
+            needsWrite = false;
+          }
+        } catch {}
+      }
+      if (needsWrite) shell.writeShortcutLink(shortcutPath, 'create', opts);
+    } catch (error) {
+      console.error('No se pudo actualizar el acceso directo:', shortcutPath, error);
+    }
   }
 }
 
@@ -476,16 +495,17 @@ function createWindow({ show }) {
     if (!pendingShow) return;
     pendingShow = false;
     if (startFullscreen) {
+      currentWin.maximize();
       currentWin.show();
       if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
       currentWin.focus();
-      // Deja que Windows registre primero el botón y el icono en la barra de tareas antes de pasar a pantalla completa.
+      // Deja margen suficiente a Windows 11 para registrar el icono en la barra de tareas antes de pasar a pantalla completa.
       setTimeout(() => {
         if (!currentWin.isDestroyed() && currentWin.isVisible()) {
           currentWin.setFullScreen(true);
           if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
         }
-      }, 60);
+      }, 250);
     } else {
       if (!windowState || windowState.maximized) currentWin.maximize();
       currentWin.show();
@@ -496,9 +516,16 @@ function createWindow({ show }) {
   };
 
   currentWin.once('ready-to-show', revealWhenPainted);
-  currentWin.on('show', () => clearTimeout(hiddenCleanupTimer));
-  currentWin.on('enter-full-screen', () => currentWin?.webContents.send('window:fullscreen', true));
+  currentWin.on('show', () => {
+    clearTimeout(hiddenCleanupTimer);
+    if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+  });
+  currentWin.on('enter-full-screen', () => {
+    if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+    currentWin?.webContents.send('window:fullscreen', true);
+  });
   currentWin.on('leave-full-screen', () => {
+    if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
     currentWin?.webContents.send('window:fullscreen', false);
     applyWindowChrome(store?.loadRef()?.settings || {});
   });
