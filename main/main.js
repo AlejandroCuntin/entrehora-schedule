@@ -30,6 +30,7 @@ const ICON = path.join(BRAND, 'entrehora.png');
 const WINDOWS_ICON = path.join(BRAND, 'entrehora.ico');
 const SCREENSHOT = process.env.RENGLON_SCREENSHOT;
 const LOGIN_ARG = '--renglon-login';
+const HAS_PACKAGED_APP = fs.existsSync(path.join(path.dirname(process.execPath), 'resources', 'app.asar'));
 const LOGIN_AVAILABLE = process.platform === 'win32' && !process.env.RENGLON_DATA_DIR && !SCREENSHOT;
 const HIDDEN_RELEASE_MS = 60_000;
 
@@ -304,7 +305,7 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function setAutoStart(openAtLogin, requested = false) {
-  const args = app.isPackaged ? [LOGIN_ARG] : [app.getAppPath(), LOGIN_ARG];
+  const args = HAS_PACKAGED_APP ? [LOGIN_ARG] : [app.getAppPath(), LOGIN_ARG];
   const launch = { path: process.execPath, args };
   try {
     // Limpia entradas antiguas con nombre personalizado para evitar duplicados en HKCU\...\Run.
@@ -418,7 +419,7 @@ function sendOpenTarget() {
 function ensureWindowsShortcuts() {
   const opts = {
     target: process.execPath,
-    args: app.isPackaged ? '' : '.',
+    args: HAS_PACKAGED_APP ? '' : '.',
     cwd: ROOT,
     icon: WINDOWS_ICON,
     iconIndex: 0,
