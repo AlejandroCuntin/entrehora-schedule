@@ -528,8 +528,6 @@ async function syncSettingsPage() {
     $('#setLead').value = String(ns.appointmentLeadMinutes ?? 15);
     $('#setMorningSummary').checked = Boolean(ns.morningSummary);
     $('#setAutoStart').checked = ns.autoStart !== false;
-    $('#setSummaryTime').value = D.hhmm(ns.summaryMinutes);
-    $('#setSummaryTime').disabled = !ns.morningSummary;
     $('#setNotificationSound').checked = ns.sound;
     $('#setQuiet').checked = ns.quietEnabled;
     $('#setQuietStart').value = D.hhmm(ns.quietStart);
@@ -2113,9 +2111,6 @@ function wire() {
   const minutesValue = (value) => {
     const [hours, minutes] = value.split(':').map(Number);
     return hours * 60 + minutes;
-  };
-  $('#setSummaryTime').onchange = (ev) => {
-    if (ev.target.validity.valid) updateNotifications({ summaryMinutes: minutesValue(ev.target.value) });
   };
   $('#setNotificationSound').onchange = (ev) => updateNotifications({ sound: ev.target.checked });
   $('#setQuiet').onchange = (ev) => updateNotifications({ quietEnabled: ev.target.checked });

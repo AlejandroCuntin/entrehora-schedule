@@ -142,8 +142,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
 
   const today = ymd(new Date(now));
   const summaryKey = `summary:${today}`;
-  const summaryDue = +dayTime(today, settings.summaryMinutes);
-  if (settings.morningSummary && summaryReady && now >= summaryDue
+  if (settings.morningSummary && summaryReady
       && !isQuietTime(settings, new Date(now)) && !Object.hasOwn(sent, summaryKey)) {
     const agenda = things
       .filter((thing) => !thing.protected && thing.kind !== 'hueco' && occursOn(thing, today) && isPending(thing, today))
@@ -153,7 +152,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
   return notifications;
 }
 
-const SUMMARY_DELAY = 0;
+export const SUMMARY_DELAY = 4 * MINUTE;
 
 export function createScheduler({ store, notify, now = Date.now }) {
   let timer;

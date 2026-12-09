@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { collectNotifications, createScheduler } from '../main/scheduler.js';
+import { collectNotifications, createScheduler, SUMMARY_DELAY } from '../main/scheduler.js';
 import { Store } from '../main/store.js';
 
 process.env.TZ = 'Europe/Madrid';
@@ -90,7 +90,7 @@ test('omite el aviso de la fecha eliminada y vuelve a considerarlo al restaurarl
   }
 });
 
-test('el resumen sale una vez al día desde la hora elegida con lo pendiente de hoy', () => {
+test('el resumen sale una vez al día con lo pendiente de hoy cuando ya pasó la espera tras iniciar', () => {
   const things = [
     { id: 'a', kind: 'cita', ink: true, day: '2026-12-02', start: 900 },
     { id: 'b', kind: 'tarea', day: '2026-12-02', struck: true },
@@ -100,20 +100,49 @@ test('el resumen sale una vez al día desde la hora elegida con lo pendiente de 
   ];
   assert.deepEqual(during({ things }, '2026-12-02T08:59', '2026-12-02T09:01'), []);
   const data = { things, notificationSettings: { morningSummary: true } };
-  assert.deepEqual(during(data, '2026-12-02T07:00', '2026-12-02T08:59'), []);
-  const summary = during(data, '2026-11-30T08:00', '2026-12-02T16:10').find((n) => n.type === 'summary');
+  assert.deepEqual(during(data, '2026-12-02T07:00', '2026-12-02T07:03', { summaryReady: false }), []);
+  const summary = during(data, '2026-12-02T07:00', '2026-12-02T07:04', { summaryReady: true }).find((n) => n.type === 'summary');
   assert.ok(summary);
   assert.equal(summary.day, '2026-12-02');
   assert.deepEqual(summary.things.map(({ id }) => id), ['d', 'a']);
-  const alreadySent = { ...data, reminderState: { sent: { 'summary:2026-12-02': time('2026-12-02T16:10') } } };
-  assert.deepEqual(during(alreadySent, '2026-12-02T16:10', '2026-12-02T17:00'), []);
+  const alreadySent = { ...data, reminderState: { sent: { 'summary:2026-12-02': time('2026-12-02T07:04') } } };
+  assert.deepEqual(during(alreadySent, '2026-12-02T07:04', '2026-12-02T17:00').filter((n) => n.type === 'summary'), []);
 });
 
-test('el resumen espera al final del silencio aunque haya pasado su hora', () => {
+test('el resumen diario espera 4 minutos tras encender y solo sale una vez al día', async (t) => {
+  assert.equal(SUMMARY_DELAY, 4 * 60_000);
+  let data = {
+    things: [{ id: 'a', text: 'Clase', kind: 'tarea', day: '2026-12-02', start: 600 }],
+    notificationSettings: { morningSummary: true },
+  };
+  const store = { load: () => structuredClone(data), save: (next) => { data = next; } };
+  const delivered = [];
+  let at = time('2026-12-02T08:00:00');
+  const scheduler = createScheduler({ store, now: () => at, notify: (notice) => delivered.push(notice) });
+  t.after(scheduler.stop);
+  scheduler.start();
+  assert.equal(delivered.length, 0);
+
+  at = time('2026-12-02T08:03:59');
+  scheduler.settingsChanged();
+  assert.equal(delivered.length, 0);
+
+  at = time('2026-12-02T08:04:00');
+  scheduler.settingsChanged();
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0].type, 'summary');
+  assert.deepEqual(delivered[0].things.map(({ id }) => id), ['a']);
+
+  at = time('2026-12-02T08:10:00');
+  scheduler.settingsChanged();
+  assert.equal(delivered.length, 1);
+});
+
+test('el resumen espera al final del silencio si se enciende durante el horario de silencio', () => {
   const data = { things: [], notificationSettings: {
-    morningSummary: true, summaryMinutes: 420, quietEnabled: true, quietStart: 1320, quietEnd: 480,
+    morningSummary: true, quietEnabled: true, quietStart: 1320, quietEnd: 480,
   } };
-  assert.deepEqual(during(data, '2026-12-02T06:59', '2026-12-02T07:01'), []);
+  assert.deepEqual(during(data, '2026-12-02T06:59', '2026-12-02T07:05'), []);
   assert.equal(during(data, '2026-12-02T07:59', '2026-12-02T08:00')[0].type, 'summary');
 });
 
