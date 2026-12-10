@@ -16,7 +16,7 @@ export const NOTE_TYPES = [
   {
     id: 'list',
     label: 'Lista',
-    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><polyline points="3.5 6 4.8 7.3 7 4.8"></polyline><polyline points="3.5 12 4.8 13.3 7 10.8"></polyline><polyline points="3.5 18 4.8 19.3 7 16.8"></polyline></svg>',
   },
   {
     id: 'goals',
@@ -26,7 +26,7 @@ export const NOTE_TYPES = [
   {
     id: 'movies',
     label: 'Películas',
-    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="7" y1="4" x2="7" y2="20"></line><line x1="17" y1="4" x2="17" y2="20"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="8" x2="7" y2="8"></line><line x1="2" y1="16" x2="7" y2="16"></line><line x1="17" y1="8" x2="22" y2="8"></line><line x1="17" y1="16" x2="22" y2="16"></line></svg>',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"></rect><polygon points="10 9 15.5 12 10 15 10 9"></polygon></svg>',
   },
   {
     id: 'gym',
@@ -51,7 +51,7 @@ export const NOTE_TYPES = [
   {
     id: 'work',
     label: 'Proyecto',
-    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path></svg>',
   },
   {
     id: 'ideas',
@@ -66,7 +66,7 @@ export const NOTE_TYPES = [
   {
     id: 'travel',
     label: 'Viajes',
-    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16 8 14 14 8 16 10 10 16 8"></polygon></svg>',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.2"></circle></svg>',
   },
 ];
 
@@ -329,24 +329,76 @@ export function renderNotesView(container, ctx) {
     copyBtn.setAttribute('aria-label', 'Copiar texto de la nota');
     copyBtn.innerHTML = COPY_SVG;
 
-    const typeWrap = el('label', 'note-type-picker');
-    typeWrap.title = 'Cambiar tipo e icono de la nota';
+    const typeWrap = el('div', 'note-type-dropdown-wrap');
+    const curType = getNoteType(activeNote.icon);
+    const typeBtn = el('button', 'note-type-picker');
+    typeBtn.type = 'button';
+    typeBtn.title = 'Cambiar tipo e icono de la nota';
+    typeBtn.setAttribute('aria-haspopup', 'listbox');
+    typeBtn.setAttribute('aria-expanded', 'false');
     const typePreview = el('span', 'note-type-picker-icon');
-    typePreview.innerHTML = iconMarkup(activeNote.icon);
-    const typeSelect = el('select', 'note-type-select');
-    typeSelect.setAttribute('aria-label', 'Tipo e icono de la nota');
-    for (const t of NOTE_TYPES) {
-      const opt = el('option', '', t.label);
-      opt.value = t.id;
-      typeSelect.append(opt);
-    }
-    typeSelect.value = normalizeNoteType(activeNote.icon);
-    typeSelect.onchange = () => {
-      const nextIcon = normalizeNoteType(typeSelect.value);
-      typePreview.innerHTML = iconMarkup(nextIcon);
-      onUpdateNote?.(activeNote.id, { icon: nextIcon }, { immediate: true });
+    typePreview.innerHTML = curType.svg;
+    const typeLabel = el('span', 'note-type-picker-label', curType.label);
+    const typeChevron = el('span', 'note-type-picker-chevron');
+    typeChevron.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+    typeBtn.append(typePreview, typeLabel, typeChevron);
+
+    const typeMenu = el('div', 'note-type-menu');
+    typeMenu.setAttribute('role', 'listbox');
+    typeMenu.hidden = true;
+
+    const closeTypeMenu = () => {
+      typeMenu.hidden = true;
+      typeBtn.setAttribute('aria-expanded', 'false');
     };
-    typeWrap.append(typePreview, typeSelect);
+
+    const optionBtns = new Map();
+    const syncTypeMenu = (selectedId) => {
+      const next = getNoteType(selectedId);
+      typePreview.innerHTML = next.svg;
+      typeLabel.textContent = next.label;
+      for (const [id, btn] of optionBtns) {
+        const on = id === next.id;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      }
+    };
+
+    for (const t of NOTE_TYPES) {
+      const opt = el('button', 'note-type-menu-item');
+      opt.type = 'button';
+      opt.setAttribute('role', 'option');
+      const optIcon = el('span', 'note-type-menu-icon');
+      optIcon.innerHTML = t.svg;
+      opt.append(optIcon, el('span', '', t.label));
+      opt.onclick = (ev) => {
+        ev.stopPropagation();
+        syncTypeMenu(t.id);
+        closeTypeMenu();
+        onUpdateNote?.(activeNote.id, { icon: t.id }, { immediate: true });
+      };
+      optionBtns.set(t.id, opt);
+      typeMenu.append(opt);
+    }
+    syncTypeMenu(curType.id);
+
+    typeBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      const willOpen = typeMenu.hidden;
+      typeMenu.hidden = !willOpen;
+      typeBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        const onOutside = (e) => {
+          if (!typeWrap.contains(e.target)) {
+            closeTypeMenu();
+            document.removeEventListener('click', onOutside, true);
+          }
+        };
+        document.addEventListener('click', onOutside, true);
+      }
+    };
+
+    typeWrap.append(typeBtn, typeMenu);
 
     const canvas = el('div', 'note-editor-canvas');
     if (activeNote.color) canvas.style.setProperty('--note-accent', activeNote.color);

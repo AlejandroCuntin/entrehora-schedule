@@ -5836,3 +5836,83 @@ select.settings-select:not(.block-category-select) {
   color: var(--ink-soft);
   opacity: 0.58;
 }
+
+/* Menú desplegable personalizado con iconos en el header de la nota */
+.note-type-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.note-type-picker {
+  cursor: pointer;
+  padding: 0 10px;
+}
+
+.note-type-picker-label {
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--ink);
+}
+
+.note-type-picker-chevron {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+
+.note-type-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 268px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background: var(--paper-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.note-type-menu[hidden] {
+  display: none;
+}
+
+.note-type-menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 450;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.note-type-menu-item:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.note-type-menu-item.is-active {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+.note-type-menu-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.88;
+}
