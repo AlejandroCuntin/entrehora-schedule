@@ -111,7 +111,7 @@ export function renderDeadlinesView(container, ctx) {
   const topBar = el('header', 'tasks-topbar tasks-topbar-row');
   const titleWrap = el('div', 'tasks-header-title');
   titleWrap.append(
-    el('h2', '', 'Exámenes y prioritarios'),
+    el('h2', '', 'Importante'),
     el('p', 'tasks-subtitle', 'Todos tus exámenes y entregas prioritarias ordenados por fecha.'),
   );
   const addBtn = el('button', 'tasks-add-btn', '+ Nuevo examen');
