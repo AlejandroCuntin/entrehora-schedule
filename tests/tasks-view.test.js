@@ -16,3 +16,17 @@ test('agrupa tareas pendientes por bloque en una pasada y excluye elementos suel
   assert.equal(groups.has(null), false);
   assert.equal(groups.has('missing'), false);
 });
+
+
+test('groupInboxTasksByKind divide la bandeja general en exámenes, prioritarios y normal', async () => {
+  const { groupInboxTasksByKind } = await import('../ui/tasks-view.js');
+  const grouped = groupInboxTasksByKind([
+    { id: 'n1', text: 'Comprar cuaderno', kind: 'tarea' },
+    { id: 'e1', text: 'Estudiar parcial', kind: 'examen' },
+    { id: 'p1', text: 'Entregar práctica', kind: 'entrega' },
+    { id: 'n2', text: 'Nota suelta', kind: 'nota' },
+  ]);
+  assert.deepEqual(grouped.exams.map((t) => t.id), ['e1']);
+  assert.deepEqual(grouped.priorities.map((t) => t.id), ['p1']);
+  assert.deepEqual(grouped.normal.map((t) => t.id), ['n1', 'n2']);
+});

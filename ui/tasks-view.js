@@ -32,6 +32,18 @@ export function groupPendingTasksByBlock(items) {
   return groups;
 }
 
+export function groupInboxTasksByKind(tasks) {
+  const exams = [];
+  const priorities = [];
+  const normal = [];
+  for (const task of tasks) {
+    if (task.kind === 'examen') exams.push(task);
+    else if (task.kind === 'entrega') priorities.push(task);
+    else normal.push(task);
+  }
+  return { exams, priorities, normal };
+}
+
 export function renderTasksView(container, ctx) {
   if (!container) return;
   const {
@@ -246,9 +258,30 @@ export function renderTasksView(container, ctx) {
   if (!looseTasks.length) {
     secLoose.append(el('p', 'tasks-empty', 'Sin tareas sueltas pendientes.'));
   } else {
-    const list = el('div', 'tasks-list');
-    for (const t of looseTasks) list.append(makeTaskRow(t));
-    secLoose.append(list);
+    const grouped = groupInboxTasksByKind(looseTasks);
+    const inboxGroups = el('div', 'tasks-inbox-groups');
+    const sections = [
+      { label: 'Exámenes', dot: 'var(--lacre)', list: grouped.exams, empty: 'Sin exámenes pendientes.' },
+      { label: 'Prioritarios', dot: 'var(--amber)', list: grouped.priorities, empty: 'Sin tareas prioritarias.' },
+      { label: 'Normal', dot: 'var(--normal-color)', list: grouped.normal, empty: 'Sin tareas normales.' },
+    ];
+    for (const sec of sections) {
+      const box = el('div', 'tasks-inbox-group');
+      const head = el('div', 'tasks-inbox-group-head');
+      const dot = el('span', 'tasks-inbox-dot');
+      dot.style.background = sec.dot;
+      head.append(dot, el('span', 'tasks-inbox-group-title', sec.label));
+      box.append(head);
+      if (!sec.list.length) {
+        box.append(el('p', 'tasks-inbox-empty', sec.empty));
+      } else {
+        const list = el('div', 'tasks-list');
+        for (const t of sec.list) list.append(makeTaskRow(t));
+        box.append(list);
+      }
+      inboxGroups.append(box);
+    }
+    secLoose.append(inboxGroups);
   }
   colSide.append(secLoose);
 
