@@ -44,6 +44,26 @@ export function groupInboxTasksByKind(tasks) {
   return { exams, priorities, normal };
 }
 
+export function splitBlocksBySchedule(blocks, today) {
+  const todayBlocks = [];
+  const upcomingBlocks = [];
+  for (const block of blocks) {
+    const nextDay = D.nextOccurrence(block, today);
+    const isToday = nextDay === today || D.occursOn(block, today);
+    if (isToday) todayBlocks.push({ block, nextDay: today });
+    else upcomingBlocks.push({ block, nextDay: nextDay || block.day || null });
+  }
+  const byTime = (a, b) => {
+    const da = a.nextDay || '9999-99-99';
+    const db = b.nextDay || '9999-99-99';
+    if (da !== db) return da.localeCompare(db);
+    return (a.block.start ?? 9999) - (b.block.start ?? 9999);
+  };
+  todayBlocks.sort(byTime);
+  upcomingBlocks.sort(byTime);
+  return { todayBlocks, upcomingBlocks };
+}
+
 export function renderTasksView(container, ctx) {
   if (!container) return;
   const {
@@ -187,8 +207,7 @@ export function renderTasksView(container, ctx) {
   if (!blocksWithTasks.length) {
     secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes dentro de bloques del horario.'));
   } else {
-    const groups = el('div', 'task-block-groups');
-    for (const block of blocksWithTasks) {
+    const makeBlockCard = ({ block, nextDay }) => {
       const subj = block.subject ? subjects.get(block.subject) : null;
       const linked = linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
@@ -220,7 +239,7 @@ export function renderTasksView(container, ctx) {
       left.append(info);
 
       const right = el('div', 'task-actions');
-      const targetDay = D.nextOccurrence(block, today);
+      const targetDay = nextDay || D.nextOccurrence(block, today);
       if (targetDay) {
         const jumpBtn = el('button', 'task-jump-btn');
         jumpBtn.type = 'button';
@@ -238,10 +257,32 @@ export function renderTasksView(container, ctx) {
       const subList = el('div', 'task-block-flat-list');
       for (const t of linked) subList.append(makeTaskRow(t, { parentBlock: block }));
       group.append(subList);
+      return group;
+    };
 
-      groups.append(group);
+    const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today);
+    const blockSections = el('div', 'tasks-inbox-groups');
+    const buckets = [
+      { label: 'Hoy', dot: 'var(--accent)', items: todayBlocks, empty: 'Sin bloques con tareas hoy.' },
+      { label: 'Próximos', dot: 'var(--ink-soft)', items: upcomingBlocks, empty: 'Sin bloques próximos con tareas.' },
+    ];
+    for (const bucket of buckets) {
+      const box = el('div', 'tasks-inbox-group');
+      const head = el('div', 'tasks-inbox-group-head');
+      const dot = el('span', 'tasks-inbox-dot');
+      dot.style.background = bucket.dot;
+      head.append(dot, el('span', 'tasks-inbox-group-title', bucket.label));
+      box.append(head);
+      if (!bucket.items.length) {
+        box.append(el('p', 'tasks-inbox-empty', bucket.empty));
+      } else {
+        const groups = el('div', 'task-block-groups');
+        for (const entry of bucket.items) groups.append(makeBlockCard(entry));
+        box.append(groups);
+      }
+      blockSections.append(box);
     }
-    secBlocks.append(groups);
+    secBlocks.append(blockSections);
   }
   colMain.append(secBlocks);
 

@@ -30,3 +30,16 @@ test('groupInboxTasksByKind divide la bandeja general en exámenes, prioritarios
   assert.deepEqual(grouped.priorities.map((t) => t.id), ['p1']);
   assert.deepEqual(grouped.normal.map((t) => t.id), ['n1', 'n2']);
 });
+
+
+test('splitBlocksBySchedule separa bloques de hoy y próximos ordenados por fecha y hora', async () => {
+  const { splitBlocksBySchedule } = await import('../ui/tasks-view.js');
+  const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule([
+    { id: 'bLater', text: 'Clase tarde', day: '2026-12-10', start: 960 },
+    { id: 'bMorning', text: 'Clase mañana', day: '2026-12-10', start: 540 },
+    { id: 'bNextWeek', text: 'Examen lunes', day: '2026-12-14', start: 600 },
+    { id: 'bTomorrow', text: 'Tutoría', day: '2026-12-11', start: 720 },
+  ], '2026-12-10');
+  assert.deepEqual(todayBlocks.map((e) => e.block.id), ['bMorning', 'bLater']);
+  assert.deepEqual(upcomingBlocks.map((e) => e.block.id), ['bTomorrow', 'bNextWeek']);
+});
