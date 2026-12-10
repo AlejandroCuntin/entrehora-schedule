@@ -30,36 +30,57 @@ function sortByDate(a, b) {
 export function collectDeadlines(data, today = D.ymd(new Date())) {
   const things = data?.things || [];
   const { subjects, parentOf, isArchived } = agendaContext(data, today);
-  const exams = [];
-  const priorities = [];
+  const examBlocks = [];
+  const priorityBlocks = [];
+  const examTasks = [];
+  const priorityTasks = [];
   const completed = [];
 
   for (const item of things) {
     if (item.draft) continue;
     if (item.kind !== 'examen' && item.kind !== 'entrega') continue;
 
+    const parent = parentOf(item);
+    const isBlock = Boolean(!item.blockId && (item.day || item.repeat));
     const date = effectiveDate(item, today);
-    const checkDay = date || today;
+    const parentDate = !isBlock && parent ? (effectiveDate(parent, today) || parent.day || null) : null;
+    const displayDate = date || parentDate;
+    const checkDay = displayDate || today;
     if (isArchived(item, checkDay)) continue;
 
-    const parent = parentOf(item);
     const subject = subjects.get(item.subject || parent?.subject) || null;
     const isCompleted = Boolean(item.struck || (item.repeat && date && D.isDone(item, date)));
-    const isBlock = Boolean(!item.blockId && (item.day || item.repeat));
-    const diffDays = date ? D.diffDays(today, date) : null;
+    const diffDays = displayDate ? D.diffDays(today, displayDate) : null;
+    const jumpDay = isBlock ? date : parentDate;
+    const jumpBlockId = isBlock ? item.id : (parent?.id || null);
 
-    const entry = { item, date, diffDays, subject, parent, isBlock, isCompleted };
+    const entry = {
+      item,
+      date: displayDate,
+      diffDays,
+      subject,
+      parent,
+      isBlock,
+      isCompleted,
+      jumpDay,
+      jumpBlockId,
+    };
     if (isCompleted) completed.push(entry);
-    else if (item.kind === 'examen') exams.push(entry);
-    else priorities.push(entry);
+    else if (item.kind === 'examen') (isBlock ? examBlocks : examTasks).push(entry);
+    else (isBlock ? priorityBlocks : priorityTasks).push(entry);
   }
 
-  exams.sort(sortByDate);
-  priorities.sort(sortByDate);
+  examBlocks.sort(sortByDate);
+  priorityBlocks.sort(sortByDate);
+  examTasks.sort(sortByDate);
+  priorityTasks.sort(sortByDate);
   completed.sort((a, b) => String(b.item.struckAt || '').localeCompare(String(a.item.struckAt || ''))
     || sortByDate(a, b));
 
-  return { exams, priorities, completed };
+  const exams = [...examBlocks, ...examTasks].sort(sortByDate);
+  const priorities = [...priorityBlocks, ...priorityTasks].sort(sortByDate);
+
+  return { examBlocks, priorityBlocks, examTasks, priorityTasks, exams, priorities, completed };
 }
 
 function formatCountdown(dd) {
@@ -72,13 +93,12 @@ function formatCountdown(dd) {
 }
 
 function formatMeta(entry, today) {
-  const { item, date, parent } = entry;
+  const { item, date, parent, isBlock } = entry;
   const bits = [];
+  if (!isBlock && parent?.text) bits.push(parent.text);
   if (date) {
     bits.push(D.prettyDay(date, today));
-  } else if (parent?.text) {
-    bits.push(parent.text);
-  } else {
+  } else if (!parent?.text) {
     bits.push('Bandeja general');
   }
   if (item.start != null) {
@@ -104,7 +124,7 @@ export function renderDeadlinesView(container, ctx) {
   const scrollTop = container.scrollTop;
   container.replaceChildren();
 
-  const { exams, priorities, completed } = collectDeadlines(data, today);
+  const { examBlocks, priorityBlocks, examTasks, priorityTasks, completed } = collectDeadlines(data, today);
 
   const root = el('div', 'deadlines-view tasks-clean-page');
 
@@ -172,15 +192,15 @@ export function renderDeadlinesView(container, ctx) {
       const cd = formatCountdown(diffDays);
       if (cd) right.append(el('span', `today-cd-badge${cd.cls ? ` ${cd.cls}` : ''}`, cd.label));
     }
-    if (date) {
+    if (entry.jumpDay && entry.jumpBlockId) {
       const jumpBtn = el('button', 'task-jump-btn');
       jumpBtn.type = 'button';
-      jumpBtn.title = 'Ver en horario';
-      jumpBtn.append(el('span', '', 'Horario'));
+      jumpBtn.title = 'Ir al bloque en el horario';
+      jumpBtn.append(el('span', '', 'Ver en horario'));
       const iconSpan = el('span', 'task-jump-icon');
       iconSpan.innerHTML = ARROW_SVG;
       jumpBtn.append(iconSpan);
-      jumpBtn.onclick = () => onJumpToDay?.(date, item.id);
+      jumpBtn.onclick = () => onJumpToDay?.(entry.jumpDay, entry.jumpBlockId);
       right.append(jumpBtn);
     }
 
@@ -207,8 +227,10 @@ export function renderDeadlinesView(container, ctx) {
 
   const workspace = el('div', 'deadlines-workspace');
   workspace.append(
-    makeColumnSection('Exámenes', exams, 'No tienes exámenes pendientes.'),
-    makeColumnSection('Prioritarios', priorities, 'No tienes bloques ni tareas prioritarias pendientes.'),
+    makeColumnSection('Bloques de exámenes', examBlocks, 'No tienes bloques de exámenes pendientes.'),
+    makeColumnSection('Bloques prioritarios', priorityBlocks, 'No tienes bloques prioritarios pendientes.'),
+    makeColumnSection('Tareas de exámenes', examTasks, 'No tienes tareas de exámenes pendientes.'),
+    makeColumnSection('Tareas prioritarias', priorityTasks, 'No tienes tareas prioritarias pendientes.'),
   );
   root.append(workspace);
 
