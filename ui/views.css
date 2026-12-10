@@ -5687,3 +5687,108 @@ select.settings-select:not(.block-category-select) {
   background: var(--hover);
   color: var(--ink);
 }
+
+/* Selector de tipo e icono en diálogo Nueva nota, lista principal y editor */
+.note-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+#noteDialog .note-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+#noteDialog .note-type-chip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+#noteDialog .note-type-chip.is-active {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+.note-type-chip-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.88;
+}
+
+.note-type-badge {
+  flex: none;
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 2px 8px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.note-type-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  transition: border-color 130ms ease, background-color 130ms ease;
+}
+
+.note-type-picker:hover {
+  border-color: var(--edge);
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.note-type-picker-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.note-type-select {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 450;
+  padding-right: 16px;
+  cursor: pointer;
+  outline: none;
+}
+
+.note-type-select option {
+  background: var(--paper-2);
+  color: var(--ink);
+}

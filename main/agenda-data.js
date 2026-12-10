@@ -60,12 +60,15 @@ export function normalizeAgenda(data) {
     const color = typeof note.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(note.color.trim())
       ? note.color.trim().toLowerCase()
       : null;
+    const icon = typeof note.icon === 'string' && /^[a-z0-9_-]{1,24}$/.test(note.icon.trim())
+      ? note.icon.trim()
+      : 'doc';
     notes.push({
       id: note.id,
       title: note.title,
       content: note.content ?? '',
       color,
-      icon: note.icon === 'list' ? 'list' : 'doc',
+      icon,
       createdAt: typeof note.createdAt === 'string' ? note.createdAt : '',
       updatedAt: typeof note.updatedAt === 'string' ? note.updatedAt : '',
     });

@@ -4,7 +4,7 @@ import { planningContext } from './planning.js';
 import { openingPending } from './opening-reminder.js';
 import { renderTasksView } from './tasks-view.js';
 import { renderDeadlinesView } from './deadlines-view.js';
-import { buildNoteColorCapsule, createNoteRecord, renderNotesView } from './notes-view.js';
+import { buildNoteColorCapsule, buildNoteTypeGrid, createNoteRecord, renderNotesView } from './notes-view.js';
 import { createAddModal } from './add-modal.js';
 import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
@@ -977,8 +977,7 @@ function openNoteDialog(existingNote = null) {
   const form = $('#noteForm');
   const titleInput = $('#noteTitleInput');
   const colorHost = $('#noteColorHost');
-  const iconBtns = [...document.querySelectorAll('#noteIconGroup [data-note-icon]')];
-  let chosenIcon = existingNote?.icon === 'list' ? 'list' : 'doc';
+  const iconGroup = $('#noteIconGroup');
 
   $('#noteDialogTitle').textContent = existingNote ? 'Editar nota' : 'Nueva nota';
   $('#noteSubmit').textContent = existingNote ? 'Guardar cambios' : 'Crear nota';
@@ -987,20 +986,8 @@ function openNoteDialog(existingNote = null) {
   const colorCapsule = buildNoteColorCapsule({ currentColor: existingNote?.color ?? null });
   colorHost.replaceChildren(colorCapsule.element);
 
-  const syncIcons = () => {
-    for (const btn of iconBtns) {
-      const on = btn.dataset.noteIcon === chosenIcon;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', String(on));
-    }
-  };
-  for (const btn of iconBtns) {
-    btn.onclick = () => {
-      chosenIcon = btn.dataset.noteIcon;
-      syncIcons();
-    };
-  }
-  syncIcons();
+  const typeGrid = buildNoteTypeGrid({ currentType: existingNote?.icon || 'doc' });
+  iconGroup.replaceChildren(typeGrid.fragment);
 
   $('#noteCancel').onclick = () => dialog.close();
   form.onsubmit = (ev) => {
@@ -1008,6 +995,7 @@ function openNoteDialog(existingNote = null) {
     const title = titleInput.value.trim();
     if (!title) return;
     const color = colorCapsule.getValue();
+    const chosenIcon = typeGrid.getValue();
     dialog.close();
     data.notes ||= [];
     if (existingNote) {

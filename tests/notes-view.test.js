@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAgenda } from '../main/agenda-data.js';
 import { searchAgenda } from '../ui/agenda-overview.js';
-import { createNoteRecord, normalizeNoteColor, NOTE_COLORS, parseNoteLines, serializeNoteLines } from '../ui/notes-view.js';
+import { createNoteRecord, getNoteType, normalizeNoteColor, NOTE_COLORS, NOTE_TYPES, parseNoteLines, serializeNoteLines } from '../ui/notes-view.js';
 
 const baseData = () => ({
   version: 1,
@@ -91,4 +91,21 @@ test('parseNoteLines y serializeNoteLines conservan secciones, viñetas, casilla
     { type: 'text', checked: false, text: 'Pendiente de ver este finde' },
   ]);
   assert.equal(serializeNoteLines(parsed), raw);
+});
+
+test('NOTE_TYPES y normalizeAgenda preservan los tipos semánticos de notas', () => {
+  assert.ok(NOTE_TYPES.length >= 10);
+  assert.equal(getNoteType('movies').label, 'Películas');
+  assert.equal(getNoteType('gym').label, 'Deporte');
+  assert.equal(getNoteType('desconocido').id, 'doc');
+
+  const normalized = normalizeAgenda({
+    ...baseData(),
+    notes: [
+      { id: 'm1', title: 'Películas', content: '', color: '#a58ad4', icon: 'movies' },
+      { id: 'g1', title: 'Gym', content: '', color: '#7aa8c9', icon: 'gym' },
+    ],
+  });
+  assert.equal(normalized.notes[0].icon, 'movies');
+  assert.equal(normalized.notes[1].icon, 'gym');
 });

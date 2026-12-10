@@ -1,5 +1,3 @@
-const DOC_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
-const LIST_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>';
 const BACK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
 const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 const CHECK_BOX_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><polyline points="8.5 12.5 11 15 16 9.5"></polyline></svg>';
@@ -8,6 +6,79 @@ const BULLET_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" 
 const DIVIDER_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line></svg>';
 const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
 const TICK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+export const NOTE_TYPES = [
+  {
+    id: 'doc',
+    label: 'Nota',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>',
+  },
+  {
+    id: 'list',
+    label: 'Lista',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>',
+  },
+  {
+    id: 'goals',
+    label: 'Objetivos',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle></svg>',
+  },
+  {
+    id: 'movies',
+    label: 'Películas',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="7" y1="4" x2="7" y2="20"></line><line x1="17" y1="4" x2="17" y2="20"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="8" x2="7" y2="8"></line><line x1="2" y1="16" x2="7" y2="16"></line><line x1="17" y1="8" x2="22" y2="8"></line><line x1="17" y1="16" x2="22" y2="16"></line></svg>',
+  },
+  {
+    id: 'gym',
+    label: 'Deporte',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11"></path><path d="M17.5 6.5v11"></path><path d="M3 9v6"></path><path d="M21 9v6"></path><line x1="6.5" y1="12" x2="17.5" y2="12"></line></svg>',
+  },
+  {
+    id: 'food',
+    label: 'Comida',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3"></path><line x1="7" y1="3" x2="7" y2="21"></line><path d="M15 3v18"></path><path d="M15 3a4 4 0 0 1 4 4v5h-4"></path></svg>',
+  },
+  {
+    id: 'shopping',
+    label: 'Compras',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"></path><path d="M9 7V6a3 3 0 0 1 6 0v1"></path></svg>',
+  },
+  {
+    id: 'study',
+    label: 'Estudio',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 2 8.5 12 14 22 8.5 12 3"></polygon><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path></svg>',
+  },
+  {
+    id: 'work',
+    label: 'Proyecto',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+  },
+  {
+    id: 'ideas',
+    label: 'Ideas',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"></path></svg>',
+  },
+  {
+    id: 'books',
+    label: 'Lectura',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2V4z"></path><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8V4z"></path></svg>',
+  },
+  {
+    id: 'travel',
+    label: 'Viajes',
+    svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16 8 14 14 8 16 10 10 16 8"></polygon></svg>',
+  },
+];
+
+const NOTE_TYPE_MAP = new Map(NOTE_TYPES.map((t) => [t.id, t]));
+
+export function getNoteType(id) {
+  return NOTE_TYPE_MAP.get(id) || NOTE_TYPES[0];
+}
+
+export function normalizeNoteType(id) {
+  return NOTE_TYPE_MAP.has(id) ? id : 'doc';
+}
 
 export const NOTE_COLORS = [
   '#ebd08a', // Ámbar pastel
@@ -32,7 +103,7 @@ export function createNoteRecord({ id, title, color = null, icon = 'doc', now = 
     title: String(title || '').trim(),
     content: '',
     color: normalizeNoteColor(color),
-    icon: icon === 'list' ? 'list' : 'doc',
+    icon: normalizeNoteType(icon),
     createdAt: now,
     updatedAt: now,
   };
@@ -81,7 +152,40 @@ const el = (tag, cls, text) => {
 };
 
 function iconMarkup(icon) {
-  return icon === 'list' ? LIST_SVG : DOC_SVG;
+  return getNoteType(icon).svg;
+}
+
+export function buildNoteTypeGrid({ currentType = 'doc', onSelect }) {
+  const frag = document.createDocumentFragment();
+  let selected = normalizeNoteType(currentType);
+  const btns = new Map();
+
+  const sync = (next) => {
+    selected = normalizeNoteType(next);
+    for (const [id, btn] of btns) {
+      const on = id === selected;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  };
+
+  for (const type of NOTE_TYPES) {
+    const btn = el('button', 'note-type-chip');
+    btn.type = 'button';
+    btn.dataset.noteIcon = type.id;
+    const iconEl = el('span', 'note-type-chip-icon');
+    iconEl.innerHTML = type.svg;
+    btn.append(iconEl, el('span', '', type.label));
+    btn.onclick = () => {
+      sync(type.id);
+      onSelect?.(type.id);
+    };
+    btns.set(type.id, btn);
+    frag.append(btn);
+  }
+
+  sync(selected);
+  return { fragment: frag, sync, getValue: () => selected };
 }
 
 function formatUpdatedDate(iso) {
@@ -225,27 +329,24 @@ export function renderNotesView(container, ctx) {
     copyBtn.setAttribute('aria-label', 'Copiar texto de la nota');
     copyBtn.innerHTML = COPY_SVG;
 
-    const iconGroup = el('div', 'note-icon-toggle');
-    iconGroup.setAttribute('role', 'group');
-    iconGroup.setAttribute('aria-label', 'Icono de la nota');
-    const docBtn = el('button', `note-icon-choice${activeNote.icon !== 'list' ? ' is-active' : ''}`);
-    docBtn.type = 'button';
-    docBtn.title = 'Icono de documento';
-    docBtn.innerHTML = DOC_SVG;
-    const listBtn = el('button', `note-icon-choice${activeNote.icon === 'list' ? ' is-active' : ''}`);
-    listBtn.type = 'button';
-    listBtn.title = 'Icono de lista o tabla';
-    listBtn.innerHTML = LIST_SVG;
-
-    const setIcon = (nextIcon) => {
-      if (activeNote.icon === nextIcon) return;
-      docBtn.classList.toggle('is-active', nextIcon !== 'list');
-      listBtn.classList.toggle('is-active', nextIcon === 'list');
+    const typeWrap = el('label', 'note-type-picker');
+    typeWrap.title = 'Cambiar tipo e icono de la nota';
+    const typePreview = el('span', 'note-type-picker-icon');
+    typePreview.innerHTML = iconMarkup(activeNote.icon);
+    const typeSelect = el('select', 'note-type-select');
+    typeSelect.setAttribute('aria-label', 'Tipo e icono de la nota');
+    for (const t of NOTE_TYPES) {
+      const opt = el('option', '', t.label);
+      opt.value = t.id;
+      typeSelect.append(opt);
+    }
+    typeSelect.value = normalizeNoteType(activeNote.icon);
+    typeSelect.onchange = () => {
+      const nextIcon = normalizeNoteType(typeSelect.value);
+      typePreview.innerHTML = iconMarkup(nextIcon);
       onUpdateNote?.(activeNote.id, { icon: nextIcon }, { immediate: true });
     };
-    docBtn.onclick = () => setIcon('doc');
-    listBtn.onclick = () => setIcon('list');
-    iconGroup.append(docBtn, listBtn);
+    typeWrap.append(typePreview, typeSelect);
 
     const canvas = el('div', 'note-editor-canvas');
     if (activeNote.color) canvas.style.setProperty('--note-accent', activeNote.color);
@@ -274,7 +375,7 @@ export function renderNotesView(container, ctx) {
     delBtn.innerHTML = TRASH_SVG;
     delBtn.onclick = () => onDeleteNote?.(activeNote);
 
-    tools.append(copyBtn, iconGroup, colorCapsule.element, delBtn);
+    tools.append(copyBtn, typeWrap, colorCapsule.element, delBtn);
     topBar.append(backBtn, formatGroup, tools);
 
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
@@ -625,16 +726,16 @@ export function renderNotesView(container, ctx) {
       row.setAttribute('role', 'listitem');
       row.dataset.noteId = note.id;
 
+      const noteType = getNoteType(note.icon);
       const openBtn = el('button', 'note-row-open');
       openBtn.type = 'button';
       const iconSpan = el('span', 'note-row-icon');
-      iconSpan.innerHTML = iconMarkup(note.icon);
+      iconSpan.innerHTML = noteType.svg;
+      if (note.color) iconSpan.style.color = note.color;
       const titleSpan = el('span', 'note-row-title', note.title || 'Sin título');
-      if (note.color) {
-        titleSpan.style.color = note.color;
-        titleSpan.style.setProperty('--note-underline', note.color);
-      }
-      openBtn.append(iconSpan, titleSpan);
+      if (note.color) titleSpan.style.color = note.color;
+      const typeBadge = el('span', 'note-type-badge', noteType.label);
+      openBtn.append(iconSpan, titleSpan, typeBadge);
       openBtn.onclick = () => onOpenNote?.(note.id);
 
       const updated = formatUpdatedDate(note.updatedAt || note.createdAt);
