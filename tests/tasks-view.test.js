@@ -43,3 +43,21 @@ test('splitBlocksBySchedule separa bloques de hoy y próximos ordenados por fech
   assert.deepEqual(todayBlocks.map((e) => e.block.id), ['bMorning', 'bLater']);
   assert.deepEqual(upcomingBlocks.map((e) => e.block.id), ['bTomorrow', 'bNextWeek']);
 });
+
+
+test('splitBlocksBySchedule saca de Hoy un bloque recurrente cuya aparición de hoy ya está completada', async () => {
+  const { splitBlocksBySchedule } = await import('../ui/tasks-view.js');
+  const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule([
+    {
+      id: 'bRecDone',
+      text: 'IPO',
+      day: '2026-12-03',
+      start: 540,
+      repeat: { unit: 'weekdays', days: [4] },
+      doneDates: ['2026-12-10'],
+    },
+  ], '2026-12-10');
+  assert.deepEqual(todayBlocks, []);
+  assert.equal(upcomingBlocks.length, 1);
+  assert.equal(upcomingBlocks[0].nextDay, '2026-12-17');
+});

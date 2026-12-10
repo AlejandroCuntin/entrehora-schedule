@@ -48,8 +48,9 @@ export function splitBlocksBySchedule(blocks, today) {
   const todayBlocks = [];
   const upcomingBlocks = [];
   for (const block of blocks) {
-    const nextDay = D.nextOccurrence(block, today);
-    const isToday = nextDay === today || D.occursOn(block, today);
+    const nextDay = D.nextOccurrence(block, today, { pending: true });
+    const doneToday = D.isDone(block, today);
+    const isToday = !doneToday && (nextDay === today || D.occursOn(block, today));
     if (isToday) todayBlocks.push({ block, nextDay: today });
     else upcomingBlocks.push({ block, nextDay: nextDay || block.day || null });
   }
@@ -86,7 +87,7 @@ export function renderTasksView(container, ctx) {
   const pendingParents = linkedByBlock;
 
   const scheduleBlocks = items
-    .filter((t) => (!t.struck || pendingParents.has(t.id)) && !t.blockId && !t.seriesId
+    .filter((t) => !t.struck && !t.blockId && !t.seriesId
       && t.kind !== 'habito' && t.kind !== 'nota' && t.kind !== 'hueco' && (t.day || t.repeat))
     .sort((a, b) => {
       const da = a.day || '9999-99-99';

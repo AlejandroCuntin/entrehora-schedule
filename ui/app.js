@@ -2107,7 +2107,38 @@ function undoLastAction() {
 
 function changeCompletion(item, day) {
   const done = day ? D.isDone(item, day) : item.struck;
-  performUndoable(`${done ? 'Recuperado' : 'Completado'}: ${item.text}`, () => toggleStrike(item, day));
+  const isBlock = !item.blockId && (item.day || item.repeat);
+  performUndoable(`${done ? 'Recuperado' : 'Completado'}: ${item.text}`, () => {
+    toggleStrike(item, day);
+    if (!isBlock) return;
+    const targetDay = day || item.day || null;
+    const nowIso = new Date().toISOString();
+    const blockIds = new Set([item.id, ...(item.seriesId ? [item.seriesId] : [])]);
+    for (const sub of data.things) {
+      if (!sub.blockId || !blockIds.has(sub.blockId)) continue;
+      if (!item.repeat) {
+        if (!done) {
+          if (!sub.struck) {
+            sub.struck = true;
+            sub.struckAt = nowIso;
+          }
+        } else if (sub.struck) {
+          sub.struck = false;
+          sub.struckAt = null;
+        }
+      } else if (targetDay) {
+        if (sub.day && sub.day === targetDay && !sub.repeat) {
+          sub.struck = !done;
+          sub.struckAt = !done ? nowIso : null;
+        } else if (sub.repeat && D.occursOn(sub, targetDay)) {
+          sub.doneDates ||= [];
+          const i = sub.doneDates.indexOf(targetDay);
+          if (!done && i === -1) sub.doneDates.push(targetDay);
+          else if (done && i !== -1) sub.doneDates.splice(i, 1);
+        }
+      }
+    }
+  });
 }
 
 // ======================================================================
