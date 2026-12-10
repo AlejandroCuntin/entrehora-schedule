@@ -1,7 +1,7 @@
 const DOC_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
 const LIST_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="10" x2="9" y2="20"></line></svg>';
 const BACK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
-const TRASH_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 const CHECK_BOX_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><polyline points="8.5 12.5 11 15 16 9.5"></polyline></svg>';
 const HEADING_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"></path><path d="M18 4v16"></path><path d="M6 12h12"></path></svg>';
 const BULLET_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"></circle></svg>';
@@ -601,23 +601,27 @@ export function renderNotesView(container, ctx) {
     el('h2', '', 'Notas'),
     el('p', 'tasks-subtitle', 'Tus documentos y listas personales en local.'),
   );
-  const addBtn = el('button', 'primary-btn');
+  const addBtn = el('button', 'tasks-add-btn', '+ Nueva nota');
   addBtn.type = 'button';
   addBtn.id = 'newNoteBtn';
-  addBtn.append(el('span', '', '+'), ' Nueva nota');
+  addBtn.setAttribute('aria-haspopup', 'dialog');
   addBtn.onclick = () => onCreateDialog?.();
   header.append(titleBox, addBtn);
   wrap.append(header);
 
-  const card = el('section', 'notes-list-card');
+  const section = el('section', 'tasks-section');
+  const secHead = el('div', 'tasks-section-head');
+  secHead.append(el('h3', '', 'Tus notas'));
+  if (notes.length) secHead.append(el('span', 'tasks-count', String(notes.length)));
+  section.append(secHead);
+
   if (!notes.length) {
-    const empty = el('p', 'notes-empty', 'Todavía no tienes notas. Pulsa «+ Nueva nota» para crear tu primer archivo.');
-    card.append(empty);
+    section.append(el('p', 'tasks-empty', 'Todavía no tienes notas. Pulsa «+ Nueva nota» para crear tu primer archivo.'));
   } else {
-    const list = el('div', 'notes-list');
+    const list = el('div', 'act-list-table');
     list.setAttribute('role', 'list');
     for (const note of notes) {
-      const row = el('div', 'note-list-row');
+      const row = el('article', 'act-card note-act-card');
       row.setAttribute('role', 'listitem');
       row.dataset.noteId = note.id;
 
@@ -633,27 +637,27 @@ export function renderNotesView(container, ctx) {
       openBtn.append(iconSpan, titleSpan);
       openBtn.onclick = () => onOpenNote?.(note.id);
 
-      const actions = el('div', 'note-row-actions');
       const updated = formatUpdatedDate(note.updatedAt || note.createdAt);
-      if (updated) actions.append(el('span', 'note-row-date', updated));
+      const meta = el('span', 'act-meta-right', updated);
 
-      const delBtn = el('button', 'note-row-action note-row-del');
+      const actions = el('div', 'act-actions');
+      const delBtn = el('button', 'trash-icon-btn');
       delBtn.type = 'button';
-      delBtn.title = 'Eliminar nota';
-      delBtn.setAttribute('aria-label', `Eliminar ${note.title}`);
+      delBtn.title = `Eliminar «${note.title || 'Sin título'}»`;
+      delBtn.setAttribute('aria-label', delBtn.title);
       delBtn.innerHTML = TRASH_SVG;
       delBtn.onclick = (ev) => {
         ev.stopPropagation();
         onDeleteNote?.(note);
       };
-
       actions.append(delBtn);
-      row.append(openBtn, actions);
+
+      row.append(openBtn, meta, actions);
       list.append(row);
     }
-    card.append(list);
+    section.append(list);
   }
 
-  wrap.append(card);
+  wrap.append(section);
   container.replaceChildren(wrap);
 }

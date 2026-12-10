@@ -4224,7 +4224,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   padding-inline: 4px;
 }
 .tasks-topbar,
-.activities-view .tasks-header {
+.activities-view .tasks-header,
+.notes-view .tasks-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4234,11 +4235,13 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   border-bottom: 1px solid var(--rule);
 }
 .tasks-topbar .tasks-header-title,
-.activities-view .tasks-header .tasks-header-title {
+.activities-view .tasks-header .tasks-header-title,
+.notes-view .tasks-header .tasks-header-title {
   flex: 1 1 320px;
 }
 .tasks-topbar .tasks-add-btn,
-.activities-view .tasks-header .tasks-add-btn {
+.activities-view .tasks-header .tasks-add-btn,
+.notes-view .tasks-header .tasks-add-btn {
   margin-left: auto;
   flex: none;
 }
@@ -5152,13 +5155,17 @@ select.settings-select:not(.block-category-select) {
   background: var(--hover);
 }
 
+.note-act-card {
+  gap: 12px;
+}
+
 .note-row-open {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 7px 4px;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -5176,7 +5183,7 @@ select.settings-select:not(.block-category-select) {
   transition: color 140ms ease, opacity 140ms ease;
 }
 
-.note-list-row:hover .note-row-icon {
+.note-act-card:hover .note-row-icon {
   color: var(--ink);
   opacity: 1;
 }
@@ -5196,7 +5203,7 @@ select.settings-select:not(.block-category-select) {
   transition: border-color 140ms ease;
 }
 
-.note-list-row:hover .note-row-title {
+.note-act-card:hover .note-row-title {
   border-bottom-color: color-mix(in srgb, var(--note-underline, var(--ink)) 72%, transparent);
 }
 
