@@ -5333,9 +5333,9 @@ select.settings-select:not(.block-category-select) {
 }
 
 .note-editor-del:hover {
-  color: var(--ink);
-  background: var(--hover);
-  border-color: var(--edge);
+  color: var(--lacre);
+  background: color-mix(in srgb, var(--lacre) 10%, var(--paper-2));
+  border-color: color-mix(in srgb, var(--lacre) 42%, transparent);
 }
 
 .note-editor-canvas {
