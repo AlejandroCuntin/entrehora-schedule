@@ -1873,67 +1873,137 @@ async function renderOpeningReminder() {
   card.append(head);
 
   if (pending.length) {
-    const list = el('ul', 'opening-list');
-    for (const { id, text, kind, date } of pending.slice(0, 5)) {
-      const src = id ? thing(id) : null;
-      const isExam = (kind || src?.kind) === 'examen';
-      const isPrio = (kind || src?.kind) === 'entrega';
-      const s = src?.subject ? subj(src.subject) : null;
-      const dd = date ? D.diffDays(today, date) : null;
-      const countdown = dd == null ? '' : dd < 0 ? `Hace ${Math.abs(dd)} d` : dd === 0 ? 'Hoy' : dd === 1 ? 'Mañana' : `En ${dd} días`;
-      const exactDate = date ? D.prettyDay(date) : '';
+    const MAX_SHOWN = 6;
+    const enriched = pending.map((entry) => {
+      const src = entry.id ? thing(entry.id) : null;
+      const isExam = (entry.kind || src?.kind) === 'examen';
+      const isPrio = (entry.kind || src?.kind) === 'entrega';
+      const parent = src?.blockId ? thing(src.blockId) : null;
+      const s = (src?.subject ? subj(src.subject) : null) || (parent?.subject ? subj(parent.subject) : null);
+      const dd = entry.date ? D.diffDays(today, entry.date) : null;
+      return { ...entry, src, parent, isExam, isPrio, subject: s, dd };
+    });
 
-      const item = el('li', 'opening-entry');
-      const canJump = Boolean(date || id);
-      const row = el(canJump ? 'button' : 'div', `opening-item${canJump ? ' clickable' : ''}`);
-      const dot = el('span', 'opening-item-dot');
-      dot.style.background = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : 'var(--ink-soft)';
+    const urgent = enriched.filter((e) => e.dd != null && e.dd <= 1);
+    const exams = enriched.filter((e) => e.isExam && !(e.dd != null && e.dd <= 1));
+    const priorities = enriched.filter((e) => !e.isExam && !(e.dd != null && e.dd <= 1));
 
-      const body = el('span', 'opening-item-body');
-      body.append(el('span', 'opening-item-text', text));
-      const kindLabel = isExam ? 'Examen' : isPrio ? 'Prioritario' : null;
-      const fallbackPlace = !date && !s ? 'Bandeja general' : null;
-      const subBits = [kindLabel, s && s.name.toLowerCase() !== text.trim().toLowerCase() ? s.name : null, exactDate || fallbackPlace].filter(Boolean);
-      if (subBits.length) body.append(el('span', 'opening-item-sub', subBits.join(' · ')));
+    const groups = [
+      { key: 'urgent', title: 'Para hoy', items: urgent },
+      { key: 'exams', title: 'Próximos exámenes', items: exams },
+      { key: 'priorities', title: 'Prioritarios', items: priorities },
+    ];
 
-      const right = el('span', 'opening-item-right');
-      if (countdown) right.append(el('span', 'opening-item-when', countdown));
-      if (canJump) {
-        right.append(el('span', 'opening-item-arrow', '›'));
-        row.type = 'button';
-        row.title = date ? 'Ver en horario' : 'Ver en Tareas';
-        row.onclick = () => {
-          void closeOpeningReminder(() => {
-            if (date) openReminder({ day: date, id });
-            else {
-              switchTab('tasks');
-              focusTaskRow(id, true);
-            }
-          });
-        };
+    let remaining = MAX_SHOWN;
+    const shownGroups = [];
+    for (const g of groups) {
+      if (!g.items.length || remaining <= 0) continue;
+      const slice = g.items.slice(0, remaining);
+      remaining -= slice.length;
+      shownGroups.push({ ...g, items: slice });
+    }
+    const shownCount = MAX_SHOWN - remaining;
+
+    const groupsWrap = el('div', 'opening-groups');
+    for (const group of shownGroups) {
+      const sec = el('section', `opening-group opening-group-${group.key}`);
+      sec.append(el('div', 'opening-group-title', group.title));
+      const list = el('ul', 'opening-list');
+
+      for (const entry of group.items) {
+        const { id, text, date, dd, isExam, isPrio, subject: s, parent } = entry;
+        const exactDate = date ? D.prettyDay(date) : '';
+        const isUrgent = dd != null && dd <= 1;
+        const countdown = dd == null
+          ? ''
+          : dd < 0
+            ? `Hace ${Math.abs(dd)} d`
+            : dd === 0
+              ? 'Hoy'
+              : dd === 1
+                ? 'Mañana'
+                : `${dd} d`;
+
+        const item = el('li', 'opening-entry');
+        const canJump = Boolean(date || id);
+        const rowCls = [
+          'opening-item',
+          canJump ? 'clickable' : '',
+          isUrgent ? 'is-urgent' : '',
+          isExam ? 'is-exam' : isPrio ? 'is-prio' : 'is-neutral',
+        ].filter(Boolean).join(' ');
+        const row = el(canJump ? 'button' : 'div', rowCls);
+
+        const bar = el('span', 'opening-item-bar');
+        bar.setAttribute('aria-hidden', 'true');
+
+        const body = el('span', 'opening-item-body');
+        body.append(el('span', 'opening-item-text', text));
+        const kindLabel = group.key === 'urgent'
+          ? (isExam ? 'Examen' : isPrio ? 'Prioritario' : null)
+          : null;
+        const catName = s && s.name.toLowerCase() !== text.trim().toLowerCase() ? s.name : null;
+        const place = !exactDate ? (parent?.text || (catName ? null : 'Bandeja general')) : null;
+        const subBits = [kindLabel, catName, exactDate || place].filter(Boolean);
+        if (subBits.length) body.append(el('span', 'opening-item-sub', subBits.join(' · ')));
+
+        const right = el('span', 'opening-item-right');
+        if (countdown) {
+          const whenCls = isUrgent
+            ? `opening-item-when is-urgent${isExam ? ' is-exam' : ' is-prio'}`
+            : 'opening-item-when is-muted';
+          right.append(el('span', whenCls, countdown));
+        }
+        if (canJump) {
+          right.append(el('span', 'opening-item-arrow', '›'));
+          row.type = 'button';
+          row.title = date ? 'Ver en horario' : 'Ver en Tareas';
+          row.onclick = () => {
+            void closeOpeningReminder(() => {
+              if (date) openReminder({ day: date, id: parent?.id || id });
+              else {
+                switchTab('tasks');
+                focusTaskRow(id, true);
+              }
+            });
+          };
+        }
+
+        row.append(bar, body, right);
+        item.append(row);
+        list.append(item);
       }
 
-      row.append(dot, body, right);
-      item.append(row);
-      list.append(item);
+      sec.append(list);
+      groupsWrap.append(sec);
     }
-    card.append(list);
-    if (pending.length > 5) card.append(el('p', 'opening-more', `Y ${pending.length - 5} avisos más en Tareas`));
+
+    card.append(groupsWrap);
+    if (pending.length > shownCount) {
+      const moreCount = pending.length - shownCount;
+      const moreBtn = el('button', 'opening-more-btn', `Y ${moreCount} ${moreCount === 1 ? 'aviso más' : 'avisos más'} en Importante ›`);
+      moreBtn.type = 'button';
+      moreBtn.onclick = () => closeOpeningReminder(() => {
+        switchTab('deadlines');
+        $('[data-tab="deadlines"]')?.focus();
+      });
+      card.append(moreBtn);
+    }
   } else {
     card.append(el('p', 'opening-empty', 'No tienes exámenes ni entregas pendientes.'));
   }
 
   const footer = el('div', 'opening-footer');
-  const tasksBtn = el('button', 'add-cancel-btn', 'Ver en Tareas');
-  tasksBtn.type = 'button';
-  tasksBtn.onclick = () => closeOpeningReminder(() => {
-    switchTab('tasks');
-    $('[data-tab="tasks"]').focus();
+  const impBtn = el('button', 'add-cancel-btn', 'Ver en Importante');
+  impBtn.type = 'button';
+  impBtn.onclick = () => closeOpeningReminder(() => {
+    switchTab('deadlines');
+    $('[data-tab="deadlines"]')?.focus();
   });
   const okBtn = el('button', 'primary-btn', 'Aceptar');
   okBtn.type = 'button';
   okBtn.onclick = () => { void closeOpeningReminder(); };
-  footer.append(tasksBtn, okBtn);
+  footer.append(impBtn, okBtn);
   card.append(footer);
 
   card.tabIndex = -1;

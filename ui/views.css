@@ -5916,3 +5916,170 @@ select.settings-select:not(.block-category-select) {
   justify-content: center;
   opacity: 0.88;
 }
+
+/* ======================================================================
+   Notificación inicial — Opción A (Agrupado editorial por urgencia)
+   ====================================================================== */
+.opening-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.opening-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.opening-group-title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0 2px;
+}
+
+.opening-groups .opening-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opening-groups .opening-entry + .opening-entry {
+  border-top: 0;
+}
+
+.opening-groups .opening-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--paper);
+  text-align: left;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.opening-groups .opening-item.is-urgent {
+  background: color-mix(in srgb, var(--amber) 7%, var(--paper));
+  border-color: color-mix(in srgb, var(--amber) 24%, var(--rule));
+}
+
+.opening-groups .opening-item.is-urgent.is-exam {
+  background: color-mix(in srgb, var(--lacre) 8%, var(--paper));
+  border-color: color-mix(in srgb, var(--lacre) 26%, var(--rule));
+}
+
+.opening-groups .opening-item.clickable:hover {
+  background: var(--hover);
+  border-color: var(--rule);
+}
+
+.opening-item-bar {
+  width: 3px;
+  align-self: stretch;
+  min-height: 28px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--ink-soft);
+  opacity: 0.72;
+}
+
+.opening-item.is-exam .opening-item-bar {
+  background: var(--lacre);
+  opacity: 0.9;
+}
+
+.opening-item.is-prio .opening-item-bar {
+  background: var(--amber);
+  opacity: 0.9;
+}
+
+.opening-groups .opening-item-text {
+  font-size: 13.5px;
+  font-weight: 450;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.opening-groups .opening-item-sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  opacity: 0.82;
+}
+
+.opening-groups .opening-item-when.is-muted {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.opening-groups .opening-item-when.is-urgent {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-groups .opening-item-when.is-urgent.is-prio {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, var(--paper-2));
+  border: 1px solid color-mix(in srgb, var(--amber) 36%, transparent);
+}
+
+.opening-groups .opening-item-when.is-urgent.is-exam {
+  color: var(--lacre);
+  background: color-mix(in srgb, var(--lacre) 14%, var(--paper-2));
+  border: 1px solid color-mix(in srgb, var(--lacre) 36%, transparent);
+}
+
+.opening-groups .opening-item-arrow {
+  font-size: 15px;
+  color: var(--ink-soft);
+  opacity: 0.45;
+  transition: opacity 130ms ease, transform 130ms ease;
+}
+
+.opening-groups .opening-item.clickable:hover .opening-item-arrow {
+  opacity: 0.95;
+  transform: translateX(2px);
+}
+
+.opening-more-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 450;
+  text-align: center;
+  cursor: pointer;
+  transition: color 130ms ease, background-color 130ms ease;
+}
+
+.opening-more-btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
