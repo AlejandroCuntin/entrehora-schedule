@@ -5198,13 +5198,6 @@ select.settings-select:not(.block-category-select) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-bottom: 1px solid color-mix(in srgb, var(--note-underline, var(--ink-soft)) 32%, transparent);
-  padding-bottom: 1px;
-  transition: border-color 140ms ease;
-}
-
-.note-act-card:hover .note-row-title {
-  border-bottom-color: color-mix(in srgb, var(--note-underline, var(--ink)) 72%, transparent);
 }
 
 .note-row-actions {

@@ -270,11 +270,10 @@ async function init() {
         return;
       }
       const created = { id: uid(), ...payload, struck: false, createdBy: 'tu', createdAt: new Date().toISOString() };
-      data.things.push(created);
-      toast(`añadido: ${created.text}`);
       if (created.day && activeTab === 'schedule') goToWeek(created.day);
-      save();
-      render();
+      performUndoable(`Añadido: ${created.text}`, () => {
+        data.things.push(created);
+      });
     },
     onDelete: (targetOrId) => {
       const target = typeof targetOrId === 'object' ? thing(targetOrId.id) : thing(targetOrId);
