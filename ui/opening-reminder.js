@@ -16,13 +16,17 @@ function pendingDate(thing, today) {
     ? date : nextOccurrence(anchored, date, { pending: true });
 }
 
+export const EXAM_HORIZON_DAYS = 20;
+
 export function openingPending(things, today) {
   const pending = [];
   for (const thing of things) {
     if (thing.struck || (thing.repeat && isDone(thing, today))) continue;
     const returning = /\b(?:devolv|devuelv|devoluci)/i.test(thing.text);
     if (!returning && thing.kind !== 'entrega' && thing.kind !== 'examen') continue;
-    pending.push({ id: thing.id, text: thing.text, kind: thing.kind, date: pendingDate(thing, today), returning });
+    const date = pendingDate(thing, today);
+    if (thing.kind === 'examen' && date && diffDays(today, date) > EXAM_HORIZON_DAYS) continue;
+    pending.push({ id: thing.id, text: thing.text, kind: thing.kind, date, returning });
   }
   return pending.sort((a, b) => Number(b.returning) - Number(a.returning)
     || (a.date || '9999').localeCompare(b.date || '9999'));

@@ -28,3 +28,14 @@ test('elige un día real de una serie aunque la primera aparición esté desplaz
   }], '2026-12-03');
   assert.equal(pending[0].date, '2026-12-14');
 });
+
+
+test('muestra solo exámenes dentro de los próximos 20 días', () => {
+  const pending = openingPending([
+    { id: 'near', text: 'Examen cercano', kind: 'examen', day: '2026-12-22' },
+    { id: 'edge', text: 'Examen día 20', kind: 'examen', day: '2026-12-31' },
+    { id: 'far', text: 'Examen lejano', kind: 'examen', day: '2027-01-01' },
+    { id: 'prioFar', text: 'Entrega lejana', kind: 'entrega', day: '2027-01-15' },
+  ], '2026-12-11');
+  assert.deepEqual(pending.map(({ id }) => id), ['near', 'edge', 'prioFar']);
+});
