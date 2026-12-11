@@ -234,19 +234,6 @@ export function renderDeadlinesView(container, ctx) {
   );
   root.append(workspace);
 
-  if (completed.length) {
-    const details = el('details', 'tasks-section tasks-completed');
-    if (prevDoneOpen) details.open = true;
-    const summary = el('summary', 'tasks-completed-summary');
-    summary.append(el('span', '', 'Completados'), el('span', 'tasks-count', String(completed.length)));
-    details.append(summary);
-
-    const list = el('div', 'deadlines-list');
-    for (const entry of completed) list.append(makeRow(entry));
-    details.append(list);
-    root.append(details);
-  }
-
   container.append(root);
   container.scrollTop = scrollTop;
 }

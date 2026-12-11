@@ -327,30 +327,6 @@ export function renderTasksView(container, ctx) {
   }
   colSide.append(secLoose);
 
-  // Completadas plegable discreta al pie
-  const completed = things
-    .filter((t) => t.struck && !t.draft)
-    .sort((a, b) => String(b.struckAt || '').localeCompare(String(a.struckAt || '')));
-  if (completed.length) {
-    const details = el('details', 'tasks-section tasks-completed');
-    if (prevDoneOpen) details.open = true;
-    const summary = el('summary', 'tasks-completed-summary');
-    summary.append(el('span', '', 'Completadas'), el('span', 'tasks-count', String(completed.length)));
-    details.append(summary);
-
-    const list = el('div', 'tasks-list');
-    let populated = false;
-    const populate = () => {
-      if (!details.open || populated) return;
-      populated = true;
-      for (const t of completed) list.append(makeTaskRow(t, { isCompleted: true }));
-    };
-    details.addEventListener('toggle', populate);
-    populate();
-    details.append(list);
-    colSide.append(details);
-  }
-
   workspace.append(colMain, colSide);
   root.append(workspace);
 
