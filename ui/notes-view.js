@@ -422,6 +422,7 @@ export function renderNotesView(container, ctx) {
 
     let onInsertTable = null;
     const commitTablePick = (r, c) => {
+      if (tablePicker.hidden) return;
       closeTablePicker();
       onInsertTable?.(r, c);
     };
