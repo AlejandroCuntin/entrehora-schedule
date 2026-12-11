@@ -310,6 +310,62 @@
           </section>
 
           <section class="settings-card settings-card-full">
+            <h3 class="settings-card-title">Atajos de teclado</h3>
+            <p class="settings-item-desc">Activa o desactiva cada atajo cuando quieras.</p>
+            <div class="settings-shortcuts-grid">
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Deshacer y rehacer <kbd class="settings-kbd">Ctrl + Z</kbd> <kbd class="settings-kbd">Ctrl + Y</kbd></span>
+                  <span class="settings-item-desc">Revierte cambios en Horario, Tareas, Categorías y Notas.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="undo" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Buscar <kbd class="settings-kbd">Ctrl + F</kbd></span>
+                  <span class="settings-item-desc">Abre el buscador global de la agenda y notas.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="search" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Añadir bloque <kbd class="settings-kbd">Ctrl + N</kbd></span>
+                  <span class="settings-item-desc">Abre el diálogo para añadir al horario.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="newBlock" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Pantalla completa <kbd class="settings-kbd">F11</kbd></span>
+                  <span class="settings-item-desc">Alterna entre ventana normal y pantalla completa.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="fullscreen" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Cambiar de fecha <kbd class="settings-kbd">←</kbd> <kbd class="settings-kbd">→</kbd></span>
+                  <span class="settings-item-desc">Avanza o retrocede días, semanas o meses en Horario.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="navigateDates" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Crear rápido en horario <kbd class="settings-kbd">Intro</kbd> <kbd class="settings-kbd">Insert</kbd></span>
+                  <span class="settings-item-desc">Crea un bloque al pulsar Intro o Insert sobre el calendario.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="quickAdd" />
+              </label>
+              <label class="settings-item settings-toggle-item">
+                <div class="settings-item-info">
+                  <span class="settings-item-label">Formato rápido en Notas <kbd class="settings-kbd">[]</kbd> <kbd class="settings-kbd">-</kbd> <kbd class="settings-kbd">##</kbd></span>
+                  <span class="settings-item-desc">Convierte automáticamente en casilla, lista o sección al escribir.</span>
+                </div>
+                <input type="checkbox" class="toggle-switch" data-shortcut="noteMarkdown" />
+              </label>
+            </div>
+          </section>
+
+          <section class="settings-card settings-card-full">
             <div class="settings-backup-row">
               <div class="settings-item-info">
                 <h3 class="settings-card-title">Datos y copias de seguridad</h3>

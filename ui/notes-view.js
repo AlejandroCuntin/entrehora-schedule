@@ -341,6 +341,7 @@ export function renderNotesView(container, ctx) {
     data,
     activeNoteId = null,
     focusBodyOnOpen = false,
+    shortcuts = null,
     onOpenNote,
     onCloseNote,
     onCreateDialog,
@@ -651,6 +652,7 @@ export function renderNotesView(container, ctx) {
 
     const onNoteKeydown = (ev) => {
       if (container.hidden || !wrap.isConnected || document.querySelector('dialog[open]')) return;
+      if (shortcuts?.undo === false) return;
       if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
       const key = ev.key.toLowerCase();
       if (key === 'z' && !ev.shiftKey) {
@@ -850,7 +852,7 @@ export function renderNotesView(container, ctx) {
         input.onfocus = () => { focusedIndex = idx; };
 
         input.oninput = () => {
-          if (line.type === 'text') {
+          if (line.type === 'text' && shortcuts?.noteMarkdown !== false) {
             const todoShort = TODO_SHORTCUT_RE.exec(input.value);
             if (todoShort) {
               line.type = 'todo';

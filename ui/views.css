@@ -6253,3 +6253,33 @@ select.settings-select:not(.block-category-select) {
   color: var(--lacre);
   border-color: color-mix(in srgb, var(--lacre) 42%, transparent);
 }
+
+/* Tarjeta de atajos de teclado configurables en Ajustes */
+.settings-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+  margin-top: 6px;
+}
+
+@media (max-width: 860px) {
+  .settings-shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 4px;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--small);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.45;
+  vertical-align: middle;
+}

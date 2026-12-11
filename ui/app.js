@@ -528,6 +528,10 @@ async function syncSettingsPage() {
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
   $('#setCloseAction').value = data.settings.closeAction;
   $('#setRememberWindow').checked = data.settings.rememberWindow;
+  for (const input of document.querySelectorAll('[data-shortcut]')) {
+    const key = input.dataset.shortcut;
+    input.checked = data.settings.shortcuts?.[key] !== false;
+  }
   $('#notificationStatus').textContent = 'Consultando avisos…';
   $('#retryNotifications').hidden = true;
   try {
@@ -1045,6 +1049,7 @@ function renderNotes() {
     data,
     activeNoteId,
     focusBodyOnOpen: focusBody,
+    shortcuts: data.settings.shortcuts,
     onOpenNote: (id) => {
       flushNoteSave();
       activeNoteId = id;
@@ -2174,17 +2179,28 @@ function wire() {
   $('#undoBtn').onclick = undoLastAction;
   $('#taskCancel').onclick = () => $('#taskDialog').close();
 
+  const shortcutOn = (name) => data?.settings?.shortcuts?.[name] !== false;
+
+  for (const input of document.querySelectorAll('[data-shortcut]')) {
+    input.onchange = () => {
+      const key = input.dataset.shortcut;
+      data.settings.shortcuts = { ...data.settings.shortcuts, [key]: input.checked };
+      save();
+      toast(input.checked ? 'Atajo activado.' : 'Atajo desactivado.');
+    };
+  }
+
   window.addEventListener('keydown', (event) => {
     if (interfaceLocks) return;
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
     const key = event.key.toLowerCase();
-    if (key === 'z' && undoStack.length && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+    if (key === 'z' && shortcutOn('undo') && undoStack.length && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
       event.preventDefault();
       undoLastAction();
-    } else if (key === 'f' && searchDialog.open) {
+    } else if (key === 'f' && shortcutOn('search') && searchDialog.open) {
       event.preventDefault();
       $('#agendaQuery').select();
-    } else if (!document.querySelector('dialog[open]') && (key === 'f' || key === 'n')) {
+    } else if (!document.querySelector('dialog[open]') && ((key === 'f' && shortcutOn('search')) || (key === 'n' && shortcutOn('newBlock')))) {
       event.preventDefault();
       if (key === 'f') openSearch();
       else addBlock();
@@ -2194,12 +2210,14 @@ function wire() {
   // flechas izquierda/derecha para navegar en Horario + F11 pantalla completa
   document.addEventListener('keydown', (e) => {
     if (e.key === 'F11') {
+      if (!shortcutOn('fullscreen')) return;
       e.preventDefault();
       window.renglon?.win?.toggleFullscreen();
       return;
     }
     if ($('#openingReminder')?.open) return;
     if (activeTab !== 'schedule') return;
+    if (!shortcutOn('navigateDates')) return;
     const a = document.activeElement;
     if (a?.closest('input, dialog, button, select, textarea, [contenteditable="true"]')) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -2213,6 +2231,7 @@ function wire() {
   });
   openingReminder.addEventListener('close', () => { $('#openingAnnouncement').textContent = ''; });
   $('#page').addEventListener('keydown', (event) => {
+    if (!shortcutOn('quickAdd')) return;
     if (event.target !== $('#page') || !['Enter', 'Insert'].includes(event.key)) return;
     event.preventDefault();
     addBlock();

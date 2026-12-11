@@ -19,3 +19,19 @@ test('silencio nocturno respeta ambos límites y desactiva un intervalo vacío',
   assert.equal(normalizeNotifications({ ...settings, quietEnd: 1320 }).quietEnabled, false);
   assert.equal(normalizeNotifications({ autoStart: 'yes' }).autoStart, false);
 });
+
+
+test('normalizeSettings conserva y normaliza los interruptores de atajos de teclado', () => {
+  const defaults = normalizeSettings({});
+  assert.equal(defaults.shortcuts.undo, true);
+  assert.equal(defaults.shortcuts.search, true);
+  assert.equal(defaults.shortcuts.noteMarkdown, true);
+
+  const custom = normalizeSettings({
+    shortcuts: { search: false, fullscreen: false, undo: 'invalid' },
+  });
+  assert.equal(custom.shortcuts.search, false);
+  assert.equal(custom.shortcuts.fullscreen, false);
+  assert.equal(custom.shortcuts.undo, true);
+  assert.equal(custom.shortcuts.newBlock, true);
+});

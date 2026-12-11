@@ -1,9 +1,20 @@
+export const DEFAULT_SHORTCUTS = Object.freeze({
+  undo: true,
+  search: true,
+  newBlock: true,
+  fullscreen: true,
+  navigateDates: true,
+  quickAdd: true,
+  noteMarkdown: true,
+});
+
 export const DEFAULT_SETTINGS = Object.freeze({
   name: '', theme: 'dark', palette: 'amber', normalColor: null, fontPx: 14,
   dayStart: 480, dayEnd: 1440, defaultMinutes: 60, defaultView: 'week',
   openingReminder: true, openingSound: true, fullscreenOnStart: true,
   closeAction: 'tray', rememberWindow: true, snapMinutes: 15,
   visibleDays: [1, 2, 3, 4, 5, 6, 0],
+  shortcuts: DEFAULT_SHORTCUTS,
 });
 
 export const DEFAULT_NOTIFICATIONS = Object.freeze({
@@ -37,6 +48,13 @@ export function normalizeSettings(value) {
   const days = Array.isArray(source.visibleDays) ? source.visibleDays : [];
   s.visibleDays = [1, 2, 3, 4, 5, 6, 0].filter((day) => days.includes(day));
   if (!s.visibleDays.length) s.visibleDays = [...DEFAULT_SETTINGS.visibleDays];
+  const rawShortcuts = record(source.shortcuts);
+  s.shortcuts = Object.fromEntries(
+    Object.keys(DEFAULT_SHORTCUTS).map((key) => [
+      key,
+      typeof rawShortcuts[key] === 'boolean' ? rawShortcuts[key] : DEFAULT_SHORTCUTS[key],
+    ]),
+  );
   delete s.fontScale;
   delete s.welcomeCompleted;
   return s;
