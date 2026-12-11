@@ -348,6 +348,11 @@ export function renderNotesView(container, ctx) {
     onDeleteNote,
   } = ctx;
 
+  if (container._noteUndoCleanup) {
+    container._noteUndoCleanup();
+    container._noteUndoCleanup = null;
+  }
+
   const notes = Array.isArray(data?.notes) ? data.notes : [];
   const activeNote = activeNoteId ? notes.find((n) => n.id === activeNoteId) || null : null;
 
@@ -580,6 +585,7 @@ export function renderNotesView(container, ctx) {
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
 
     titleInput.oninput = () => {
+      recordUndoSnapshot({ typing: true });
       saveStatus.textContent = 'Guardando…';
       onUpdateNote?.(activeNote.id, { title: titleInput.value }, {
         onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
@@ -597,17 +603,74 @@ export function renderNotesView(container, ctx) {
     const titleWrap = el('div', 'note-editor-title-wrap');
     titleWrap.append(titleInput, saveStatus);
 
-    const lines = parseNoteLines(activeNote.content);
+    let lines = parseNoteLines(activeNote.content);
     const linesHost = el('div', 'note-lines');
     let focusedIndex = -1;
 
+    const noteUndo = [];
+    const noteRedo = [];
+    let lastCommitted = { title: titleInput.value, content: serializeNoteLines(lines) };
+    let lastTypingPush = 0;
+
+    const recordUndoSnapshot = ({ typing = false } = {}) => {
+      const current = { title: titleInput.value, content: serializeNoteLines(lines) };
+      if (current.title === lastCommitted.title && current.content === lastCommitted.content) return;
+      const nowMs = Date.now();
+      if (!typing || nowMs - lastTypingPush > 600) {
+        noteUndo.push(lastCommitted);
+        if (noteUndo.length > 60) noteUndo.shift();
+        noteRedo.length = 0;
+        lastTypingPush = typing ? nowMs : 0;
+      } else {
+        lastTypingPush = nowMs;
+      }
+      lastCommitted = current;
+    };
+
     const persistLines = (immediate = false) => {
+      recordUndoSnapshot({ typing: !immediate });
       saveStatus.textContent = 'Guardando…';
       onUpdateNote?.(activeNote.id, { content: serializeNoteLines(lines) }, {
         immediate,
         onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
       });
     };
+
+    const applyHistorySnapshot = (snap, label) => {
+      titleInput.value = snap.title;
+      lines = parseNoteLines(snap.content);
+      lastCommitted = { ...snap };
+      lastTypingPush = 0;
+      onUpdateNote?.(activeNote.id, { title: snap.title, content: snap.content }, { immediate: true });
+      renderLines(Math.min(Math.max(0, focusedIndex), Math.max(0, lines.length - 1)), 'end');
+      saveStatus.textContent = label;
+      setTimeout(() => {
+        if (saveStatus.textContent === label) saveStatus.textContent = 'Guardado automáticamente';
+      }, 1400);
+    };
+
+    const onNoteKeydown = (ev) => {
+      if (container.hidden || !wrap.isConnected || document.querySelector('dialog[open]')) return;
+      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+      const key = ev.key.toLowerCase();
+      if (key === 'z' && !ev.shiftKey) {
+        if (!noteUndo.length) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const prev = noteUndo.pop();
+        noteRedo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
+        applyHistorySnapshot(prev, 'Deshecho');
+      } else if (key === 'y' || (key === 'z' && ev.shiftKey)) {
+        if (!noteRedo.length) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const next = noteRedo.pop();
+        noteUndo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
+        applyHistorySnapshot(next, 'Rehecho');
+      }
+    };
+    window.addEventListener('keydown', onNoteKeydown, true);
+    container._noteUndoCleanup = () => window.removeEventListener('keydown', onNoteKeydown, true);
 
     copyBtn.onclick = async () => {
       const textToCopy = [titleInput.value.trim(), serializeNoteLines(lines)].filter(Boolean).join('\n\n');

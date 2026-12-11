@@ -43,7 +43,7 @@ let activeNoteId = null;
 let noteSaveTimer = null;
 let noteFocusBody = false;
 let dragging = false;
-let lastUndo = null;
+let undoStack = [];
 let searchLimit = 60;
 let backupSettings;
 let calendarIndex;
@@ -91,7 +91,7 @@ async function acceptRestoredData(restored) {
   data.settings = normalizeSettings(data.settings);
   data.notificationSettings = normalizeNotifications(data.notificationSettings);
   calendarIndex = null;
-  lastUndo = null;
+  undoStack = [];
   renderTheme();
   updateCloseLabel();
   render();
@@ -2072,7 +2072,10 @@ function performUndoable(message, mutate) {
     notes: recordChanges(notesBefore, data.notes || []),
   };
   const canUndo = Boolean(changes.things.length || changes.subjects.length || changes.notes.length);
-  if (canUndo) lastUndo = changes;
+  if (canUndo) {
+    undoStack.push(changes);
+    if (undoStack.length > 30) undoStack.shift();
+  }
   const pending = save();
   render();
   void pending.then((saved) => { if (saved) toast(message, { undo: canUndo }); });
@@ -2080,12 +2083,13 @@ function performUndoable(message, mutate) {
 }
 
 function undoLastAction() {
-  if (!lastUndo) return;
-  const things = undoRecordChanges(data.things, lastUndo.things);
-  const subjects = undoRecordChanges(data.subjects, lastUndo.subjects);
-  const notes = undoRecordChanges(data.notes || [], lastUndo.notes || []);
-  lastUndo = null;
+  if (!undoStack.length) return;
+  const entry = undoStack.pop();
+  const things = undoRecordChanges(data.things, entry.things);
+  const subjects = undoRecordChanges(data.subjects, entry.subjects);
+  const notes = undoRecordChanges(data.notes || [], entry.notes || []);
   if (!things || !subjects || !notes) {
+    undoStack = [];
     toast('Ese cambio ya no se puede deshacer porque el elemento se modificó después.');
     blockView.refresh();
     return;
@@ -2174,7 +2178,7 @@ function wire() {
     if (interfaceLocks) return;
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
     const key = event.key.toLowerCase();
-    if (key === 'z' && lastUndo && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+    if (key === 'z' && undoStack.length && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
       event.preventDefault();
       undoLastAction();
     } else if (key === 'f' && searchDialog.open) {
