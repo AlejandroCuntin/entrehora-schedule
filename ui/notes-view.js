@@ -1063,10 +1063,15 @@ export function renderNotesView(container, ctx) {
       renderLines(insertAt + 1, 0);
     };
 
+    let canvasMouseDownEmpty = false;
+    canvas.onmousedown = (ev) => {
+      canvasMouseDownEmpty = ev.target === canvas || ev.target === linesHost;
+    };
     canvas.onclick = (ev) => {
-      if (ev.target === canvas || ev.target === linesHost) {
+      if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost)) {
         focusLine(lines.length - 1, 'end');
       }
+      canvasMouseDownEmpty = false;
     };
 
     canvas.append(titleWrap, linesHost);

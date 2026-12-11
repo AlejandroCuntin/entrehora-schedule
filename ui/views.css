@@ -6283,3 +6283,18 @@ select.settings-select:not(.block-category-select) {
   line-height: 1.45;
   vertical-align: middle;
 }
+
+/* Selección de texto fluida y visible dentro del editor de Notas */
+.note-editor-title,
+.note-line-input,
+.note-table-cell-input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-editor-title::selection,
+.note-line-input::selection,
+.note-table-cell-input::selection {
+  background: color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--ink);
+}
