@@ -109,3 +109,28 @@ test('NOTE_TYPES y normalizeAgenda preservan los tipos semánticos de notas', ()
   assert.equal(normalized.notes[0].icon, 'movies');
   assert.equal(normalized.notes[1].icon, 'gym');
 });
+
+test('parseNoteLines y serializeNoteLines conservan tablas Markdown junto con texto y casillas', () => {
+  const raw = [
+    '## Rutina',
+    '| Ejercicio | Series | Peso |',
+    '| --- | --- | --- |',
+    '| Press banca | 4x8 | 70 kg |',
+    '| Dominadas | 4x10 | Libre |',
+    '- [ ] Estirar al terminar',
+  ].join('\n');
+  const parsed = parseNoteLines(raw);
+  assert.deepEqual(parsed, [
+    { type: 'heading', checked: false, text: 'Rutina' },
+    {
+      type: 'table',
+      rows: [
+        ['Ejercicio', 'Series', 'Peso'],
+        ['Press banca', '4x8', '70 kg'],
+        ['Dominadas', '4x10', 'Libre'],
+      ],
+    },
+    { type: 'todo', checked: false, text: 'Estirar al terminar' },
+  ]);
+  assert.equal(serializeNoteLines(parsed), raw);
+});

@@ -4,6 +4,7 @@ const CHECK_BOX_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="non
 const HEADING_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"></path><path d="M18 4v16"></path><path d="M6 12h12"></path></svg>';
 const BULLET_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"></circle></svg>';
 const DIVIDER_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line></svg>';
+const TABLE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="4" x2="9" y2="20"></line><line x1="15" y1="4" x2="15" y2="20"></line></svg>';
 const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
 const TICK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
@@ -113,29 +114,89 @@ const TODO_LINE_RE = /^-\s*\[([ xX])\]\s?(.*)$/;
 const HEADING_LINE_RE = /^#{1,3}\s+(.*)$/;
 const BULLET_LINE_RE = /^[-*]\s+(.*)$/;
 const DIVIDER_LINE_RE = /^-{3,}$/;
+const TABLE_ROW_RE = /^\|.*\|$/;
+const TABLE_SEP_RE = /^\|(?:\s*:?-{2,}:?\s*\|)+$/;
 
 const TODO_SHORTCUT_RE = /^(?:-\s*)?\[\s?\]\s(.*)$/;
 const HEADING_SHORTCUT_RE = /^#{1,3}\s(.*)$/;
 const BULLET_SHORTCUT_RE = /^[-*]\s(.*)$/;
 
+function splitTableRow(line) {
+  const inner = line.trim().slice(1, -1);
+  const cells = [];
+  let current = '';
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] === '\\' && inner[i + 1] === '|') {
+      current += '|';
+      i += 1;
+    } else if (inner[i] === '|') {
+      cells.push(current.trim().replace(/<br\s*\/?>/gi, '\n'));
+      current = '';
+    } else {
+      current += inner[i];
+    }
+  }
+  cells.push(current.trim().replace(/<br\s*\/?>/gi, '\n'));
+  return cells;
+}
+
+function escapeTableCell(value) {
+  return String(value ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+}
+
 export function parseNoteLines(content) {
   const raw = String(content ?? '');
   if (!raw) return [{ type: 'text', checked: false, text: '' }];
-  return raw.split(/\r?\n/).map((line) => {
+  const rawLines = raw.split(/\r?\n/);
+  const result = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const line = rawLines[i];
+    if (TABLE_ROW_RE.test(line.trim())) {
+      const rows = [];
+      let j = i;
+      while (j < rawLines.length && TABLE_ROW_RE.test(rawLines[j].trim())) {
+        const trimmed = rawLines[j].trim();
+        if (!TABLE_SEP_RE.test(trimmed)) {
+          rows.push(splitTableRow(trimmed));
+        }
+        j += 1;
+      }
+      if (rows.length) {
+        const cols = Math.max(1, ...rows.map((r) => r.length));
+        const normalized = rows.map((r) => {
+          const copy = r.slice(0, cols);
+          while (copy.length < cols) copy.push('');
+          return copy;
+        });
+        result.push({ type: 'table', rows: normalized });
+        i = j - 1;
+        continue;
+      }
+    }
     const todo = TODO_LINE_RE.exec(line);
-    if (todo) return { type: 'todo', checked: todo[1].toLowerCase() === 'x', text: todo[2] };
-    if (DIVIDER_LINE_RE.test(line.trim())) return { type: 'divider', checked: false, text: '' };
+    if (todo) { result.push({ type: 'todo', checked: todo[1].toLowerCase() === 'x', text: todo[2] }); continue; }
+    if (DIVIDER_LINE_RE.test(line.trim())) { result.push({ type: 'divider', checked: false, text: '' }); continue; }
     const heading = HEADING_LINE_RE.exec(line);
-    if (heading) return { type: 'heading', checked: false, text: heading[1] };
+    if (heading) { result.push({ type: 'heading', checked: false, text: heading[1] }); continue; }
     const bullet = BULLET_LINE_RE.exec(line);
-    if (bullet) return { type: 'bullet', checked: false, text: bullet[1] };
-    return { type: 'text', checked: false, text: line };
-  });
+    if (bullet) { result.push({ type: 'bullet', checked: false, text: bullet[1] }); continue; }
+    result.push({ type: 'text', checked: false, text: line });
+  }
+  return result.length ? result : [{ type: 'text', checked: false, text: '' }];
 }
 
 export function serializeNoteLines(lines) {
   if (!Array.isArray(lines) || !lines.length) return '';
   return lines.map((line) => {
+    if (line.type === 'table') {
+      const rows = Array.isArray(line.rows) && line.rows.length ? line.rows : [['', '']];
+      const cols = Math.max(1, ...rows.map((r) => r.length));
+      const padRow = (r) => Array.from({ length: cols }, (_, c) => escapeTableCell(r[c] ?? ''));
+      const header = `| ${padRow(rows[0]).join(' | ')} |`;
+      const sep = `| ${Array.from({ length: cols }, () => '---').join(' | ')} |`;
+      const body = rows.slice(1).map((r) => `| ${padRow(r).join(' | ')} |`);
+      return [header, sep, ...body].join('\n');
+    }
     if (line.type === 'todo') return `- [${line.checked ? 'x' : ' '}] ${line.text ?? ''}`;
     if (line.type === 'heading') return `## ${line.text ?? ''}`;
     if (line.type === 'bullet') return `- ${line.text ?? ''}`;
@@ -319,7 +380,93 @@ export function renderNotesView(container, ctx) {
     const bulletBtn = makeFormatBtn(BULLET_SVG, 'Lista', 'Lista con viñetas (también - + espacio)');
     const checkBtnTool = makeFormatBtn(CHECK_BOX_SVG, 'Casilla', 'Casilla de verificación (también [] + espacio)');
     const dividerBtn = makeFormatBtn(DIVIDER_SVG, 'Separador', 'Insertar línea separadora');
-    formatGroup.append(headingBtn, bulletBtn, checkBtnTool, dividerBtn);
+
+    const tableWrapBtn = el('div', 'note-table-picker-wrap');
+    const tableBtn = makeFormatBtn(TABLE_SVG, 'Tabla', 'Insertar tabla (arrastra para elegir filas y columnas)');
+    tableBtn.setAttribute('aria-haspopup', 'dialog');
+    tableBtn.setAttribute('aria-expanded', 'false');
+
+    const tablePicker = el('div', 'note-table-picker');
+    tablePicker.hidden = true;
+    const TABLE_MAX_ROWS = 6;
+    const TABLE_MAX_COLS = 6;
+    let pickRows = 2;
+    let pickCols = 2;
+    let isDraggingGrid = false;
+
+    const pickerGrid = el('div', 'note-table-grid');
+    const pickerCells = [];
+    const pickerLabel = el('div', 'note-table-picker-label', '2 × 2');
+
+    const updateGridHighlight = (r, c) => {
+      pickRows = r;
+      pickCols = c;
+      pickerLabel.textContent = `${r} × ${c}`;
+      for (const cell of pickerCells) {
+        const active = Number(cell.dataset.r) <= r && Number(cell.dataset.c) <= c;
+        cell.classList.toggle('is-active', active);
+      }
+    };
+
+    const closeTablePicker = () => {
+      tablePicker.hidden = true;
+      isDraggingGrid = false;
+      tableBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    let onInsertTable = null;
+    const commitTablePick = (r, c) => {
+      closeTablePicker();
+      onInsertTable?.(r, c);
+    };
+
+    for (let r = 1; r <= TABLE_MAX_ROWS; r += 1) {
+      for (let c = 1; c <= TABLE_MAX_COLS; c += 1) {
+        const cell = el('button', 'note-table-cell-opt');
+        cell.type = 'button';
+        cell.dataset.r = String(r);
+        cell.dataset.c = String(c);
+        cell.setAttribute('aria-label', `Tabla de ${r} filas por ${c} columnas`);
+        cell.onmouseenter = () => updateGridHighlight(r, c);
+        cell.onmousedown = (ev) => {
+          ev.preventDefault();
+          isDraggingGrid = true;
+          updateGridHighlight(r, c);
+        };
+        cell.onmouseup = (ev) => {
+          ev.preventDefault();
+          if (isDraggingGrid) commitTablePick(r, c);
+        };
+        cell.onclick = (ev) => {
+          ev.stopPropagation();
+          commitTablePick(r, c);
+        };
+        pickerCells.push(cell);
+        pickerGrid.append(cell);
+      }
+    }
+    updateGridHighlight(2, 2);
+    tablePicker.append(pickerGrid, pickerLabel);
+
+    tableBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      const willOpen = tablePicker.hidden;
+      tablePicker.hidden = !willOpen;
+      tableBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) {
+        updateGridHighlight(2, 2);
+        const onOutside = (e) => {
+          if (!tableWrapBtn.contains(e.target)) {
+            closeTablePicker();
+            document.removeEventListener('click', onOutside, true);
+          }
+        };
+        document.addEventListener('click', onOutside, true);
+      }
+    };
+    tableWrapBtn.append(tableBtn, tablePicker);
+
+    formatGroup.append(headingBtn, bulletBtn, checkBtnTool, tableWrapBtn, dividerBtn);
 
     const tools = el('div', 'note-editor-tools');
 
@@ -479,7 +626,7 @@ export function renderNotesView(container, ctx) {
 
     const focusLine = (index, caret = 'end') => {
       let targetIdx = index;
-      while (targetIdx >= 0 && targetIdx < lines.length && lines[targetIdx].type === 'divider') {
+      while (targetIdx >= 0 && targetIdx < lines.length && (lines[targetIdx].type === 'divider' || lines[targetIdx].type === 'table')) {
         targetIdx += index < focusedIndex ? -1 : 1;
       }
       const target = linesHost.children[targetIdx]?.querySelector('.note-line-input');
@@ -489,11 +636,95 @@ export function renderNotesView(container, ctx) {
       target.setSelectionRange(pos, pos);
     };
 
-    const renderLines = (focusIdx = null, caret = 'end') => {
+    const renderLines = (focusIdx = null, caret = 'end', focusTableCell = null) => {
       if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
       linesHost.replaceChildren();
 
       lines.forEach((line, idx) => {
+        if (line.type === 'table') {
+          const tableCard = el('div', 'note-table-wrap');
+          const tableEl = el('table', 'note-table');
+          const tbody = el('tbody');
+
+          line.rows.forEach((rowCells, rIdx) => {
+            const tr = el('tr', rIdx === 0 ? 'note-table-head-row' : '');
+            rowCells.forEach((cellVal, cIdx) => {
+              const td = el(rIdx === 0 ? 'th' : 'td', 'note-table-cell');
+              const ta = el('textarea', 'note-table-cell-input');
+              ta.rows = 1;
+              ta.value = cellVal;
+              ta.placeholder = rIdx === 0 ? `Columna ${cIdx + 1}` : '…';
+              ta.dataset.tr = String(rIdx);
+              ta.dataset.tc = String(cIdx);
+              ta.onfocus = () => { focusedIndex = idx; };
+              ta.oninput = () => {
+                line.rows[rIdx][cIdx] = ta.value;
+                autoResizeLine(ta);
+                persistLines(false);
+              };
+              ta.onblur = () => persistLines(true);
+              td.append(ta);
+              tr.append(td);
+            });
+            tbody.append(tr);
+          });
+          tableEl.append(tbody);
+
+          const actions = el('div', 'note-table-actions');
+          const addRowBtn = el('button', 'note-table-act-btn', '+ Fila');
+          addRowBtn.type = 'button';
+          addRowBtn.onclick = () => {
+            const cols = line.rows[0]?.length || 2;
+            line.rows.push(Array.from({ length: cols }, () => ''));
+            persistLines(true);
+            renderLines(null, 'end', { lineIdx: idx, r: line.rows.length - 1, c: 0 });
+          };
+          const addColBtn = el('button', 'note-table-act-btn', '+ Columna');
+          addColBtn.type = 'button';
+          addColBtn.onclick = () => {
+            for (const r of line.rows) r.push('');
+            persistLines(true);
+            renderLines(null, 'end', { lineIdx: idx, r: 0, c: line.rows[0].length - 1 });
+          };
+          actions.append(addRowBtn, addColBtn);
+
+          if (line.rows.length > 1) {
+            const rmRowBtn = el('button', 'note-table-act-btn', '− Fila');
+            rmRowBtn.type = 'button';
+            rmRowBtn.onclick = () => {
+              line.rows.pop();
+              persistLines(true);
+              renderLines(null);
+            };
+            actions.append(rmRowBtn);
+          }
+          if ((line.rows[0]?.length || 0) > 1) {
+            const rmColBtn = el('button', 'note-table-act-btn', '− Col');
+            rmColBtn.type = 'button';
+            rmColBtn.onclick = () => {
+              for (const r of line.rows) r.pop();
+              persistLines(true);
+              renderLines(null);
+            };
+            actions.append(rmColBtn);
+          }
+
+          const rmTableBtn = el('button', 'note-table-act-btn note-table-rm-btn', '×');
+          rmTableBtn.type = 'button';
+          rmTableBtn.title = 'Eliminar tabla';
+          rmTableBtn.setAttribute('aria-label', 'Eliminar tabla');
+          rmTableBtn.onclick = () => {
+            lines.splice(idx, 1);
+            persistLines(true);
+            renderLines(Math.max(0, idx - 1), 'end');
+          };
+          actions.append(rmTableBtn);
+
+          tableCard.append(tableEl, actions);
+          linesHost.append(tableCard);
+          return;
+        }
+
         if (line.type === 'divider') {
           const divRow = el('div', 'note-line note-line-divider');
           const hr = el('hr', 'note-divider-rule');
@@ -661,6 +892,14 @@ export function renderNotesView(container, ctx) {
                 renderLines(idx - 1, 0);
                 return;
               }
+              if (lines[idx - 1].type === 'table') {
+                const prevTable = lines[idx - 1];
+                const lastR = prevTable.rows.length - 1;
+                const lastC = (prevTable.rows[lastR]?.length || 1) - 1;
+                const cellEl = linesHost.children[idx - 1]?.querySelector(`textarea[data-tr="${lastR}"][data-tc="${lastC}"]`);
+                cellEl?.focus();
+                return;
+              }
               const prev = lines[idx - 1];
               const caretPos = prev.text.length;
               prev.text += line.text;
@@ -684,13 +923,38 @@ export function renderNotesView(container, ctx) {
       });
 
       requestAnimationFrame(() => {
-        for (const ta of linesHost.querySelectorAll('.note-line-input')) autoResizeLine(ta);
-        if (focusIdx != null) focusLine(focusIdx, caret);
+        for (const ta of linesHost.querySelectorAll('.note-line-input, .note-table-cell-input')) autoResizeLine(ta);
+        if (focusTableCell) {
+          const cellEl = linesHost.children[focusTableCell.lineIdx]?.querySelector(`textarea[data-tr="${focusTableCell.r}"][data-tc="${focusTableCell.c}"]`);
+          cellEl?.focus();
+        } else if (focusIdx != null) {
+          focusLine(focusIdx, caret);
+        }
       });
     };
 
+    onInsertTable = (rowsCount, colsCount) => {
+      const r = Math.max(1, Math.min(12, rowsCount));
+      const c = Math.max(1, Math.min(10, colsCount));
+      const tableBlock = {
+        type: 'table',
+        rows: Array.from({ length: r }, () => Array.from({ length: c }, () => '')),
+      };
+      const insertAt = focusedIndex >= 0 && focusedIndex < lines.length ? focusedIndex + 1 : lines.length;
+      const cur = lines[focusedIndex];
+      if (cur && cur.type === 'text' && !cur.text.trim()) {
+        lines.splice(focusedIndex, 1, tableBlock, { type: 'text', checked: false, text: '' });
+        persistLines(true);
+        renderLines(null, 'end', { lineIdx: focusedIndex, r: 0, c: 0 });
+      } else {
+        lines.splice(insertAt, 0, tableBlock, { type: 'text', checked: false, text: '' });
+        persistLines(true);
+        renderLines(null, 'end', { lineIdx: insertAt, r: 0, c: 0 });
+      }
+    };
+
     const applyLineType = (targetType) => {
-      if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider') {
+      if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider' && lines[focusedIndex].type !== 'table') {
         const cur = lines[focusedIndex];
         if (cur.type === targetType) {
           if (targetType === 'heading') {
