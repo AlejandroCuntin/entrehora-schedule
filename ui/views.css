@@ -5811,8 +5811,7 @@ select.settings-select:not(.block-category-select) {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 2px 2px 4px;
-  border-bottom: 1px solid var(--rule);
+  padding: 2px 2px 0;
 }
 
 .tasks-inbox-dot {
