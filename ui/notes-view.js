@@ -608,6 +608,27 @@ export function renderNotesView(container, ctx) {
     let lines = parseNoteLines(activeNote.content);
     const linesHost = el('div', 'note-lines');
     let focusedIndex = -1;
+    let dragAnchorIdx = null;
+    const selectedLines = new Set();
+
+    const syncSelectedClasses = () => {
+      [...linesHost.children].forEach((child, i) => {
+        child.classList.toggle('is-selected', selectedLines.has(i));
+      });
+    };
+
+    const clearMultiSelection = () => {
+      if (!selectedLines.size) return;
+      selectedLines.clear();
+      syncSelectedClasses();
+    };
+
+    const getSelectedIndices = () => [...selectedLines].sort((a, b) => a - b);
+
+    const onGlobalMouseUp = () => {
+      dragAnchorIdx = null;
+    };
+    window.addEventListener('mouseup', onGlobalMouseUp);
 
     const noteUndo = [];
     const noteRedo = [];
@@ -653,6 +674,54 @@ export function renderNotesView(container, ctx) {
 
     const onNoteKeydown = (ev) => {
       if (container.hidden || !wrap.isConnected || document.querySelector('dialog[open]')) return;
+      if (selectedLines.size) {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          clearMultiSelection();
+          return;
+        }
+        if (ev.key === 'Backspace' || ev.key === 'Delete') {
+          ev.preventDefault();
+          const idxs = getSelectedIndices();
+          const first = idxs[0];
+          for (let k = idxs.length - 1; k >= 0; k -= 1) lines.splice(idxs[k], 1);
+          if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
+          clearMultiSelection();
+          persistLines(true);
+          renderLines(Math.min(first, lines.length - 1), 0);
+          return;
+        }
+        if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+          const key = ev.key.toLowerCase();
+          if (key === 'c' || key === 'x') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const idxs = getSelectedIndices();
+            const copied = idxs.map((i) => {
+              const item = lines[i];
+              if (!item) return '';
+              if (item.type === 'table') return serializeNoteLines([item]);
+              if (item.type === 'divider') return '---';
+              return item.text ?? '';
+            }).join('\n');
+            void navigator.clipboard.writeText(copied).catch(() => {});
+            if (key === 'x') {
+              const first = idxs[0];
+              for (let k = idxs.length - 1; k >= 0; k -= 1) lines.splice(idxs[k], 1);
+              if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
+              clearMultiSelection();
+              persistLines(true);
+              renderLines(Math.min(first, lines.length - 1), 0);
+            } else {
+              saveStatus.textContent = `${idxs.length} líneas copiadas`;
+              setTimeout(() => {
+                if (saveStatus.textContent.endsWith('copiadas')) saveStatus.textContent = 'Guardado automáticamente';
+              }, 1400);
+            }
+            return;
+          }
+        }
+      }
       if (shortcuts?.undo === false) return;
       if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
       const key = ev.key.toLowerCase();
@@ -660,6 +729,7 @@ export function renderNotesView(container, ctx) {
         if (!noteUndo.length) return;
         ev.preventDefault();
         ev.stopPropagation();
+        clearMultiSelection();
         const prev = noteUndo.pop();
         noteRedo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
         applyHistorySnapshot(prev, 'Deshecho');
@@ -667,13 +737,17 @@ export function renderNotesView(container, ctx) {
         if (!noteRedo.length) return;
         ev.preventDefault();
         ev.stopPropagation();
+        clearMultiSelection();
         const next = noteRedo.pop();
         noteUndo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
         applyHistorySnapshot(next, 'Rehecho');
       }
     };
     window.addEventListener('keydown', onNoteKeydown, true);
-    container._noteUndoCleanup = () => window.removeEventListener('keydown', onNoteKeydown, true);
+    container._noteUndoCleanup = () => {
+      window.removeEventListener('keydown', onNoteKeydown, true);
+      window.removeEventListener('mouseup', onGlobalMouseUp);
+    };
 
     copyBtn.onclick = async () => {
       const textToCopy = [titleInput.value.trim(), serializeNoteLines(lines)].filter(Boolean).join('\n\n');
@@ -817,6 +891,25 @@ export function renderNotesView(container, ctx) {
           line.checked ? 'is-checked' : '',
         ].filter(Boolean).join(' ');
         const row = el('div', cls);
+
+        row.onmousedown = (ev) => {
+          if (ev.button !== 0 || ev.target.closest('button')) return;
+          clearMultiSelection();
+          dragAnchorIdx = idx;
+        };
+        row.onmouseenter = (ev) => {
+          if (dragAnchorIdx == null || !(ev.buttons & 1)) return;
+          if (idx === dragAnchorIdx && !selectedLines.size) return;
+          window.getSelection()?.removeAllRanges();
+          if (document.activeElement && linesHost.contains(document.activeElement)) {
+            document.activeElement.blur();
+          }
+          selectedLines.clear();
+          const from = Math.min(dragAnchorIdx, idx);
+          const to = Math.max(dragAnchorIdx, idx);
+          for (let k = from; k <= to; k += 1) selectedLines.add(k);
+          syncSelectedClasses();
+        };
 
         if (line.type === 'todo') {
           const checkBtn = el('button', `note-check-box${line.checked ? ' is-checked' : ''}`);
@@ -1020,6 +1113,23 @@ export function renderNotesView(container, ctx) {
     };
 
     const applyLineType = (targetType) => {
+      if (selectedLines.size) {
+        const idxs = getSelectedIndices();
+        let changed = false;
+        for (const i of idxs) {
+          const item = lines[i];
+          if (!item || item.type === 'divider' || item.type === 'table') continue;
+          item.type = targetType;
+          item.checked = false;
+          changed = true;
+        }
+        clearMultiSelection();
+        if (changed) {
+          persistLines(true);
+          renderLines(idxs[0], 'end');
+        }
+        return;
+      }
       if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider' && lines[focusedIndex].type !== 'table') {
         const cur = lines[focusedIndex];
         if (cur.type === targetType) {
@@ -1066,6 +1176,7 @@ export function renderNotesView(container, ctx) {
     let canvasMouseDownEmpty = false;
     canvas.onmousedown = (ev) => {
       canvasMouseDownEmpty = ev.target === canvas || ev.target === linesHost;
+      if (canvasMouseDownEmpty) clearMultiSelection();
     };
     canvas.onclick = (ev) => {
       if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost)) {

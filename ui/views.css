@@ -6298,3 +6298,8 @@ select.settings-select:not(.block-category-select) {
   background: color-mix(in srgb, var(--accent) 36%, transparent);
   color: var(--ink);
 }
+
+.note-line.is-selected {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
