@@ -199,10 +199,8 @@ export function renderTasksView(container, ctx) {
   const colMain = el('div', 'tasks-col-main');
   const secBlocks = el('section', 'tasks-section');
   const blocksWithTasks = scheduleBlocks.filter((b) => pendingParents.has(b.id));
-  const totalBlockTasks = blocksWithTasks.reduce((sum, block) => sum + linkedByBlock.get(block.id).length, 0);
   const blkHead = el('div', 'tasks-section-head');
   blkHead.append(el('h3', '', 'En tus bloques'));
-  if (totalBlockTasks) blkHead.append(el('span', 'tasks-count', String(totalBlockTasks)));
   secBlocks.append(blkHead);
 
   if (!blocksWithTasks.length) {
@@ -294,7 +292,6 @@ export function renderTasksView(container, ctx) {
   const secLoose = el('section', 'tasks-section');
   const looseHead = el('div', 'tasks-section-head');
   looseHead.append(el('h3', '', 'Bandeja general'));
-  if (looseTasks.length) looseHead.append(el('span', 'tasks-count', String(looseTasks.length)));
   secLoose.append(looseHead);
 
   if (!looseTasks.length) {
