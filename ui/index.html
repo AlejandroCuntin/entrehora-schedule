@@ -363,6 +363,54 @@
             </div>
           </section>
 
+          <section class="settings-card settings-card-full" id="syncSettingsCard">
+            <div class="sync-card-head">
+              <div class="settings-item-info">
+                <h3 class="settings-card-title">Sincronización en la nube (PC ↔ Móvil)</h3>
+                <span class="settings-item-desc" id="syncStatusDetail">Conecta tu proyecto gratuito de Supabase para mantener horario, tareas, categorías y notas sincronizados al instante.</span>
+              </div>
+              <span class="sync-badge" id="syncStatusBadge" data-status="disconnected">Sin conectar</span>
+            </div>
+            <form id="syncForm" class="sync-form" novalidate>
+              <div class="sync-fields-grid">
+                <label class="sync-field">
+                  <span class="settings-item-label">URL de Supabase</span>
+                  <input id="syncUrl" type="url" class="settings-input" placeholder="https://tu-proyecto.supabase.co" autocomplete="off" />
+                </label>
+                <label class="sync-field">
+                  <span class="settings-item-label">Anon Key (clave pública)</span>
+                  <input id="syncAnonKey" type="password" class="settings-input" placeholder="eyJhbGciOiJIUzI1NiIs..." autocomplete="off" />
+                </label>
+                <label class="sync-field">
+                  <span class="settings-item-label">Correo</span>
+                  <input id="syncEmail" type="email" class="settings-input" placeholder="tu@correo.com" autocomplete="email" />
+                </label>
+                <label class="sync-field">
+                  <span class="settings-item-label">Contraseña</span>
+                  <input id="syncPassword" type="password" class="settings-input" placeholder="••••••••" autocomplete="current-password" />
+                </label>
+              </div>
+              <div class="settings-inline-actions sync-actions">
+                <button type="submit" class="primary-btn" id="syncConnectBtn">Conectar y sincronizar</button>
+                <button type="button" class="add-cancel-btn" id="syncSignupBtn">Crear cuenta</button>
+                <button type="button" class="add-cancel-btn" id="syncNowBtn" hidden>Sincronizar ahora</button>
+                <button type="button" class="add-cancel-btn" id="syncSignOutBtn" hidden>Cerrar sesión</button>
+              </div>
+            </form>
+            <details class="sync-setup-details">
+              <summary>Cómo configurarlo en 2 minutos (Supabase gratis)</summary>
+              <ol class="sync-setup-steps">
+                <li>Crea un proyecto gratis en <strong>supabase.com</strong> y copia tu <strong>Project URL</strong> y <strong>anon public key</strong> (Project Settings → API).</li>
+                <li>Abre <strong>SQL Editor</strong> en Supabase, pega este código y pulsa <strong>Run</strong>:</li>
+              </ol>
+              <div class="sync-sql-box">
+                <pre id="syncSqlSnippet" class="sync-sql-pre"></pre>
+                <button type="button" class="add-cancel-btn sync-sql-copy" id="copySyncSqlBtn">Copiar SQL</button>
+              </div>
+              <p class="settings-item-desc">3. Introduce los mismos datos aquí y en la app del móvil (elige "Crear cuenta" la primera vez y luego "Conectar y sincronizar"). Las credenciales se guardan solo en cada dispositivo, nunca en tus copias de seguridad.</p>
+            </details>
+          </section>
+
           <section class="settings-card settings-card-full">
             <div class="settings-backup-row">
               <div class="settings-item-info">

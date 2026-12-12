@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entrehora-pwa-v1';
+const CACHE_NAME = 'entrehora-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './app.js',
   './web-bridge.js',
   './sync-merge.js',
+  './sync-client.js',
   './dates.js',
   './settings.js',
   './notes-view.js',

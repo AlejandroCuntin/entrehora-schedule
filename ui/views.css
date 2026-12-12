@@ -6468,3 +6468,135 @@ select.settings-select:not(.block-category-select) {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* --- Sincronización en la nube (Ajustes) --- */
+.sync-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.sync-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--graphite);
+}
+
+.sync-badge[data-status="synced"] {
+  border-color: color-mix(in srgb, #4ade80 35%, var(--edge));
+  color: var(--ink);
+}
+.sync-badge[data-status="synced"]::before { background: #4ade80; }
+
+.sync-badge[data-status="syncing"]::before { background: var(--accent); }
+
+.sync-badge[data-status="offline"]::before { background: #f59e0b; }
+
+.sync-badge[data-status="error"] {
+  border-color: color-mix(in srgb, var(--danger, #e57373) 45%, var(--edge));
+}
+.sync-badge[data-status="error"]::before { background: var(--danger, #e57373); }
+
+.sync-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sync-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.sync-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sync-field .settings-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sync-setup-details {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.sync-setup-details summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sync-setup-steps {
+  margin: 10px 0 8px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sync-sql-box {
+  position: relative;
+  margin: 8px 0 10px;
+}
+
+.sync-sql-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.sync-sql-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 768px) {
+  .sync-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
