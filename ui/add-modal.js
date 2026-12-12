@@ -25,7 +25,6 @@ const BLOCK_COLOR_PRESETS = ['#4C86B8', '#4E8F74', '#6E75C4', '#9E5A7B', '#4A8C9
 
 const KINDS = [
   { id: 'tarea', label: 'Normal', dot: 'var(--normal-color)', hint: 'Clase, estudio, gimnasio o cita habitual' },
-  { id: 'entrega', label: 'Prioritario', dot: 'var(--amber)', hint: 'Entrega o bloque prioritario (se destaca en ámbar y avisa al abrir)' },
   { id: 'examen', label: 'Examen', dot: 'var(--lacre)', hint: 'Examen o evaluación (se destaca en rojo y avisa al abrir)' },
 ];
 
@@ -513,7 +512,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
   }
 
   function syncKinds() {
-    const effective = state.kind === 'examen' ? 'examen' : state.kind === 'entrega' ? 'entrega' : 'tarea';
+    const effective = state.kind === 'examen' ? 'examen' : 'tarea';
     for (const [id, btn] of kindBtns) {
       const active = id === effective;
       btn.classList.toggle('active', active);
@@ -602,7 +601,7 @@ export function createAddModal({ getSubjects, getDefaultMinutes = () => 60, onSa
     const payload = {
       text,
       kind,
-      ink: start != null || kind === 'entrega' || kind === 'examen',
+      ink: start != null || kind === 'examen',
       protected: kind === 'hueco' || (state.editing?.kind === kind && Boolean(state.editing.protected)),
       day,
       start,

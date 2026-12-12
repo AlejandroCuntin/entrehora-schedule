@@ -83,6 +83,7 @@ export function normalizeAgenda(data) {
     notificationSettings: normalizeNotifications(data.notificationSettings),
     things: data.things.map((item) => {
       const fixed = { ...item };
+      if (fixed.kind === 'entrega') fixed.kind = 'tarea';
       if (item.blockId && !parents.has(item.blockId)) fixed.blockId = null;
       if (item.seriesId && !parents.has(item.seriesId)) fixed.seriesId = null;
       if (legacyTime(item.start)) {

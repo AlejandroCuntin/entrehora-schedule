@@ -89,10 +89,9 @@ export function createBlockView({
     dialog.replaceChildren();
     const body = el('div', 'block-detail-body');
 
-    const currentKind = block.kind === 'examen' ? 'examen' : block.kind === 'entrega' ? 'entrega' : 'tarea';
+    const currentKind = block.kind === 'examen' ? 'examen' : 'tarea';
     const KIND_INFO = {
       tarea: { label: 'Normal', dot: 'var(--normal-color)', cls: 'is-normal' },
-      entrega: { label: 'Prioritario', dot: 'var(--amber)', cls: 'is-priority' },
       examen: { label: 'Examen', dot: 'var(--lacre)', cls: 'is-exam' },
     }[currentKind];
 

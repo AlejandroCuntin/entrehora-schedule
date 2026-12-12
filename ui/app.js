@@ -782,7 +782,7 @@ function openTaskForm({ task, blocks = [] }) {
   }
 
   const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
-  let selectedKind = (task?.kind === 'examen' || task?.kind === 'entrega') ? task.kind : 'tarea';
+  let selectedKind = task?.kind === 'examen' ? 'examen' : 'tarea';
   const syncTaskKind = () => {
     for (const btn of kindBtns) {
       const active = btn.dataset.taskKind === selectedKind;
