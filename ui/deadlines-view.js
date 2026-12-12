@@ -31,14 +31,12 @@ export function collectDeadlines(data, today = D.ymd(new Date())) {
   const things = data?.things || [];
   const { subjects, parentOf, isArchived } = agendaContext(data, today);
   const examBlocks = [];
-  const priorityBlocks = [];
   const examTasks = [];
-  const priorityTasks = [];
   const completed = [];
 
   for (const item of things) {
     if (item.draft) continue;
-    if (item.kind !== 'examen' && item.kind !== 'entrega') continue;
+    if (item.kind !== 'examen') continue;
 
     const parent = parentOf(item);
     const isBlock = Boolean(!item.blockId && (item.day || item.repeat));
@@ -66,21 +64,17 @@ export function collectDeadlines(data, today = D.ymd(new Date())) {
       jumpBlockId,
     };
     if (isCompleted) completed.push(entry);
-    else if (item.kind === 'examen') (isBlock ? examBlocks : examTasks).push(entry);
-    else (isBlock ? priorityBlocks : priorityTasks).push(entry);
+    else (isBlock ? examBlocks : examTasks).push(entry);
   }
 
   examBlocks.sort(sortByDate);
-  priorityBlocks.sort(sortByDate);
   examTasks.sort(sortByDate);
-  priorityTasks.sort(sortByDate);
   completed.sort((a, b) => String(b.item.struckAt || '').localeCompare(String(a.item.struckAt || ''))
     || sortByDate(a, b));
 
   const exams = [...examBlocks, ...examTasks].sort(sortByDate);
-  const priorities = [...priorityBlocks, ...priorityTasks].sort(sortByDate);
 
-  return { examBlocks, priorityBlocks, examTasks, priorityTasks, exams, priorities, completed };
+  return { examBlocks, examTasks, exams, completed };
 }
 
 function formatCountdown(dd) {
@@ -124,7 +118,7 @@ export function renderDeadlinesView(container, ctx) {
   const scrollTop = container.scrollTop;
   container.replaceChildren();
 
-  const { examBlocks, priorityBlocks, examTasks, priorityTasks, completed } = collectDeadlines(data, today);
+  const { examBlocks, examTasks } = collectDeadlines(data, today);
 
   const root = el('div', 'deadlines-view tasks-clean-page');
 
@@ -132,7 +126,7 @@ export function renderDeadlinesView(container, ctx) {
   const titleWrap = el('div', 'tasks-header-title');
   titleWrap.append(
     el('h2', '', 'Importante'),
-    el('p', 'tasks-subtitle', 'Todos tus exámenes y entregas prioritarias ordenados por fecha.'),
+    el('p', 'tasks-subtitle', 'Todos tus bloques y tareas de exámenes ordenados por fecha.'),
   );
   const addBtn = el('button', 'tasks-add-btn', '+ Nuevo examen');
   addBtn.type = 'button';
@@ -143,8 +137,7 @@ export function renderDeadlinesView(container, ctx) {
 
   const makeRow = (entry) => {
     const { item, date, diffDays, subject, isBlock, isCompleted } = entry;
-    const isExam = item.kind === 'examen';
-    const row = el('article', `deadline-row ${isExam ? 'is-exam' : 'is-priority'}${isCompleted ? ' is-completed' : ''}`);
+    const row = el('article', `deadline-row is-exam${isCompleted ? ' is-completed' : ''}`);
     row.dataset.taskId = item.id;
 
     const chk = el('button', `task-subcheck${isCompleted ? ' is-checked' : ''}`);
@@ -165,7 +158,7 @@ export function renderDeadlinesView(container, ctx) {
     const titleLine = el('div', 'deadline-title-line');
     titleLine.append(el('span', `deadline-title${isCompleted ? ' task-title-struck' : ''}`, item.text));
     if (isCompleted) {
-      titleLine.append(el('span', `task-kind-tag ${isExam ? 'task-kind-exam' : 'task-kind-priority'}`, isExam ? 'Examen' : 'Prioritario'));
+      titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
     }
     if (subject && subject.name.trim().toLowerCase() !== item.text.trim().toLowerCase()) {
       const catTag = el('span', 'deadline-cat-tag');
@@ -228,9 +221,7 @@ export function renderDeadlinesView(container, ctx) {
   const workspace = el('div', 'deadlines-workspace');
   workspace.append(
     makeColumnSection('Bloques de exámenes', examBlocks, 'No tienes bloques de exámenes pendientes.'),
-    makeColumnSection('Bloques prioritarios', priorityBlocks, 'No tienes bloques prioritarios pendientes.'),
     makeColumnSection('Tareas de exámenes', examTasks, 'No tienes tareas de exámenes pendientes.'),
-    makeColumnSection('Tareas prioritarias', priorityTasks, 'No tienes tareas prioritarias pendientes.'),
   );
   root.append(workspace);
 

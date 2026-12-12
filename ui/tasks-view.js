@@ -34,14 +34,12 @@ export function groupPendingTasksByBlock(items) {
 
 export function groupInboxTasksByKind(tasks) {
   const exams = [];
-  const priorities = [];
   const normal = [];
   for (const task of tasks) {
     if (task.kind === 'examen') exams.push(task);
-    else if (task.kind === 'entrega') priorities.push(task);
     else normal.push(task);
   }
-  return { exams, priorities, normal };
+  return { exams, normal };
 }
 
 export function splitBlocksBySchedule(blocks, today) {
@@ -133,7 +131,6 @@ export function renderTasksView(container, ctx) {
     const titleLine = el('div', 'task-clean-head');
     titleLine.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
     if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
-    else if (task.kind === 'entrega') titleLine.append(el('span', 'task-kind-tag task-kind-priority', 'Prioritario'));
     if (parentBlock?.repeat) {
       if (task.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
         titleLine.append(el('span', 'block-subscope-tag', `Todos los ${WEEKDAY_PLURAL[task.repeat.days[0]]}`));
@@ -183,9 +180,7 @@ export function renderTasksView(container, ctx) {
         const subj = b.subject ? subjects.get(b.subject) : null;
         const color = b.kind === 'examen'
           ? 'var(--lacre)'
-          : b.kind === 'entrega'
-            ? 'var(--amber)'
-            : (b.color || subj?.color || 'var(--normal-color)');
+          : (b.color || subj?.color || 'var(--normal-color)');
         return { id: b.id, label: b.text, meta: formatBlockMeta(b), color };
       }),
   });
@@ -210,8 +205,7 @@ export function renderTasksView(container, ctx) {
       const subj = block.subject ? subjects.get(block.subject) : null;
       const linked = linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
-      const isPrio = block.kind === 'entrega';
-      const color = isExam ? 'var(--lacre)' : isPrio ? 'var(--amber)' : (block.color || subj?.color || 'var(--normal-color)');
+      const color = isExam ? 'var(--lacre)' : (block.color || subj?.color || 'var(--normal-color)');
 
       const group = el('article', 'task-block-group has-tasks');
       group.dataset.taskId = block.id;
@@ -223,7 +217,6 @@ export function renderTasksView(container, ctx) {
       const titleLine = el('div', 'task-title-line');
       titleLine.append(el('span', 'task-block-title', block.text));
       if (isExam) titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
-      else if (isPrio) titleLine.append(el('span', 'task-kind-tag task-kind-priority', 'Prioritario'));
       info.append(titleLine);
 
       const metaStr = formatBlockMeta(block);
@@ -301,7 +294,6 @@ export function renderTasksView(container, ctx) {
     const inboxGroups = el('div', 'tasks-inbox-groups');
     const sections = [
       { label: 'Exámenes', dot: 'var(--lacre)', list: grouped.exams, empty: 'Sin exámenes pendientes.' },
-      { label: 'Prioritarios', dot: 'var(--amber)', list: grouped.priorities, empty: 'Sin tareas prioritarias.' },
       { label: 'Normal', dot: 'var(--normal-color)', list: grouped.normal, empty: 'Sin tareas normales.' },
     ];
     for (const sec of sections) {

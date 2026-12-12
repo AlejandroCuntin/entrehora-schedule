@@ -1,6 +1,6 @@
 import { addDaysYmd, isDone, minutesOf, nextOccurrence, occursOn, timedSegments, ymd } from './dates.js';
 
-const isDeadline = ({ kind }) => kind === 'examen' || kind === 'entrega';
+const isDeadline = ({ kind }) => kind === 'examen';
 export const isInboxItem = (item) => !item.blockId && (item.kind === 'nota'
   || (!item.day && !item.repeat && !['habito', 'objetivo', 'hueco'].includes(item.kind)));
 const normalized = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

@@ -1326,13 +1326,11 @@ function renderMonth(page) {
       const done = D.isDone(t, occurrenceDay);
       const s = subj(t.subject);
       const linked = index().childrenForDay(t, occurrenceDay);
-      const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : t.kind === 'entrega' ? ' priority' : ''}`);
+      const pill = el('button', `month-pill${done ? ' struck' : ''}${t.kind === 'examen' ? ' exam' : ''}`);
       pill.type = 'button';
       const blockColor = t.kind === 'examen'
         ? 'var(--lacre)'
-        : t.kind === 'entrega'
-          ? 'var(--amber)'
-          : (t.color || s?.color || 'var(--normal-color)');
+        : (t.color || s?.color || 'var(--normal-color)');
       pill.style.setProperty('--c', blockColor);
 
       pill.append(el('span', 'month-pill-title', `${t.text}${occurrenceDay !== day ? ' (continúa)' : ''}`));
@@ -1504,7 +1502,6 @@ function thingEl(t, day, ctx) {
   const s = subj(t.subject);
   const cls = ['thing', t.ink ? 'ink' : 'pencil', t.kind];
   if (t.kind === 'examen') cls.push('exam');
-  else if (t.kind === 'entrega') cls.push('priority');
   if (done) cls.push('struck');
   // emborronado: tareas a lápiz que se han quedado atrás sin tachar
   if (day && ctx && !done && !t.ink && t.kind === 'tarea') {
