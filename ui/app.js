@@ -471,6 +471,12 @@ function switchTab(tab) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-current', on ? 'page' : 'false');
   }
+  for (const btn of document.querySelectorAll('.mobile-nav-btn[data-mobile-tab]')) {
+    const mtab = btn.dataset.mobileTab;
+    const on = mtab === tab || (mtab === 'tasks' && isOrganizing && tab !== 'notes');
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-current', on ? 'page' : 'false');
+  }
   if (tab === 'schedule') {
     renderPage();
     if (enteringSchedule) scrollToCurrentHour();
@@ -2262,6 +2268,11 @@ function wire() {
   for (const btn of document.querySelectorAll('.page-tab[data-tab]')) {
     btn.onclick = () => switchTab(btn.dataset.tab);
   }
+  for (const btn of document.querySelectorAll('.mobile-nav-btn[data-mobile-tab]')) {
+    btn.onclick = () => switchTab(btn.dataset.mobileTab);
+  }
+  const mobileAdd = $('#mobileAddBtn');
+  if (mobileAdd) mobileAdd.onclick = addBlock;
 
   // selector Día / Semana / Mes
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
