@@ -2215,14 +2215,14 @@ function wire() {
       window.renglon?.win?.toggleFullscreen();
       return;
     }
-    if ($('#openingReminder')?.open) return;
+    if ($('#openingReminder')?.open || document.querySelector('dialog[open]')) return;
     if (activeTab !== 'schedule') return;
     if (!shortcutOn('navigateDates')) return;
     const a = document.activeElement;
-    if (a?.closest('input, dialog, button, select, textarea, [contenteditable="true"]')) return;
+    if (a?.closest('input, select, textarea, [contenteditable="true"]')) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    if (e.key === 'ArrowRight') return stepView(1);
-    if (e.key === 'ArrowLeft') return stepView(-1);
+    if (e.key === 'ArrowRight') { e.preventDefault(); return stepView(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); return stepView(-1); }
   });
   const openingReminder = $('#openingReminder');
   openingReminder.addEventListener('cancel', (event) => {
