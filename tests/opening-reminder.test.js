@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openingPending } from '../ui/opening-reminder.js';
 
-test('avisa de devoluciones y entregas pendientes, incluida la forma imperativa', () => {
+test('avisa de devoluciones y exámenes pendientes, incluida la forma imperativa', () => {
   const pending = openingPending([
-    { kind: 'entrega', text: 'Memoria', day: '2026-12-03' },
+    { kind: 'examen', text: 'Parcial', day: '2026-12-03' },
     { kind: 'tarea', text: 'Devuelve el libro' },
     { kind: 'tarea', text: 'Devolver la cámara', struck: true },
     { kind: 'tarea', text: 'Ir a comprar' },
   ], '2026-12-02');
-  assert.deepEqual(pending.map(({ text }) => text), ['Devuelve el libro', 'Memoria']);
+  assert.deepEqual(pending.map(({ text }) => text), ['Devuelve el libro', 'Parcial']);
 });
 
 test('omite una aparición completada hoy y avanza una devolución semanal ya hecha', () => {
@@ -35,7 +35,6 @@ test('muestra solo exámenes dentro de los próximos 20 días', () => {
     { id: 'near', text: 'Examen cercano', kind: 'examen', day: '2026-12-22' },
     { id: 'edge', text: 'Examen día 20', kind: 'examen', day: '2026-12-31' },
     { id: 'far', text: 'Examen lejano', kind: 'examen', day: '2027-01-01' },
-    { id: 'prioFar', text: 'Entrega lejana', kind: 'entrega', day: '2027-01-15' },
   ], '2026-12-11');
-  assert.deepEqual(pending.map(({ id }) => id), ['near', 'edge', 'prioFar']);
+  assert.deepEqual(pending.map(({ id }) => id), ['near', 'edge']);
 });

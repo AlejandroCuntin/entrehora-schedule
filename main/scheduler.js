@@ -61,7 +61,7 @@ function reminderFor(thing, lead) {
     const date = dayTime(day, minutes);
     if (date) return { date, day, minutes, advance: 0, type: 'reminder' };
   }
-  if (lead >= 0 && thing.ink && ['cita', 'examen', 'entrega', 'tarea'].includes(thing.kind)) {
+  if (lead >= 0 && thing.ink && ['cita', 'examen', 'tarea'].includes(thing.kind)) {
     const minutes = startMinutes(thing.start);
     if (minutes != null) {
       if (thing.repeat?.unit === 'weekdays') {

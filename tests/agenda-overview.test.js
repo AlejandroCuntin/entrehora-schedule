@@ -35,7 +35,7 @@ test('Hoy descarta bloques transcurridos y conserva subtareas de bloques ya comp
       { id: 'future-task', text: 'Tarea para mañana', kind: 'tarea', day: '2026-12-04' },
       { id: 'archived', text: 'Archivada', kind: 'tarea', subject: 'old' },
       { id: 'exam', text: 'Examen del lunes', kind: 'examen', day: today, repeat: { unit: 'weekdays', days: [1] } },
-      { id: 'far', text: 'Posterior', kind: 'entrega', day: '2026-12-11' },
+      { id: 'far', text: 'Posterior', kind: 'examen', day: '2026-12-11' },
     ],
   };
   const result = overviewForToday(data, new Date(2026, 11, 3, 10));
@@ -44,13 +44,13 @@ test('Hoy descarta bloques transcurridos y conserva subtareas de bloques ya comp
   assert.deepEqual(result.deadlines.map(({ id, day }) => [id, day]), [['exam', '2026-12-07']]);
 });
 
-test('la búsqueda encuentra como tareas las notas fechadas y las entregas sin fecha de la bandeja', () => {
+test('la búsqueda encuentra como tareas las notas fechadas y los exámenes sin fecha de la bandeja', () => {
   const data = {
     subjects: [],
     things: [
       { id: 'note', kind: 'nota', text: 'Consultar horarios', day: today },
-      { id: 'deadline', kind: 'entrega', text: 'Enviar el informe' },
-      { id: 'block', kind: 'entrega', text: 'Recoger documentación', day: today },
+      { id: 'deadline', kind: 'examen', text: 'Preparar examen oral' },
+      { id: 'block', kind: 'examen', text: 'Parcial redes', day: today },
     ],
   };
   const inboxIds = data.things.filter(isInboxItem).map(({ id }) => id);

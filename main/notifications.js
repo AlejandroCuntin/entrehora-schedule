@@ -17,8 +17,7 @@ function soundProfile(notification) {
   if (isExam) {
     return { scenario: 'reminder', sound: 'ms-winsoundevent:Notification.Reminder' };
   }
-  const isPriority = notification.kind === 'entrega'
-    || notification.type === 'missed'
+  const isPriority = notification.type === 'missed'
     || notification.type === 'reminder';
   if (isPriority) {
     return { scenario: 'reminder', sound: 'ms-winsoundevent:Notification.Mail' };
@@ -74,7 +73,7 @@ function description(notification) {
   }
   const { id, day, text, start, kind } = notification;
   const title = notification.type === 'appointment'
-    ? (kind === 'examen' ? `Examen a las ${hhmm(start)}` : kind === 'entrega' ? `Prioritario · ${hhmm(start)}` : `Próximo bloque · ${hhmm(start)}`)
+    ? (kind === 'examen' ? `Examen a las ${hhmm(start)}` : `Próximo bloque · ${hhmm(start)}`)
     : 'Recordatorio de Entrehora';
   return {
     title,
