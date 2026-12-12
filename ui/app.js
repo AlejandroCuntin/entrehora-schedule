@@ -22,6 +22,8 @@ import { setupBackupSettings } from './backup-settings.js';
 import { setupHelpSettings } from './help-settings.js';
 import { createCalendarIndex } from './calendar-index.js';
 import { autoCompletePassedBlocks, isBlockTimePassed } from './auto-complete.js';
+import { stampAgendaChanges } from './sync-merge.js';
+import { createSyncClient, SUPABASE_SETUP_SQL } from './sync-client.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -50,6 +52,8 @@ let undoStack = [];
 let searchLimit = 60;
 let backupSettings;
 let calendarIndex;
+let lastStampedSnapshot = null;
+let syncClient = null;
 const index = () => calendarIndex ||= createCalendarIndex(data);
 let agendaOperation = null;
 let interfaceLocks = 0;
@@ -93,12 +97,14 @@ async function acceptRestoredData(restored) {
   data = restored;
   data.settings = normalizeSettings(data.settings);
   data.notificationSettings = normalizeNotifications(data.notificationSettings);
+  lastStampedSnapshot = structuredClone(data);
   calendarIndex = null;
   undoStack = [];
   renderTheme();
   updateCloseLabel();
   render();
   await syncSettingsPage();
+  syncClient?.schedulePush();
 }
 
 const todayStr = () => D.ymd(new Date());
@@ -217,9 +223,108 @@ const persistence = createPersistence({
   },
 });
 const save = (options) => {
+  if (data && !options?.fromRemote) {
+    data = stampAgendaChanges(lastStampedSnapshot, data);
+    lastStampedSnapshot = structuredClone(data);
+  }
   calendarIndex = null;
-  return persistence.save(options);
+  const result = persistence.save(options);
+  if (!options?.fromRemote) syncClient?.schedulePush();
+  return result;
 };
+
+function renderSyncStatus(state = syncClient?.getState()) {
+  if (!state) return;
+  const badge = $('#syncStatusBadge');
+  const detail = $('#syncStatusDetail');
+  const urlInput = $('#syncUrl');
+  const keyInput = $('#syncAnonKey');
+  const emailInput = $('#syncEmail');
+  const nowBtn = $('#syncNowBtn');
+  const outBtn = $('#syncSignOutBtn');
+  const connectBtn = $('#syncConnectBtn');
+  const signupBtn = $('#syncSignupBtn');
+  const labels = {
+    disconnected: 'Sin conectar',
+    idle: 'Conectado',
+    syncing: 'Sincronizando…',
+    synced: 'Sincronizado',
+    offline: 'Sin conexión',
+    error: 'Error',
+  };
+  if (badge) {
+    badge.dataset.status = state.status || 'disconnected';
+    badge.textContent = labels[state.status] || 'Sin conectar';
+  }
+  if (detail) {
+    if (state.status === 'error' || state.status === 'offline') {
+      detail.textContent = state.message || 'No se pudo sincronizar.';
+    } else if (state.connected) {
+      const timeTxt = state.lastSyncedAt
+        ? ` · Última sincronización ${new Date(state.lastSyncedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
+        : '';
+      detail.textContent = `Conectado como ${state.email}${timeTxt}. Los cambios se actualizan solos entre PC y móvil.`;
+    } else {
+      detail.textContent = state.message && state.message !== 'Sin conectar' && state.message !== 'Sesión cerrada'
+        ? state.message
+        : 'Conecta tu proyecto gratuito de Supabase para mantener horario, tareas, categorías y notas sincronizados al instante.';
+    }
+  }
+  if (urlInput && document.activeElement !== urlInput && !urlInput.value && state.url) urlInput.value = state.url;
+  if (keyInput && document.activeElement !== keyInput && !keyInput.value && state.anonKey) keyInput.value = state.anonKey;
+  if (emailInput && document.activeElement !== emailInput && !emailInput.value && state.email) emailInput.value = state.email;
+  if (nowBtn) nowBtn.hidden = !state.connected;
+  if (outBtn) outBtn.hidden = !state.connected;
+  if (connectBtn) connectBtn.textContent = state.connected ? 'Reconectar' : 'Conectar y sincronizar';
+  if (signupBtn) signupBtn.hidden = state.connected;
+}
+
+function wireSyncSettings() {
+  const sqlEl = $('#syncSqlSnippet');
+  if (sqlEl) sqlEl.textContent = SUPABASE_SETUP_SQL;
+  const copyBtn = $('#copySyncSqlBtn');
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard?.writeText(SUPABASE_SETUP_SQL);
+        toast('SQL copiado al portapapeles.');
+      } catch {
+        toast('Selecciona y copia el bloque SQL manualmente.');
+      }
+    };
+  }
+  const submitAuth = async (mode) => {
+    const res = await syncClient.signIn({
+      url: $('#syncUrl')?.value,
+      anonKey: $('#syncAnonKey')?.value,
+      email: $('#syncEmail')?.value,
+      password: $('#syncPassword')?.value,
+      mode,
+    });
+    if (res.ok) {
+      if ($('#syncPassword')) $('#syncPassword').value = '';
+      toast(res.needsConfirmation ? res.message : 'Sincronización activada.');
+    } else if (res.error) {
+      toast(res.error);
+    }
+  };
+  $('#syncForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void submitAuth('signin');
+  });
+  $('#syncSignupBtn')?.addEventListener('click', () => {
+    void submitAuth('signup');
+  });
+  $('#syncNowBtn')?.addEventListener('click', async () => {
+    const res = await syncClient.syncNow();
+    if (res.ok) toast('Agenda sincronizada.');
+    else if (res.error) toast(res.error);
+  });
+  $('#syncSignOutBtn')?.addEventListener('click', () => {
+    syncClient.signOut();
+    toast('Sesión de sincronización cerrada.');
+  });
+}
 
 // ======================================================================
 // arranque
@@ -228,6 +333,25 @@ async function init() {
   data = await window.renglon.load();
   data.settings = normalizeSettings(data.settings);
   data.notificationSettings = normalizeNotifications(data.notificationSettings);
+  lastStampedSnapshot = structuredClone(data);
+  syncClient = createSyncClient({
+    getData: () => data,
+    onRemoteData: async (merged) => {
+      data = merged;
+      data.settings = normalizeSettings(data.settings);
+      data.notificationSettings = normalizeNotifications(data.notificationSettings);
+      lastStampedSnapshot = structuredClone(data);
+      calendarIndex = null;
+      await persistence.save({ immediate: true });
+      const editingNote = Boolean(document.activeElement?.closest?.('.note-editor-canvas'));
+      if (!dragging && !document.querySelector('dialog[open]') && !editingNote) {
+        renderTheme();
+        updateCloseLabel();
+        render();
+      }
+    },
+    onStatus: (st) => renderSyncStatus(st),
+  });
   window.renglon.onPrepareClose(async () => {
     closeUnlock ||= lockInterface();
     const unlock = closeUnlock;
@@ -236,6 +360,12 @@ async function init() {
       flushNoteSave();
       await agendaOperation;
       const saved = await persistence.flush();
+      if (saved && syncClient?.isConnected()) {
+        await Promise.race([
+          syncClient.syncNow().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      }
       if (!saved) release();
       return saved;
     } catch { release(); return false; }
@@ -330,6 +460,12 @@ async function init() {
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
   wire();
+  wireSyncSettings();
+  renderSyncStatus();
+  if (syncClient.isConnected()) {
+    void syncClient.syncNow();
+    syncClient.startAutoSync();
+  }
   backupSettings = setupBackupSettings({ flush: persistence.flush, acceptData: acceptRestoredData, toast, runExclusive: withAgendaLock });
   void setupHelpSettings(toast);
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
@@ -514,6 +650,7 @@ function confirmDeleteSubject(s) {
 
 async function syncSettingsPage() {
   void backupSettings?.refresh();
+  renderSyncStatus();
   $('#setName').value = data.settings.name || '';
   for (const [selector, value] of [['#setDayStart', data.settings.dayStart], ['#setDayEnd', data.settings.dayEnd]]) {
     const select = $(selector);
