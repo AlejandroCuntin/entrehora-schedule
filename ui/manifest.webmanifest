@@ -1,0 +1,24 @@
+{
+  "name": "Entrehora",
+  "short_name": "Entrehora",
+  "description": "Tu semana en claro — horario, tareas y notas sincronizadas.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
+  "icons": [
+    {
+      "src": "../assets/identidad/entrehora/entrehora.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../assets/identidad/entrehora/icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
