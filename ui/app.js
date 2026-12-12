@@ -19,6 +19,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './s
 import { setupBackupSettings } from './backup-settings.js';
 import { setupHelpSettings } from './help-settings.js';
 import { createCalendarIndex } from './calendar-index.js';
+import { autoCompletePassedBlocks, isBlockTimePassed } from './auto-complete.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, txt) => {
@@ -332,6 +333,7 @@ async function init() {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }
+  if (autoCompletePassedBlocks(data)) void save();
   switchTab('schedule');
   render();
   scrollToCurrentHour();
@@ -420,6 +422,8 @@ function updateNowIndicator() {
 
 function tick() {
   if (document.hidden || dragging) return;
+  const autoChanged = data ? autoCompletePassedBlocks(data) : false;
+  if (autoChanged) void save();
   const t = todayStr();
   if (t !== lastToday) {           // ha pasado la medianoche
     if (viewDate === lastToday) {
@@ -427,6 +431,10 @@ function tick() {
       viewMonday = D.ymd(D.mondayOf(D.fromYmd(t)));
     }
     lastToday = t;
+    render();
+    return;
+  }
+  if (autoChanged) {
     render();
     return;
   }
@@ -1800,6 +1808,7 @@ function openReminder({ day, id }) {
       btn.classList.toggle('active', btn.dataset.range === viewMode);
     }
   }
+  if (autoCompletePassedBlocks(data)) void save();
   switchTab('schedule');
   render();
   requestAnimationFrame(() => {
@@ -2115,6 +2124,17 @@ function changeCompletion(item, day) {
     toggleStrike(item, day);
     if (!isBlock) return;
     const targetDay = day || item.day || null;
+    if (!item.repeat) {
+      if (done && isBlockTimePassed(item, targetDay)) item.autoSkip = true;
+      else if (!done) delete item.autoSkip;
+    } else if (targetDay) {
+      if (done && isBlockTimePassed(item, targetDay)) {
+        item.autoSkipDates ||= [];
+        if (!item.autoSkipDates.includes(targetDay)) item.autoSkipDates.push(targetDay);
+      } else if (!done && Array.isArray(item.autoSkipDates)) {
+        item.autoSkipDates = item.autoSkipDates.filter((d) => d !== targetDay);
+      }
+    }
     const nowIso = new Date().toISOString();
     const blockIds = new Set([item.id, ...(item.seriesId ? [item.seriesId] : [])]);
     for (const sub of data.things) {
