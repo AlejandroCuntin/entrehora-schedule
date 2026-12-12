@@ -6312,3 +6312,159 @@ select.settings-select:not(.block-category-select) {
 :root[data-env="web"] #app {
   padding-top: env(safe-area-inset-top, 0px);
 }
+
+/* ======================================================================
+   Modo móvil responsive (<= 768px) — sin afectar al escritorio
+   ====================================================================== */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    height: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 8px env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--paper-2) 94%, transparent);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--rule);
+  }
+
+  .mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 48px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    font-weight: 450;
+    cursor: pointer;
+    transition: color 130ms ease, background-color 130ms ease;
+  }
+
+  .mobile-nav-btn.active {
+    color: var(--accent);
+  }
+
+  .mobile-nav-add {
+    width: 44px;
+    height: 44px;
+    margin-inline: auto;
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  #app {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #head {
+    padding: 10px 12px 6px;
+  }
+
+  .head-bar {
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .brand img {
+    width: 112px;
+    height: auto;
+  }
+
+  .head-right {
+    display: none;
+  }
+
+  .week {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .organize-nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 4px 12px 8px;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+
+  .organize-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .organize-search-btn {
+    margin-left: auto;
+    flex: none;
+  }
+
+  #tasksView > .tasks-view,
+  #deadlinesView > .deadlines-view,
+  #notesView > .notes-view,
+  #subjectsView > #subjectsPanel,
+  .settings-page {
+    padding: 8px 12px 28px;
+  }
+
+  .tasks-workspace,
+  .deadlines-workspace,
+  .settings-grid,
+  .settings-shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .note-editor-bar {
+    gap: 8px;
+    padding: 8px 0 10px;
+  }
+
+  .note-format-group {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .note-editor-canvas {
+    padding: 16px 14px 24px;
+    min-height: calc(100vh - 240px);
+  }
+
+  .note-table-wrap {
+    overflow-x: auto;
+  }
+
+  .note-table {
+    min-width: 360px;
+  }
+
+  dialog.clean-dialog,
+  #taskDialog,
+  #noteDialog {
+    width: calc(100vw - 20px);
+    max-width: none;
+    max-height: calc(100vh - 28px);
+  }
+
+  .note-type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
