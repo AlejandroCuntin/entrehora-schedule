@@ -1,5 +1,6 @@
 import { fromYmd, ymd } from '../ui/dates.js';
 import { normalizeSettings, normalizeNotifications } from '../ui/settings.js';
+import { normalizeSyncMeta } from '../ui/sync-merge.js';
 
 const record = (value) => value && typeof value === 'object' && !Array.isArray(value);
 const validId = (id) => typeof id === 'string' && id.trim().length > 0;
@@ -93,6 +94,7 @@ export function normalizeAgenda(data) {
       return fixed;
     }),
     notes,
+    syncMeta: normalizeSyncMeta(data.syncMeta),
     habits: Array.isArray(data.habits) ? data.habits : [],
     habitLog: record(data.habitLog)
       ? Object.fromEntries(Object.entries(data.habitLog).filter(([day, ids]) => validDay(day) && Array.isArray(ids)))
