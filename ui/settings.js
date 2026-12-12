@@ -4,7 +4,6 @@ export const DEFAULT_SHORTCUTS = Object.freeze({
   newBlock: true,
   fullscreen: true,
   navigateDates: true,
-  quickAdd: true,
   noteMarkdown: true,
 });
 

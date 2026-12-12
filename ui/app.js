@@ -2230,12 +2230,6 @@ function wire() {
     void closeOpeningReminder();
   });
   openingReminder.addEventListener('close', () => { $('#openingAnnouncement').textContent = ''; });
-  $('#page').addEventListener('keydown', (event) => {
-    if (!shortcutOn('quickAdd')) return;
-    if (event.target !== $('#page') || !['Enter', 'Insert'].includes(event.key)) return;
-    event.preventDefault();
-    addBlock();
-  });
   $('#page').addEventListener('wheel', (event) => {
     if (viewMode === 'month' || !event.cancelable || event.ctrlKey || event.shiftKey
       || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
