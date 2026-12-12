@@ -1,3 +1,5 @@
+import { ensureWebBridge } from './web-bridge.js';
+ensureWebBridge();
 import * as D from './dates.js';
 import { rng } from './ink.js';
 import { planningContext } from './planning.js';

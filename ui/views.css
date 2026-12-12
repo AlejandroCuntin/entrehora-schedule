@@ -6303,3 +6303,12 @@ select.settings-select:not(.block-category-select) {
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
+
+/* Ocultar controles exclusivos de escritorio Windows cuando corre en modo Web/PWA */
+:root[data-env="web"] .win-titlebar {
+  display: none;
+}
+
+:root[data-env="web"] #app {
+  padding-top: env(safe-area-inset-top, 0px);
+}
