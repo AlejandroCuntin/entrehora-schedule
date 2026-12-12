@@ -81,11 +81,23 @@ export function autoCompletePassedBlocks(data, now = new Date()) {
 
     // Bloque recurrente: marca la aparición de hoy cuando pasa su hora de fin
     if (D.occursOn(block, today) && nowMin >= endMin && !D.isDone(block, today)) {
-      if (Array.isArray(block.autoSkipDates) && block.autoSkipDates.includes(today)) continue;
-      block.doneDates ||= [];
-      block.doneDates.push(today);
-      markSubtasksDone(things, block, today, nowIso);
-      changed = true;
+      if (!Array.isArray(block.autoSkipDates) || !block.autoSkipDates.includes(today)) {
+        block.doneDates ||= [];
+        block.doneDates.push(today);
+        markSubtasksDone(things, block, today, nowIso);
+        changed = true;
+      }
+    }
+
+    // Subtareas de un solo día ya pasadas dentro de un bloque recurrente
+    const skipDates = new Set(Array.isArray(block.autoSkipDates) ? block.autoSkipDates : []);
+    for (const sub of things) {
+      if (sub.blockId !== block.id || sub.draft || sub.struck || sub.repeat || !sub.day) continue;
+      if (sub.day < today && !skipDates.has(sub.day)) {
+        sub.struck = true;
+        sub.struckAt = nowIso;
+        changed = true;
+      }
     }
   }
 

@@ -42,15 +42,63 @@ export function groupInboxTasksByKind(tasks) {
   return { exams, normal };
 }
 
-export function splitBlocksBySchedule(blocks, today) {
+function taskAppliesOnDay(task, day) {
+  if (task.struck || (day && D.isDone(task, day))) return false;
+  if (task.repeat) return Boolean(day && D.occursOn(task, day));
+  if (task.day) return task.day === day;
+  return true;
+}
+
+function nextUpcomingTaskDay(block, tasks, today) {
+  const tomorrow = D.addDaysYmd(today, 1);
+  const blockNextAfterToday = block.repeat
+    ? D.nextOccurrence(block, tomorrow, { pending: true })
+    : (block.day && block.day > today ? block.day : null);
+
+  let best = null;
+  for (const t of tasks) {
+    let candidate = null;
+    if (t.repeat) {
+      candidate = D.nextOccurrence(t, tomorrow, { pending: true });
+    } else if (t.day) {
+      candidate = t.day > today ? t.day : null;
+    } else {
+      candidate = blockNextAfterToday;
+    }
+    if (candidate && (!best || candidate < best)) best = candidate;
+  }
+  return best;
+}
+
+export function splitBlocksBySchedule(blocks, today, linkedByBlock = null) {
   const todayBlocks = [];
   const upcomingBlocks = [];
   for (const block of blocks) {
-    const nextDay = D.nextOccurrence(block, today, { pending: true });
+    const tasks = linkedByBlock?.get(block.id) || null;
     const doneToday = D.isDone(block, today);
-    const isToday = !doneToday && (nextDay === today || D.occursOn(block, today));
-    if (isToday) todayBlocks.push({ block, nextDay: today });
-    else upcomingBlocks.push({ block, nextDay: nextDay || block.day || null });
+    const occursToday = !doneToday && (D.occursOn(block, today) || D.nextOccurrence(block, today, { pending: true }) === today);
+
+    if (tasks) {
+      const todayTasks = occursToday ? tasks.filter((t) => taskAppliesOnDay(t, today)) : [];
+      if (todayTasks.length) {
+        todayBlocks.push({ block, nextDay: today, tasks: todayTasks });
+      }
+      const futureDay = nextUpcomingTaskDay(block, tasks, today);
+      if (futureDay) {
+        const futureTasks = tasks.filter((t) => (t.day && !t.repeat ? t.day >= futureDay : taskAppliesOnDay(t, futureDay)));
+        if (futureTasks.length && (!todayTasks.length || futureTasks.some((t) => !todayTasks.includes(t)))) {
+          upcomingBlocks.push({ block, nextDay: futureDay, tasks: futureTasks });
+        }
+      }
+      continue;
+    }
+
+    if (occursToday) {
+      todayBlocks.push({ block, nextDay: today });
+    } else {
+      const nextDay = D.nextOccurrence(block, D.addDaysYmd(today, 1), { pending: true });
+      if (nextDay && nextDay > today) upcomingBlocks.push({ block, nextDay });
+    }
   }
   const byTime = (a, b) => {
     const da = a.nextDay || '9999-99-99';
@@ -201,9 +249,9 @@ export function renderTasksView(container, ctx) {
   if (!blocksWithTasks.length) {
     secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes dentro de bloques del horario.'));
   } else {
-    const makeBlockCard = ({ block, nextDay }) => {
+    const makeBlockCard = ({ block, nextDay, tasks }) => {
       const subj = block.subject ? subjects.get(block.subject) : null;
-      const linked = linkedByBlock.get(block.id);
+      const linked = tasks || linkedByBlock.get(block.id);
       const isExam = block.kind === 'examen';
       const color = isExam ? 'var(--lacre)' : (block.color || subj?.color || 'var(--normal-color)');
 
@@ -219,7 +267,13 @@ export function renderTasksView(container, ctx) {
       if (isExam) titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
       info.append(titleLine);
 
-      const metaStr = formatBlockMeta(block);
+      const metaBits = [];
+      if (nextDay) metaBits.push(D.prettyDay(nextDay, today));
+      if (block.start != null) {
+        const end = block.minutes ? `–${D.endTimeLabel(block.start + block.minutes)}` : '';
+        metaBits.push(`${D.hhmm(block.start)}${end}`);
+      }
+      const metaStr = metaBits.length ? metaBits.join(' · ') : formatBlockMeta(block);
       if (metaStr) {
         const metaLine = el('div', 'task-meta');
         const dateWrap = el('span', 'task-date-wrap');
@@ -252,7 +306,7 @@ export function renderTasksView(container, ctx) {
       return group;
     };
 
-    const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today);
+    const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today, linkedByBlock);
     const blockSections = el('div', 'tasks-inbox-groups');
     const buckets = [
       { label: 'Hoy', dot: 'var(--accent)', items: todayBlocks, empty: 'Sin bloques con tareas hoy.' },

@@ -59,3 +59,29 @@ test('splitBlocksBySchedule saca de Hoy un bloque recurrente cuya aparición de 
   assert.equal(upcomingBlocks.length, 1);
   assert.equal(upcomingBlocks[0].nextDay, '2026-12-17');
 });
+
+
+test('splitBlocksBySchedule excluye bloques recurrentes cuyas únicas tareas son de días ya pasados', async () => {
+  const { splitBlocksBySchedule } = await import('../ui/tasks-view.js');
+  const gym = {
+    id: 'gym',
+    text: 'GYM',
+    day: '2026-12-11',
+    start: 825,
+    repeat: { unit: 'weekdays', days: [5] },
+  };
+  const exam = {
+    id: 'seg',
+    text: 'Seguridad Informática',
+    day: '2026-12-22',
+    start: 540,
+  };
+  const linked = new Map([
+    ['gym', [{ id: 't1', text: 'Tríceps', blockId: 'gym', day: '2026-12-11', struck: false }]],
+    ['seg', [{ id: 't2', text: 'Práctica 2', blockId: 'seg', day: null, struck: false }]],
+  ]);
+  const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule([gym, exam], '2026-12-12', linked);
+  assert.deepEqual(todayBlocks, []);
+  assert.deepEqual(upcomingBlocks.map((e) => e.block.id), ['seg']);
+  assert.equal(upcomingBlocks[0].nextDay, '2026-12-22');
+});
