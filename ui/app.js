@@ -178,6 +178,11 @@ function renderTheme() {
   if (customNormal) document.documentElement.style.setProperty('--normal-color', customNormal);
   else document.documentElement.style.removeProperty('--normal-color');
 
+  if (document.documentElement.dataset.env === 'web') {
+    const px = Math.max(11, Math.min(26, Number(data.settings.fontPx) || 14));
+    document.documentElement.style.zoom = px === 14 ? '' : String(px / 14);
+  }
+
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
   for (const [id, value] of [['themeDark', 'dark'], ['themeLight', 'light'], ['themeSystem', 'system']]) {
     const button = $(`#${id}`);
@@ -2454,6 +2459,7 @@ function wire() {
     }
     const inp = $('#setFontPx');
     if (inp && Number(inp.value) !== clamped) inp.value = String(clamped);
+    renderTheme();
     save();
   };
   for (const b of document.querySelectorAll('[data-font-px]')) {
