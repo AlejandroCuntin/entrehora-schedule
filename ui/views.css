@@ -4224,26 +4224,29 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .organize-nav {
   padding-inline: 4px;
 }
+#organizeView .tasks-subtitle {
+  display: none;
+}
 .tasks-topbar,
 .activities-view .tasks-header,
 .notes-view .tasks-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 0 0 16px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 0 14px;
   border-bottom: 1px solid var(--rule);
 }
 .tasks-topbar .tasks-header-title,
 .activities-view .tasks-header .tasks-header-title,
 .notes-view .tasks-header .tasks-header-title {
-  flex: 1 1 320px;
+  flex: 0 1 auto;
 }
 .tasks-topbar .tasks-add-btn,
 .activities-view .tasks-header .tasks-add-btn,
 .notes-view .tasks-header .tasks-add-btn {
-  margin-left: auto;
+  margin-left: 0;
   flex: none;
 }
 
