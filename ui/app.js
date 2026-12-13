@@ -180,7 +180,11 @@ function renderTheme() {
 
   if (document.documentElement.dataset.env === 'web') {
     const px = Math.max(11, Math.min(26, Number(data.settings.fontPx) || 14));
-    document.documentElement.style.zoom = px === 14 ? '' : String(px / 14);
+    if (window.innerWidth > 768) {
+      document.documentElement.style.zoom = px === 14 ? '' : String(px / 14);
+    } else {
+      document.documentElement.style.zoom = '';
+    }
   }
 
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
