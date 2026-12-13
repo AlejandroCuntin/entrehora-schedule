@@ -4235,8 +4235,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   align-items: center;
   justify-content: flex-start;
   gap: 14px;
-  padding: 0 0 14px;
-  border-bottom: 1px solid var(--rule);
+  padding: 0 0 8px;
+  border-bottom: 0;
 }
 .tasks-topbar .tasks-header-title,
 .activities-view .tasks-header .tasks-header-title,
@@ -6615,18 +6615,21 @@ select.settings-select:not(.block-category-select) {
   }
 
   .organize-nav {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding: 0 12px 4px;
-    gap: 4px;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: hidden;
+    padding: 0 8px 4px;
+    gap: 2px;
   }
 
   .organize-nav .page-tab {
     min-height: 34px;
     height: 34px;
-    padding: 0 10px;
+    padding: 0 4px;
     font-size: 13px;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
   }
 
   .organize-nav::-webkit-scrollbar {
