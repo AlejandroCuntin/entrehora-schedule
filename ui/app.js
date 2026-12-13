@@ -1556,9 +1556,9 @@ function renderPage() {
   }
   ruler.append(scale);
   const hours = Math.max(1, span() / 60);
-  const availH = page.clientHeight > 200 ? page.clientHeight - 86 : 0;
-  const pixelsPerHour = window.innerWidth <= 768
-    ? Math.max(54, Math.floor(availH / hours))
+  const availH = page.clientHeight > 160 ? page.clientHeight - 54 : 0;
+  const pixelsPerHour = window.innerWidth <= 768 && availH > 0
+    ? Math.max(24, Math.floor(availH / hours))
     : 48;
   page.style.setProperty('--time-height', `${hours * pixelsPerHour}px`);
   page.replaceChildren(ruler);

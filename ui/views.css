@@ -6452,13 +6452,68 @@ select.settings-select:not(.block-category-select) {
   }
 
   #scheduleView {
-    padding: 2px 6px 4px;
+    padding: 2px 4px 2px;
   }
 
   #page {
+    --ruler-width: 34px;
+    --time-inset: 10px;
+    --event-pad: 2px;
     height: 100%;
     min-height: 0;
     border-radius: 10px;
+    grid-template-columns: var(--ruler-width) repeat(var(--visible-days, 7), minmax(0, 1fr));
+  }
+
+  #page.mode-day {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  #page .time-heading {
+    padding: 6px 2px;
+    font-size: 9.5px;
+  }
+
+  #page .hour {
+    right: 3px;
+    font-size: 9.5px;
+  }
+
+  #page .day-header {
+    padding: 4px 2px;
+    text-align: center;
+  }
+
+  #page .dlabel {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+
+  #page .dnum {
+    font-size: 10px;
+  }
+
+  #page .day-count {
+    display: none;
+  }
+
+  #page .day-timeline {
+    padding-block: var(--time-inset) 10px;
+  }
+
+  #page .thing {
+    padding: 2px 3px;
+    font-size: 10px;
+  }
+
+  #page .track .t {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  #page .track .tm {
+    font-size: 9px;
+    line-height: 10px;
   }
 
   .organize-view {
