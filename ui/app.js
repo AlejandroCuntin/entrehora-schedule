@@ -477,8 +477,7 @@ async function init() {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }
-  const mobileRangeInit = $('#mobileRangeSelect');
-  if (mobileRangeInit) mobileRangeInit.value = viewMode;
+  syncMobileRangeUI(viewMode);
   if (autoCompletePassedBlocks(data)) void save();
   switchTab('schedule');
   render();
@@ -1381,14 +1380,24 @@ function openSearch() {
 
 const MONTH_LONG = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
+function syncMobileRangeUI(mode) {
+  const labels = { day: 'Día', week: 'Semana', month: 'Mes' };
+  const lbl = $('#mobileRangeLabel');
+  if (lbl) lbl.textContent = labels[mode] || 'Semana';
+  for (const opt of document.querySelectorAll('[data-mobile-range]')) {
+    const active = opt.dataset.mobileRange === mode;
+    opt.classList.toggle('active', active);
+    opt.setAttribute('aria-selected', String(active));
+  }
+}
+
 function setViewMode(mode) {
   const changed = mode !== viewMode;
   viewMode = mode;
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === mode);
   }
-  const mobileSel = $('#mobileRangeSelect');
-  if (mobileSel && mobileSel.value !== mode) mobileSel.value = mode;
+  syncMobileRangeUI(mode);
   render();
   if (changed) scrollToCurrentHour();
 }
@@ -2425,9 +2434,34 @@ function wire() {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.onclick = () => setViewMode(btn.dataset.range);
   }
-  $('#mobileRangeSelect')?.addEventListener('change', (ev) => {
-    setViewMode(ev.target.value);
-  });
+  const mobileRangeBtn = $('#mobileRangeBtn');
+  const mobileRangeMenu = $('#mobileRangeMenu');
+  const mobileRangeWrap = $('#mobileRangeWrap');
+  const closeMobileRangeMenu = () => {
+    if (!mobileRangeMenu || mobileRangeMenu.hidden) return;
+    mobileRangeMenu.hidden = true;
+    mobileRangeBtn?.setAttribute('aria-expanded', 'false');
+  };
+  if (mobileRangeBtn && mobileRangeMenu) {
+    mobileRangeBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      const opening = mobileRangeMenu.hidden;
+      mobileRangeMenu.hidden = !opening;
+      mobileRangeBtn.setAttribute('aria-expanded', String(opening));
+    };
+    for (const opt of document.querySelectorAll('[data-mobile-range]')) {
+      opt.onclick = () => {
+        setViewMode(opt.dataset.mobileRange);
+        closeMobileRangeMenu();
+      };
+    }
+    document.addEventListener('click', (ev) => {
+      if (mobileRangeWrap && !mobileRangeWrap.contains(ev.target)) closeMobileRangeMenu();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeMobileRangeMenu();
+    });
+  }
 
   // página de ajustes
   const setDayStart = $('#setDayStart');

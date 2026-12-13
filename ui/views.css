@@ -6317,7 +6317,7 @@ select.settings-select:not(.block-category-select) {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-.mobile-range-select {
+.mobile-range-wrap {
   display: none;
 }
 
@@ -6470,23 +6470,93 @@ select.settings-select:not(.block-category-select) {
     display: none;
   }
 
-  .mobile-range-select {
+  .mobile-range-wrap {
+    display: inline-flex;
+    position: relative;
+    flex: none;
+  }
+
+  .mobile-range-btn {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
     height: 34px;
-    padding: 0 26px 0 11px;
+    padding: 0 11px 0 13px;
     border-radius: 999px;
     border: 1px solid var(--edge);
-    background-color: var(--paper-2);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 9px center;
+    background: var(--paper-2);
     color: var(--ink);
     font-size: 13px;
     font-weight: 500;
-    appearance: none;
-    -webkit-appearance: none;
-    flex: none;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .mobile-range-btn[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--edge));
+    background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
+  }
+
+  .mobile-range-chevron {
+    color: var(--ink-soft);
+    transition: transform 150ms ease;
+  }
+
+  .mobile-range-btn[aria-expanded="true"] .mobile-range-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  .mobile-range-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 146px;
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--edge);
+    background: var(--paper-2);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .55);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 95;
+  }
+
+  .mobile-range-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 450;
+    text-align: left;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .mobile-range-option:hover,
+  .mobile-range-option:active {
+    background: var(--hover);
+    color: var(--ink);
+  }
+
+  .mobile-range-option.active {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+    font-weight: 550;
+  }
+
+  .mobile-range-opt-check {
+    font-size: 13px;
+    opacity: 0;
+  }
+
+  .mobile-range-option.active .mobile-range-opt-check {
+    opacity: 1;
   }
 
   #scheduleView {

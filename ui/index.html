@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=16" />
+  <link rel="stylesheet" href="views.css?v=17" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -47,11 +47,26 @@
             <button type="button" class="range-btn active" data-range="week">Semana</button>
             <button type="button" class="range-btn" data-range="month">Mes</button>
           </div>
-          <select id="mobileRangeSelect" class="mobile-range-select" aria-label="Vista del horario">
-            <option value="day">Día</option>
-            <option value="week">Semana</option>
-            <option value="month">Mes</option>
-          </select>
+          <div class="mobile-range-wrap" id="mobileRangeWrap">
+            <button type="button" id="mobileRangeBtn" class="mobile-range-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="mobileRangeMenu">
+              <span id="mobileRangeLabel">Semana</span>
+              <svg class="mobile-range-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div id="mobileRangeMenu" class="mobile-range-menu" role="listbox" aria-label="Vista del horario" hidden>
+              <button type="button" class="mobile-range-option" role="option" data-mobile-range="day" aria-selected="false">
+                <span class="mobile-range-opt-label">Día</span>
+                <span class="mobile-range-opt-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mobile-range-option active" role="option" data-mobile-range="week" aria-selected="true">
+                <span class="mobile-range-opt-label">Semana</span>
+                <span class="mobile-range-opt-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="mobile-range-option" role="option" data-mobile-range="month" aria-selected="false">
+                <span class="mobile-range-opt-label">Mes</span>
+                <span class="mobile-range-opt-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
         </nav>
         <nav class="page-tabs head-right" aria-label="Páginas">
           <button type="button" class="page-tab" id="newBlockBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+N" title="Añadir al horario (Ctrl+N)"><span aria-hidden="true">+</span> Añadir al horario</button>
