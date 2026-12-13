@@ -6526,6 +6526,10 @@ select.settings-select:not(.block-category-select) {
     margin-top: 2px;
   }
 
+  #organizeView .tasks-subtitle {
+    display: none;
+  }
+
   .tasks-topbar .tasks-add-btn,
   .activities-view .tasks-header .tasks-add-btn,
   .notes-view .tasks-header .tasks-add-btn {
