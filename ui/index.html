@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=14" />
+  <link rel="stylesheet" href="views.css?v=15" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -47,6 +47,11 @@
             <button type="button" class="range-btn active" data-range="week">Semana</button>
             <button type="button" class="range-btn" data-range="month">Mes</button>
           </div>
+          <select id="mobileRangeSelect" class="mobile-range-select" aria-label="Vista del horario">
+            <option value="day">Día</option>
+            <option value="week">Semana</option>
+            <option value="month">Mes</option>
+          </select>
         </nav>
         <nav class="page-tabs head-right" aria-label="Páginas">
           <button type="button" class="page-tab" id="newBlockBtn" aria-haspopup="dialog" aria-keyshortcuts="Control+N" title="Añadir al horario (Ctrl+N)"><span aria-hidden="true">+</span> Añadir al horario</button>

@@ -180,11 +180,8 @@ function renderTheme() {
 
   if (document.documentElement.dataset.env === 'web') {
     const px = Math.max(11, Math.min(26, Number(data.settings.fontPx) || 14));
-    if (window.innerWidth > 768) {
-      document.documentElement.style.zoom = px === 14 ? '' : String(px / 14);
-    } else {
-      document.documentElement.style.zoom = '';
-    }
+    document.documentElement.style.zoom = '';
+    document.documentElement.style.setProperty('--ui-zoom', String(px / 14));
   }
 
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
@@ -480,6 +477,8 @@ async function init() {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }
+  const mobileRangeInit = $('#mobileRangeSelect');
+  if (mobileRangeInit) mobileRangeInit.value = viewMode;
   if (autoCompletePassedBlocks(data)) void save();
   switchTab('schedule');
   render();
@@ -1388,6 +1387,8 @@ function setViewMode(mode) {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.classList.toggle('active', btn.dataset.range === mode);
   }
+  const mobileSel = $('#mobileRangeSelect');
+  if (mobileSel && mobileSel.value !== mode) mobileSel.value = mode;
   render();
   if (changed) scrollToCurrentHour();
 }
@@ -2428,6 +2429,9 @@ function wire() {
   for (const btn of document.querySelectorAll('.range-btn[data-range]')) {
     btn.onclick = () => setViewMode(btn.dataset.range);
   }
+  $('#mobileRangeSelect')?.addEventListener('change', (ev) => {
+    setViewMode(ev.target.value);
+  });
 
   // página de ajustes
   const setDayStart = $('#setDayStart');
@@ -2468,6 +2472,7 @@ function wire() {
     const inp = $('#setFontPx');
     if (inp && Number(inp.value) !== clamped) inp.value = String(clamped);
     renderTheme();
+    if (activeTab === 'schedule') requestAnimationFrame(() => renderPage());
     save();
   };
   for (const b of document.querySelectorAll('[data-font-px]')) {
