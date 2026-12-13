@@ -6731,13 +6731,94 @@ select.settings-select:not(.block-category-select) {
   }
 
   .note-editor-bar {
-    gap: 8px;
-    padding: 8px 0 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    padding: 6px 0 10px;
   }
 
-  .note-format-group {
-    overflow-x: auto;
+  .note-editor-bar .note-editor-tools {
+    display: contents;
+  }
+
+  .note-editor-bar .note-back-btn {
+    order: 1;
+    margin-right: auto;
+    height: 34px;
+    padding: 0 10px;
+  }
+
+  .note-editor-bar .note-type-dropdown-wrap {
+    order: 2;
+  }
+
+  .note-editor-bar .note-type-picker {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+
+  .note-editor-bar .note-type-menu {
+    right: 0;
+    left: auto;
+  }
+
+  .note-editor-bar .note-editor-icon-btn {
+    order: 3;
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .note-editor-bar .note-editor-del {
+    order: 4;
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .note-editor-bar .note-color-capsule {
+    order: 5;
+    flex: 0 0 100%;
+    width: 100%;
     max-width: 100%;
+    justify-content: space-between;
+    padding: 6px 10px;
+  }
+
+  .note-editor-bar .note-format-group {
+    order: 6;
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding: 4px;
+  }
+
+  .note-editor-bar .note-table-picker-wrap {
+    width: 100%;
+  }
+
+  .note-editor-bar .note-format-btn {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: auto;
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: 10.5px;
+    line-height: 1.1;
+  }
+
+  .note-editor-bar .note-table-picker {
+    right: 0;
+    left: auto;
   }
 
   .note-editor-canvas {
