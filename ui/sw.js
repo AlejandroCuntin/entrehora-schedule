@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entrehora-pwa-v5';
+const CACHE_NAME = 'entrehora-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const clone = res.clone();
