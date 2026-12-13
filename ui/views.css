@@ -2577,7 +2577,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   margin-inline: auto;
   flex-wrap: wrap;
   gap: 4px 14px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 0;
 }
 .organize-nav .page-tab { min-height: 44px; }
 
@@ -3821,7 +3821,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   align-items: center;
   gap: 4px;
   padding: 0 2px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 0;
 }
 .organize-nav .page-tab {
   position: relative;
