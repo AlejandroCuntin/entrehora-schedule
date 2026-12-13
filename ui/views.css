@@ -6582,6 +6582,19 @@ select.settings-select:not(.block-category-select) {
     overflow-x: hidden;
   }
 
+  #page.mode-month {
+    grid-template-columns: repeat(var(--visible-days, 7), minmax(118px, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(116px, 1fr);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #page.mode-month .month-cell {
+    min-height: 116px;
+    padding: 7px 8px;
+  }
+
   #page .day-timeline {
     padding-block: var(--time-inset) 12px;
   }
