@@ -1560,12 +1560,8 @@ function renderPage() {
     scale.append(label);
   }
   ruler.append(scale);
-  const hours = Math.max(1, span() / 60);
-  const availH = page.clientHeight > 160 ? page.clientHeight - 54 : 0;
-  const pixelsPerHour = window.innerWidth <= 768 && availH > 0
-    ? Math.max(24, Math.floor(availH / hours))
-    : 48;
-  page.style.setProperty('--time-height', `${hours * pixelsPerHour}px`);
+  const pixelsPerHour = 48;
+  page.style.setProperty('--time-height', `${span() / 60 * pixelsPerHour}px`);
   page.replaceChildren(ruler);
   const { days } = planningContext(data, firstDay, countDays, new Date(), index());
   for (let i = 0; i < countDays; i++) {

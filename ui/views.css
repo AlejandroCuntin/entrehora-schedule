@@ -6494,87 +6494,26 @@ select.settings-select:not(.block-category-select) {
   }
 
   #page {
-    --ruler-width: 34px;
-    --time-inset: 10px;
-    --event-pad: 2px;
+    --ruler-width: 48px;
+    --time-inset: 12px;
+    --event-pad: 4px;
     width: 100%;
     max-width: 100%;
     height: 100%;
     min-height: 0;
-    overflow-x: hidden;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
     border-radius: 10px;
-    grid-template-columns: var(--ruler-width) repeat(var(--visible-days, 7), minmax(0, 1fr));
+    grid-template-columns: var(--ruler-width) repeat(var(--visible-days, 7), minmax(110px, 1fr));
   }
 
   #page.mode-day {
-    grid-template-columns: 42px minmax(0, 1fr);
-  }
-
-  #page .time-heading {
-    padding: 6px 2px;
-    font-size: 9.5px;
-  }
-
-  #page .hour {
-    right: 3px;
-    font-size: 9.5px;
-  }
-
-  #page .day-header {
-    min-width: 0;
-    overflow: hidden;
-    padding: 4px 1px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    text-align: center;
-  }
-
-  #page .dlabel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    font-size: 10px;
-    line-height: 1.1;
-    max-width: 100%;
-    white-space: nowrap;
-  }
-
-  #page .dname {
-    font-size: 10px;
-    line-height: 1.1;
-  }
-
-  #page .dnum {
-    font-size: 10.5px;
-    line-height: 1.1;
-  }
-
-  #page .day-count {
-    display: none;
+    grid-template-columns: 48px minmax(0, 1fr);
+    overflow-x: hidden;
   }
 
   #page .day-timeline {
-    padding-block: var(--time-inset) 10px;
-  }
-
-  #page .thing {
-    padding: 2px 3px;
-    font-size: 10px;
-  }
-
-  #page .track .t {
-    font-size: 10px;
-    line-height: 12px;
-  }
-
-  #page .track .tm {
-    font-size: 9px;
-    line-height: 10px;
+    padding-block: var(--time-inset) 12px;
   }
 
   .organize-view {
