@@ -4235,7 +4235,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   align-items: center;
   justify-content: flex-start;
   gap: 14px;
-  padding: 0 0 8px;
+  padding: 4px 0 18px;
+  margin-bottom: 4px;
   border-bottom: 0;
 }
 .tasks-topbar .tasks-header-title,
@@ -4243,11 +4244,19 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .notes-view .tasks-header .tasks-header-title {
   flex: 0 1 auto;
 }
+#organizeView .tasks-topbar h2,
+#organizeView .tasks-header h2 {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+}
 .tasks-topbar .tasks-add-btn,
 .activities-view .tasks-header .tasks-add-btn,
 .notes-view .tasks-header .tasks-add-btn {
   margin-left: 0;
   flex: none;
+  border-radius: 999px;
 }
 
 /* 9. Diálogo de Nueva tarea más amplio para planificar con comodidad */
@@ -6656,7 +6665,8 @@ select.settings-select:not(.block-category-select) {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 0 0 10px;
+    padding: 4px 0 14px;
+    margin-bottom: 2px;
   }
 
   .tasks-topbar .tasks-header-title,
@@ -6666,9 +6676,11 @@ select.settings-select:not(.block-category-select) {
     min-width: 0;
   }
 
-  .tasks-header h2,
-  .tasks-topbar h2 {
-    font-size: 19px;
+  #organizeView .tasks-header h2,
+  #organizeView .tasks-topbar h2 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
     line-height: 1.2;
   }
 
