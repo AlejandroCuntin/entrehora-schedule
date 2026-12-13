@@ -1,4 +1,10 @@
-const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const stripSync = (value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const copy = { ...value };
+  delete copy.updatedAt;
+  return copy;
+};
+const same = (left, right) => JSON.stringify(stripSync(left)) === JSON.stringify(stripSync(right));
 
 export function recordChanges(before, after) {
   const former = new Map(before.map((thing, index) => [thing.id, { thing, index }]));
