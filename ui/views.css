@@ -6496,16 +6496,25 @@ select.settings-select:not(.block-category-select) {
   }
 
   #page .dlabel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
     font-size: 10px;
-    line-height: 1.15;
+    line-height: 1.1;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  #page .dname {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
   #page .dnum {
-    font-size: 9.5px;
+    font-size: 10.5px;
+    line-height: 1.1;
   }
 
   #page .day-count {
