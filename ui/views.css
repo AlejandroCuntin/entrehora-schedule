@@ -6563,7 +6563,7 @@ select.settings-select:not(.block-category-select) {
   }
 
   #scheduleView {
-    padding: 2px 4px 2px;
+    padding: 2px 6px 12px;
   }
 
   #page {
