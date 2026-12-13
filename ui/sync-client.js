@@ -11,6 +11,8 @@ export const SUPABASE_SETUP_SQL = `create table if not exists public.entrehora_s
 
 alter table public.entrehora_sync enable row level security;
 
+grant select, insert, update, delete on public.entrehora_sync to authenticated;
+
 create policy "own_data" on public.entrehora_sync
   for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id);`;
