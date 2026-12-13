@@ -2697,6 +2697,7 @@ function onPointerDown(e) {
   if (!row || e.target.closest('.habits')) return;
   const track = row.querySelector('.track');
   if (!track || !e.target.closest('.day-timeline')) return;
+  if ((e.pointerType === 'touch' || window.innerWidth <= 768) && viewMode !== 'day') return;
   startSlotSelection(e, row.dataset.day, track);
 }
 

@@ -6599,6 +6599,13 @@ select.settings-select:not(.block-category-select) {
     padding-block: var(--time-inset) 12px;
   }
 
+  #page.mode-week .day-timeline,
+  #page.mode-week .track,
+  #page.mode-month,
+  #page.mode-month .month-cell {
+    touch-action: pan-x pan-y;
+  }
+
   .organize-view {
     padding-top: 0;
     gap: 8px;
