@@ -6369,21 +6369,23 @@ select.settings-select:not(.block-category-select) {
   }
 
   #app {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: calc(env(safe-area-inset-top, 0px) + 4px) 0 calc(64px + env(safe-area-inset-bottom, 0px));
+    gap: 4px;
   }
 
   #head {
-    padding: 10px 12px 6px;
+    padding: 4px 12px 2px;
+    gap: 6px;
   }
 
   .head-bar {
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     justify-content: space-between;
   }
 
   .brand img {
-    width: 112px;
+    width: 108px;
     height: auto;
   }
 
@@ -6397,12 +6399,24 @@ select.settings-select:not(.block-category-select) {
     gap: 8px;
   }
 
+  .organize-view {
+    padding-top: 0;
+    gap: 8px;
+  }
+
   .organize-nav {
     overflow-x: auto;
     flex-wrap: nowrap;
-    padding: 4px 12px 8px;
-    gap: 6px;
+    padding: 0 12px 4px;
+    gap: 4px;
     scrollbar-width: none;
+  }
+
+  .organize-nav .page-tab {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   .organize-nav::-webkit-scrollbar {
@@ -6419,7 +6433,45 @@ select.settings-select:not(.block-category-select) {
   #notesView > .notes-view,
   #subjectsView > #subjectsPanel,
   .settings-page {
-    padding: 8px 12px 28px;
+    padding: 4px 12px 24px;
+  }
+
+  .tasks-topbar,
+  .activities-view .tasks-header,
+  .notes-view .tasks-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 0 10px;
+  }
+
+  .tasks-topbar .tasks-header-title,
+  .activities-view .tasks-header .tasks-header-title,
+  .notes-view .tasks-header .tasks-header-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tasks-header h2,
+  .tasks-topbar h2 {
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .tasks-subtitle {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .tasks-topbar .tasks-add-btn,
+  .activities-view .tasks-header .tasks-add-btn,
+  .notes-view .tasks-header .tasks-add-btn {
+    flex: none;
+    white-space: nowrap;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    min-height: 34px;
   }
 
   .tasks-workspace,
