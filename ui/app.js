@@ -1743,14 +1743,14 @@ function thingEl(t, day, ctx) {
       topH.title = 'Arrastra para cambiar la hora de inicio';
       topH.addEventListener('pointerdown', (ev) => {
         ev.stopPropagation();
-        ev.preventDefault();
+        if (ev.pointerType !== 'touch') ev.preventDefault();
         startResize(ev, e, t, 'top');
       });
       const botH = el('div', 'thing-resize-bottom');
       botH.title = 'Arrastra para alargar o acortar el bloque';
       botH.addEventListener('pointerdown', (ev) => {
         ev.stopPropagation();
-        ev.preventDefault();
+        if (ev.pointerType !== 'touch') ev.preventDefault();
         startResize(ev, e, t, 'bottom');
       });
       if (ctx.visibleStart === t.start) e.append(topH);
@@ -1774,15 +1774,38 @@ function startResize(e, cardEl, t, edge = 'bottom') {
   const epoch = interfaceEpoch;
   const track = cardEl.closest('.track');
   if (!track) return;
-  dragging = true;
+  const isTouch = e.pointerType === 'touch';
+  const sx = e.clientX;
+  const sy = e.clientY;
+  let armed = !isTouch;
+  let abortedForScroll = false;
+  let holdTimer = null;
+  if (!isTouch) dragging = true;
   const { dayStart, dayEnd } = data.settings;
   const initialStart = t.start;
   const initialEnd = initialStart + (t.minutes || 60);
   let start = initialStart;
   let end = initialEnd;
 
+  if (isTouch) {
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      if (abortedForScroll || epoch !== interfaceEpoch) return;
+      armed = true;
+      dragging = true;
+      try { navigator.vibrate?.(15); } catch {}
+    }, 320);
+  }
+
   const move = (ev) => {
     if (ev.pointerId !== e.pointerId || epoch !== interfaceEpoch) return;
+    if (isTouch && !armed) {
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) >= 8) {
+        abortedForScroll = true;
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      }
+      return;
+    }
     const tr = track.getBoundingClientRect();
     const step = data.settings.snapMinutes;
     const raw = Math.round(((ev.clientY - tr.top) / tr.height * span() + dayStart) / step) * step;
@@ -1800,11 +1823,14 @@ function startResize(e, cardEl, t, edge = 'bottom') {
   };
   const up = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
     window.removeEventListener('blur', cancel);
+    const wasDragging = dragging;
     dragging = false;
+    if (!wasDragging) return;
     render();
     if (epoch === interfaceEpoch && ev.type === 'pointerup' && (start !== initialStart || end !== initialEnd)) {
       changeOccurrence(t, cardEl.dataset.day, { start, minutes: end - start });
