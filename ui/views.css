@@ -6378,6 +6378,7 @@ select.settings-select:not(.block-category-select) {
     height: 24px;
   }
 
+  :root[data-env="web"] #app,
   #app {
     padding: calc(env(safe-area-inset-top, 0px) + 4px) 0 calc(68px + env(safe-area-inset-bottom, 0px));
     gap: 2px;
@@ -6403,7 +6404,7 @@ select.settings-select:not(.block-category-select) {
     display: none;
   }
 
-  .week {
+  .head-bar .week {
     width: 100%;
     flex-wrap: nowrap;
     align-items: center;
@@ -6412,37 +6413,38 @@ select.settings-select:not(.block-category-select) {
     margin-top: 0;
   }
 
-  .date-nav-group {
+  .head-bar .date-nav-group {
     flex: 1 1 auto;
     min-width: 0;
     gap: 2px;
   }
 
-  .date-nav-group .nav {
-    min-width: 28px;
-    width: 28px;
+  .head-bar .date-nav-group .nav {
+    min-width: 26px;
+    width: 26px;
     min-height: 28px;
     height: 28px;
     padding: 0;
+    flex: none;
   }
 
-  .date-nav-group #weekLabel {
+  .head-bar .date-nav-group #weekLabel {
     min-width: 0;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 550;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .week .range-tabs {
+  .head-bar .week .range-tabs {
     flex: none;
     height: 28px;
     padding: 2px;
     gap: 2px;
   }
 
-  .week .range-btn {
+  .head-bar .week .range-btn {
     min-height: 24px;
     height: 24px;
     padding: 0 7px;
@@ -6450,7 +6452,7 @@ select.settings-select:not(.block-category-select) {
   }
 
   #scheduleView {
-    padding: 2px 8px 6px;
+    padding: 2px 6px 4px;
   }
 
   #page {
