@@ -6721,9 +6721,117 @@ select.settings-select:not(.block-category-select) {
   dialog.clean-dialog,
   #taskDialog,
   #noteDialog {
-    width: calc(100vw - 20px);
-    max-width: none;
-    max-height: calc(100vh - 28px);
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 20px);
+    margin: auto;
+  }
+
+  .block-detail-dialog[open],
+  .schedule-block-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .block-detail-dialog .block-detail-top {
+    padding: 14px 14px 10px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .block-detail-dialog .add-dialog-close,
+  .schedule-block-dialog .add-dialog-close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+  }
+
+  .block-detail-dialog .block-detail-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 14px;
+  }
+
+  .block-detail-dialog .block-detail-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px 12px;
+  }
+
+  .block-detail-dialog .block-detail-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .block-detail-dialog .block-detail-actions button {
+    justify-content: center;
+    padding-inline: 6px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .block-detail-dialog .block-action-danger {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .schedule-block-dialog .add-dialog-head {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .schedule-block-dialog .add-editor-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 14px;
+    gap: 14px;
+  }
+
+  .schedule-block-dialog .add-time-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .schedule-block-dialog .add-date-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .schedule-block-dialog .add-date-field {
+    flex: none;
+    width: 100%;
+  }
+
+  .schedule-block-dialog .add-quick-dates {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .schedule-block-dialog .add-hour-row,
+  .schedule-block-dialog .add-repeat-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .schedule-block-dialog .add-dialog-footer {
+    padding: 10px 14px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .schedule-block-dialog .add-dialog-footer .primary-btn {
+    flex: 1 1 auto;
   }
 
   .note-type-grid {

@@ -2772,6 +2772,10 @@ function startDrag(e, src) {
   const durationMins = t.minutes || 60;
   const page = $('#page');
   const pointer = { x: sx, y: sy };
+  const isTouch = e.pointerType === 'touch';
+  let dragArmed = !isTouch;
+  let abortedForScroll = false;
+  let holdTimer = null;
   let ghost = null;
   let target = null;
   let marker = null;
@@ -2846,42 +2850,65 @@ function startDrag(e, src) {
     frame = requestAnimationFrame(scrollWhileDragging);
   };
 
+  const beginGhost = () => {
+    if (ghost || src.hasAttribute('data-fixed-position')) return;
+    ghost = src.cloneNode(true);
+    ghost.classList.add('ghost');
+    ghost.classList.remove('smudged');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.removeAttribute('tabindex');
+    ghost.inert = true;
+    ghost.querySelectorAll('.smudge-opts, .dur, .thing-resize-top, .thing-resize-bottom').forEach((n) => n.remove());
+    if (!ghost.querySelector('.tm')) ghost.append(el('span', 'tm'));
+    ghost.style.left = '0px';
+    ghost.style.top = '0px';
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    ghost.style.transform = `translate3d(${pointer.x - offX}px, ${pointer.y - offY}px, 0)`;
+    document.body.append(ghost);
+    src.classList.add('dragging-src');
+    dragging = true;
+    frame = requestAnimationFrame(scrollWhileDragging);
+  };
+
+  if (isTouch) {
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      if (abortedForScroll || epoch !== interfaceEpoch) return;
+      dragArmed = true;
+      try { navigator.vibrate?.(15); } catch {}
+      beginGhost();
+    }, 320);
+  }
+
   const move = (ev) => {
     if (ev.pointerId !== e.pointerId || epoch !== interfaceEpoch) return;
     if (src.hasAttribute('data-fixed-position')) return;
     pointer.x = ev.clientX;
     pointer.y = ev.clientY;
+    if (isTouch && !dragArmed) {
+      if (Math.hypot(pointer.x - sx, pointer.y - sy) >= 8) {
+        abortedForScroll = true;
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      }
+      return;
+    }
     if (!ghost) {
       if (Math.hypot(pointer.x - sx, pointer.y - sy) < 5) return;
-      ghost = src.cloneNode(true);
-      ghost.classList.add('ghost');
-      ghost.classList.remove('smudged');
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.removeAttribute('tabindex');
-      ghost.inert = true;
-      ghost.querySelectorAll('.smudge-opts, .dur, .thing-resize-top, .thing-resize-bottom').forEach((n) => n.remove());
-      if (!ghost.querySelector('.tm')) ghost.append(el('span', 'tm'));
-      ghost.style.left = '0px';
-      ghost.style.top = '0px';
-      ghost.style.width = `${rect.width}px`;
-      ghost.style.height = `${rect.height}px`;
-      ghost.style.transform = `translate3d(${pointer.x - offX}px, ${pointer.y - offY}px, 0)`;
-      document.body.append(ghost);
-      src.classList.add('dragging-src');
-      dragging = true;
-      frame = requestAnimationFrame(scrollWhileDragging);
+      beginGhost();
     }
     pointerMoved = true;
   };
 
   const finish = (event) => {
     if (event.pointerId !== e.pointerId) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', finish);
     window.removeEventListener('pointercancel', finish);
     window.removeEventListener('blur', onBlur);
     if (!ghost) {
-      if (epoch === interfaceEpoch && event.type === 'pointerup' && Math.hypot(event.clientX - sx, event.clientY - sy) < 5) {
+      if (!abortedForScroll && epoch === interfaceEpoch && event.type === 'pointerup' && Math.hypot(event.clientX - sx, event.clientY - sy) < 8) {
         openEditor(src);
       }
       return;

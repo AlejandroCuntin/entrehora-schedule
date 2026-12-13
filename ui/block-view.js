@@ -72,6 +72,11 @@ export function createBlockView({
 
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
+    closeAndCommit();
+  });
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) closeAndCommit();
   });
 
   function renderContent() {
