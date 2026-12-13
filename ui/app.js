@@ -2370,7 +2370,8 @@ function wire() {
   }
 
   const searchDialog = $('#searchDialog');
-  $('#searchBtn').onclick = openSearch;
+  const searchBtn = $('#searchBtn');
+  if (searchBtn) searchBtn.onclick = openSearch;
   $('#searchClose').onclick = () => searchDialog.close();
   for (const [selector, event] of [['#agendaQuery', 'input'], ['#searchType', 'change'], ['#searchStatus', 'change']]) {
     $(selector).addEventListener(event, () => {
