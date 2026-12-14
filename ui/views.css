@@ -2055,13 +2055,13 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   -webkit-box-orient: vertical;
 }
 
-/* Ancho profesional unificado (1160px) para Tareas, Bloques y Ajustes */
+/* Ancho profesional unificado (1420px) para Tareas, Bloques y Ajustes */
 .tasks-view,
 .time-view,
 #subjectsPanel,
 .settings-page {
-  width: min(100%, 1160px);
-  max-width: 1160px;
+  width: min(100%, 1420px);
+  max-width: 1420px;
   margin-inline: auto;
 }
 .time-view { align-items: stretch; padding: 10px 4px 28px; }
@@ -2573,7 +2573,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   overflow: hidden;
 }
 .organize-nav {
-  width: min(100%, 1160px);
+  width: min(100%, 1420px);
   margin-inline: auto;
   flex-wrap: wrap;
   gap: 4px 14px;
@@ -4214,15 +4214,15 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 #deadlinesView > .deadlines-view,
 #notesView > .notes-view,
 #subjectsView > #subjectsPanel {
-  width: min(100%, 1160px);
-  max-width: 1160px;
+  width: min(100%, 1420px);
+  max-width: 1420px;
   height: auto;
   margin-inline: auto;
-  padding: 10px 4px 28px;
+  padding: 10px 12px 28px;
   overflow: visible;
 }
 .organize-nav {
-  padding-inline: 4px;
+  padding-inline: 12px;
 }
 #organizeView .tasks-subtitle {
   display: none;
