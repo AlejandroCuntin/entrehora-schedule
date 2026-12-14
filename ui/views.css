@@ -6898,11 +6898,79 @@ select.settings-select:not(.block-category-select) {
 
   dialog.clean-dialog,
   #taskDialog,
-  #noteDialog {
+  #noteDialog,
+  #categoryDialog {
     width: calc(100vw - 16px);
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 20px);
     margin: auto;
+  }
+
+  #categoryDialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #categoryDialog .clean-dialog-body {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 16px 14px 14px;
+    gap: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  #categoryDialog .settings-input,
+  #categoryDialog .eh-date-btn {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #categoryDialog .category-colors {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  #categoryDialog .category-colors .act-swatches {
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  #categoryDialog .category-colors .act-swatch,
+  #categoryDialog .act-swatch-custom-btn {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    border-radius: 8px;
+  }
+
+  #categoryDialog .category-until-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #categoryDialog .category-until-row .eh-date-btn {
+    flex: 1 1 180px;
+  }
+
+  #categoryDialog .clean-dialog-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  #categoryDialog .clean-dialog-footer button {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
   }
 
   .block-detail-dialog[open],

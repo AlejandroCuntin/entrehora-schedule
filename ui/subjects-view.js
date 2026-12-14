@@ -44,7 +44,13 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   const dialog = el('dialog', 'clean-dialog edit-dialog');
   dialog.id = 'categoryDialog';
   dialog.setAttribute('aria-labelledby', 'categoryDialogTitle');
-  dialog.addEventListener('cancel', (e) => e.preventDefault());
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    dialog.close();
+  });
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
   const form = el('form', 'clean-dialog-body');
   const title = el('h2', '', 'Nueva categoría');
   title.id = 'categoryDialogTitle';
