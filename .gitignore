@@ -6,6 +6,7 @@ dist/
 out/
 release/
 build/
+Entrehora/
 
 # Logs y temporales
 *.log
