@@ -143,3 +143,54 @@ test('syncNow muestra error claro si falta crear la tabla entrehora_sync', async
   assert.match(res.error, /entrehora_sync/);
   assert.equal(client.getState().status, 'error');
 });
+
+test('syncNow renueva automáticamente el token caducado usando refresh_token', async () => {
+  const storage = createMemoryStorage();
+  storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({
+    url: 'https://demo.supabase.co',
+    anonKey: 'anon-key',
+    email: 'a@b.com',
+    accessToken: 'expired-tok',
+    refreshToken: 'ref-valid',
+    userId: 'user-1',
+    expiresAt: Date.now() - 10_000,
+    lastSyncedAt: '',
+  }));
+
+  let refreshed = false;
+  let seenAuth = '';
+
+  const client = createSyncClient({
+    fetchImpl: async (url, opts = {}) => {
+      if (url.endsWith('/auth/v1/token?grant_type=refresh_token')) {
+        refreshed = true;
+        return mockResponse(200, {
+          access_token: 'fresh-tok',
+          refresh_token: 'ref-next',
+          expires_in: 3600,
+          user: { id: 'user-1' },
+        });
+      }
+      if (url.includes('/rest/v1/entrehora_sync?user_id=eq.user-1') && opts.method === 'GET') {
+        seenAuth = opts.headers.Authorization;
+        return mockResponse(200, []);
+      }
+      if (url.endsWith('/rest/v1/entrehora_sync') && opts.method === 'POST') {
+        return mockResponse(201, '');
+      }
+      throw new Error(`Unexpected fetch: ${opts.method} ${url}`);
+    },
+    storage,
+    pollIntervalMs: 0,
+    getData: () => ({ things: [], subjects: [], notes: [], settings: {} }),
+  });
+
+  const res = await client.syncNow();
+  assert.equal(res.ok, true);
+  assert.equal(refreshed, true);
+  assert.equal(seenAuth, 'Bearer fresh-tok');
+  assert.equal(client.getState().status, 'synced');
+  const saved = JSON.parse(storage.getItem(SYNC_CONFIG_KEY));
+  assert.equal(saved.accessToken, 'fresh-tok');
+  assert.equal(saved.refreshToken, 'ref-next');
+});
