@@ -194,3 +194,27 @@ test('syncNow renueva automáticamente el token caducado usando refresh_token', 
   assert.equal(saved.accessToken, 'fresh-tok');
   assert.equal(saved.refreshToken, 'ref-next');
 });
+
+test('signIn traduce credenciales incorrectas y signOut clearAll limpia la configuración', async () => {
+  const storage = createMemoryStorage();
+  const client = createSyncClient({
+    fetchImpl: async () => mockResponse(400, { error_description: 'Invalid login credentials' }),
+    storage,
+    pollIntervalMs: 0,
+    getData: () => ({ things: [], subjects: [], notes: [], settings: {} }),
+  });
+
+  const res = await client.signIn({
+    url: 'https://demo.supabase.co',
+    anonKey: 'anon-key',
+    email: 'a@b.com',
+    password: 'wrong',
+  });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /incorrectos/i);
+  assert.equal(client.getState().status, 'error');
+
+  client.signOut({ clearAll: true });
+  assert.equal(client.getState().configured, false);
+  assert.equal(client.getState().url, '');
+});
