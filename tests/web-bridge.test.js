@@ -26,3 +26,21 @@ test('createWebRenglonBridge carga valores por defecto de móvil y persiste camb
   assert.equal(reloaded.notes.length, 1);
   assert.equal(reloaded.notes[0].title, 'Películas');
 });
+
+test('createWebRenglonBridge restablece ajustes y actualiza preferencias de notificación', async () => {
+  const storage = memoryStorage();
+  const bridge = createWebRenglonBridge(storage, { isPhone: true });
+  const data = await bridge.load();
+  data.settings.palette = 'blue';
+  await bridge.save(data);
+
+  const reset = await bridge.settings.reset();
+  assert.equal(reset.settings.palette, 'amber');
+  assert.equal(reset.settings.defaultView, 'day');
+
+  const updatedNotif = await bridge.settings.updateNotification({ appointmentLeadMinutes: 10, sound: false });
+  assert.equal(updatedNotif.appointmentLeadMinutes, 10);
+  assert.equal(updatedNotif.sound, false);
+  const readBack = await bridge.settings.getNotification();
+  assert.equal(readBack.appointmentLeadMinutes, 10);
+});
