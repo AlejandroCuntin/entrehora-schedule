@@ -4233,7 +4233,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 14px;
   padding: 4px 0 18px;
   margin-bottom: 4px;
@@ -4242,7 +4242,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .tasks-topbar .tasks-header-title,
 .activities-view .tasks-header .tasks-header-title,
 .notes-view .tasks-header .tasks-header-title {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
 }
 #organizeView .tasks-topbar h2,
 #organizeView .tasks-header h2 {
@@ -4254,7 +4254,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .tasks-topbar .tasks-add-btn,
 .activities-view .tasks-header .tasks-add-btn,
 .notes-view .tasks-header .tasks-add-btn {
-  margin-left: 0;
+  margin-left: auto;
   flex: none;
   border-radius: 999px;
 }
