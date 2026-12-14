@@ -221,8 +221,32 @@ export function buildNoteTypeGrid({ currentType = 'doc', onSelect }) {
   let selected = normalizeNoteType(currentType);
   const btns = new Map();
 
+  const triggerBtn = el('button', 'note-type-mobile-trigger');
+  triggerBtn.type = 'button';
+  triggerBtn.setAttribute('aria-expanded', 'false');
+  const triggerIcon = el('span', 'note-type-chip-icon');
+  const triggerLabel = el('span', 'note-type-mobile-label');
+  const triggerChevron = el('span', 'note-type-mobile-chevron');
+  triggerChevron.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  triggerBtn.append(triggerIcon, triggerLabel, triggerChevron);
+
+  const listWrap = el('div', 'note-type-grid-list');
+
+  const setOpen = (open) => {
+    listWrap.classList.toggle('is-open', open);
+    triggerBtn.setAttribute('aria-expanded', String(open));
+  };
+
+  triggerBtn.onclick = () => {
+    setOpen(!listWrap.classList.contains('is-open'));
+  };
+
   const sync = (next) => {
     selected = normalizeNoteType(next);
+    const activeType = getNoteType(selected);
+    triggerIcon.innerHTML = activeType.svg;
+    triggerLabel.textContent = activeType.label;
+    setOpen(false);
     for (const [id, btn] of btns) {
       const on = id === selected;
       btn.classList.toggle('is-active', on);
@@ -242,9 +266,10 @@ export function buildNoteTypeGrid({ currentType = 'doc', onSelect }) {
       onSelect?.(type.id);
     };
     btns.set(type.id, btn);
-    frag.append(btn);
+    listWrap.append(btn);
   }
 
+  frag.append(triggerBtn, listWrap);
   sync(selected);
   return { fragment: frag, sync, getValue: () => selected };
 }
