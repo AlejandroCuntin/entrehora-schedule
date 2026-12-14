@@ -393,6 +393,18 @@ export function renderNotesView(container, ctx) {
     backBtn.append(el('span', '', 'Notas'));
     backBtn.onclick = () => onCloseNote?.();
 
+    const mobileOptsBtn = el('button', 'note-mobile-options-btn');
+    mobileOptsBtn.type = 'button';
+    mobileOptsBtn.setAttribute('aria-expanded', 'false');
+    mobileOptsBtn.append(el('span', '', 'Opciones'));
+    const mobileOptsChevron = el('span', 'note-mobile-options-chevron');
+    mobileOptsChevron.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+    mobileOptsBtn.append(mobileOptsChevron);
+    mobileOptsBtn.onclick = () => {
+      const open = topBar.classList.toggle('is-tools-open');
+      mobileOptsBtn.setAttribute('aria-expanded', String(open));
+    };
+
     const formatGroup = el('div', 'note-format-group');
     formatGroup.setAttribute('role', 'toolbar');
     formatGroup.setAttribute('aria-label', 'Formato de texto');
@@ -607,7 +619,7 @@ export function renderNotesView(container, ctx) {
     delBtn.onclick = () => onDeleteNote?.(activeNote);
 
     tools.append(copyBtn, typeWrap, colorCapsule.element, delBtn);
-    topBar.append(backBtn, formatGroup, tools);
+    topBar.append(backBtn, mobileOptsBtn, formatGroup, tools);
 
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
 

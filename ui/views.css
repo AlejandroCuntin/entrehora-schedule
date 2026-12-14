@@ -6340,7 +6340,8 @@ select.settings-select:not(.block-category-select) {
   display: none;
 }
 
-.note-type-mobile-trigger {
+.note-type-mobile-trigger,
+.note-mobile-options-btn {
   display: none;
 }
 
@@ -6767,37 +6768,80 @@ select.settings-select:not(.block-category-select) {
     padding: 0 10px;
   }
 
-  .note-editor-bar .note-type-dropdown-wrap {
+  .note-editor-bar .note-mobile-options-btn {
     order: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--edge);
+    background: var(--paper-2);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .note-editor-bar .note-mobile-options-chevron {
+    display: inline-flex;
+    color: var(--ink-soft);
+    transition: transform 150ms ease;
+  }
+
+  .note-editor-bar.is-tools-open .note-mobile-options-btn {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--edge));
+    background: color-mix(in srgb, var(--accent) 10%, var(--paper-2));
+    color: var(--accent);
+  }
+
+  .note-editor-bar.is-tools-open .note-mobile-options-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  .note-editor-bar:not(.is-tools-open) .note-type-dropdown-wrap,
+  .note-editor-bar:not(.is-tools-open) .note-editor-icon-btn,
+  .note-editor-bar:not(.is-tools-open) .note-editor-del,
+  .note-editor-bar:not(.is-tools-open) .note-color-capsule,
+  .note-editor-bar:not(.is-tools-open) .note-format-group {
+    display: none;
+  }
+
+  .note-editor-bar .note-type-dropdown-wrap {
+    order: 3;
+    flex: 1 1 auto;
   }
 
   .note-editor-bar .note-type-picker {
+    width: 100%;
+    justify-content: space-between;
     height: 34px;
-    padding: 0 9px;
+    padding: 0 10px;
     font-size: 12.5px;
   }
 
   .note-editor-bar .note-type-menu {
-    right: 0;
-    left: auto;
+    right: auto;
+    left: 0;
   }
 
   .note-editor-bar .note-editor-icon-btn {
-    order: 3;
-    width: 34px;
-    height: 34px;
-    flex: none;
-  }
-
-  .note-editor-bar .note-editor-del {
     order: 4;
     width: 34px;
     height: 34px;
     flex: none;
   }
 
-  .note-editor-bar .note-color-capsule {
+  .note-editor-bar .note-editor-del {
     order: 5;
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .note-editor-bar .note-color-capsule {
+    order: 6;
     flex: 0 0 100%;
     width: 100%;
     max-width: 100%;
@@ -6806,7 +6850,7 @@ select.settings-select:not(.block-category-select) {
   }
 
   .note-editor-bar .note-format-group {
-    order: 6;
+    order: 7;
     flex: 0 0 100%;
     width: 100%;
     max-width: 100%;
