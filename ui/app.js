@@ -174,6 +174,7 @@ function renderTheme() {
   const palette = data.settings.palette === 'blue' ? 'blue' : 'amber';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.palette = palette;
+  document.documentElement.dataset.mobileCreate = data.settings.mobileCreateMode || 'both';
   const customNormal = data.settings.normalColor;
   if (customNormal) document.documentElement.style.setProperty('--normal-color', customNormal);
   else document.documentElement.style.removeProperty('--normal-color');
@@ -677,6 +678,10 @@ async function syncSettingsPage() {
   const curView = data.settings.defaultView || 'week';
   for (const b of document.querySelectorAll('[data-default-view]')) {
     b.classList.toggle('active', b.dataset.defaultView === curView);
+  }
+  const curMobileCreate = data.settings.mobileCreateMode || 'both';
+  for (const b of document.querySelectorAll('[data-mobile-create]')) {
+    b.classList.toggle('active', b.dataset.mobileCreate === curMobileCreate);
   }
   $('#setDefaultDuration').value = String(data.settings.defaultMinutes || 60);
   $('#setSnap').value = String(data.settings.snapMinutes);
@@ -2544,6 +2549,15 @@ function wire() {
       toast(`vista inicial: ${b.textContent}`);
     };
   }
+  for (const b of document.querySelectorAll('[data-mobile-create]')) {
+    b.onclick = () => {
+      data.settings.mobileCreateMode = b.dataset.mobileCreate;
+      for (const x of document.querySelectorAll('[data-mobile-create]')) x.classList.toggle('active', x === b);
+      renderTheme();
+      save();
+      toast(`Crear en móvil: ${b.textContent}`);
+    };
+  }
   const onHoursChange = () => {
     const s = Number(setDayStart.value);
     const e = Number(setDayEnd.value);
@@ -2724,7 +2738,10 @@ function onPointerDown(e) {
   if (!row || e.target.closest('.habits')) return;
   const track = row.querySelector('.track');
   if (!track || !e.target.closest('.day-timeline')) return;
-  if ((e.pointerType === 'touch' || window.innerWidth <= 768) && viewMode !== 'day') return;
+  if (e.pointerType === 'touch' || window.innerWidth <= 768) {
+    const mode = data.settings.mobileCreateMode || 'both';
+    if (mode === 'button' || viewMode !== 'day') return;
+  }
   startSlotSelection(e, row.dataset.day, track);
 }
 

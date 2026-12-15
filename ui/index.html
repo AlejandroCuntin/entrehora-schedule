@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=37" />
+  <link rel="stylesheet" href="views.css?v=38" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -228,6 +228,17 @@
                 <option value="5">5 minutos</option><option value="10">10 minutos</option>
                 <option value="15">15 minutos</option><option value="30">30 minutos</option>
               </select>
+            </div>
+            <div class="settings-item">
+              <div class="settings-item-info">
+                <span class="settings-item-label">Crear bloques en móvil</span>
+                <span class="settings-item-desc">Elige si crear bloques con el botón + del footer, arrastrando con el dedo en Día, o ambos.</span>
+              </div>
+              <div class="range-tabs" role="group" aria-label="Crear bloques en móvil">
+                <button type="button" class="range-btn" data-mobile-create="button">Botón +</button>
+                <button type="button" class="range-btn" data-mobile-create="touch">Con el dedo</button>
+                <button type="button" class="range-btn" data-mobile-create="both">Ambos</button>
+              </div>
             </div>
           </section>
 

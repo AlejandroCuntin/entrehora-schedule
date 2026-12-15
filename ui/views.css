@@ -6389,6 +6389,19 @@ select.settings-select:not(.block-category-select) {
     height: 24px;
   }
 
+  :root[data-mobile-create="touch"] .mobile-bottom-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  :root[data-mobile-create="touch"] #mobileAddBtn {
+    display: none;
+  }
+
+  :root[data-mobile-create="button"] #page.mode-day .day-timeline,
+  :root[data-mobile-create="button"] #page.mode-day .track {
+    touch-action: pan-x pan-y;
+  }
+
   :root[data-env="web"] #app,
   #app {
     position: fixed;

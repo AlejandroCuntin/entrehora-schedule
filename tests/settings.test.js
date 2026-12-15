@@ -35,3 +35,10 @@ test('normalizeSettings conserva y normaliza los interruptores de atajos de tecl
   assert.equal(custom.shortcuts.undo, true);
   assert.equal(custom.shortcuts.newBlock, true);
 });
+
+test('normalizeSettings conserva y valida mobileCreateMode', () => {
+  assert.equal(normalizeSettings({}).mobileCreateMode, 'both');
+  assert.equal(normalizeSettings({ mobileCreateMode: 'button' }).mobileCreateMode, 'button');
+  assert.equal(normalizeSettings({ mobileCreateMode: 'touch' }).mobileCreateMode, 'touch');
+  assert.equal(normalizeSettings({ mobileCreateMode: 'invalid' }).mobileCreateMode, 'both');
+});
