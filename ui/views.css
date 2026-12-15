@@ -7031,8 +7031,18 @@ select.settings-select:not(.block-category-select) {
   }
 
   .note-editor-canvas {
-    padding: 16px 14px 24px;
-    min-height: calc(100vh - 240px);
+    padding: 18px 16px 72px;
+    min-height: calc(100dvh - 170px);
+  }
+
+  .note-editor-title {
+    font-size: 22px;
+  }
+
+  .note-line-input {
+    font-size: 15.5px;
+    line-height: 1.65;
+    min-height: 28px;
   }
 
   .note-table-wrap {
