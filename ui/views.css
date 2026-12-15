@@ -4233,17 +4233,75 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 
 /* 9. Diálogo de Nueva tarea más amplio para planificar con comodidad */
 #taskDialog {
-  width: min(640px, calc(100% - 32px));
+  width: min(820px, calc(100% - 40px));
+  max-height: 92dvh;
 }
 #taskDialog .clean-dialog-body {
   padding: 22px 24px 20px;
   gap: 12px;
 }
+.task-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.task-notes-head label {
+  margin: 0;
+}
+.task-notes-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color .14s, color .14s, background-color .14s;
+}
+.task-notes-expand-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: var(--hover);
+}
 #taskNotes {
-  min-height: 190px;
-  padding: 10px 12px;
+  min-height: 240px;
+  padding: 12px 14px;
   line-height: 1.55;
   resize: vertical;
+}
+#taskDialog.is-notes-expanded {
+  width: min(1100px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  height: min(860px, calc(100dvh - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+}
+#taskDialog.is-notes-expanded #taskForm {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+#taskDialog.is-notes-expanded #taskForm > :not(.task-notes-head):not(#taskNotes):not(.clean-dialog-footer) {
+  display: none !important;
+}
+#taskDialog.is-notes-expanded #taskNotes {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: none;
+}
+#taskDialog.is-notes-expanded .task-notes-expand-btn {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--edge));
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
 }
 
 /* 10. Campo opcional «Activa hasta» en Nueva / Editar categoría */
@@ -6877,6 +6935,17 @@ select.settings-select:not(.block-category-select) {
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 20px);
     margin: auto;
+  }
+
+  #taskDialog.is-notes-expanded {
+    width: calc(100vw - 8px);
+    max-width: calc(100vw - 8px);
+    height: calc(100dvh - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+
+  #taskDialog.is-notes-expanded .clean-dialog-body {
+    padding: 12px 12px 14px;
   }
 
   #categoryDialog[open] {

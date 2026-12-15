@@ -2388,6 +2388,23 @@ function wire() {
   $('#newBlockBtn').onclick = addBlock;
   $('#undoBtn').onclick = undoLastAction;
   $('#taskCancel').onclick = () => $('#taskDialog').close();
+  const taskDialogEl = $('#taskDialog');
+  const taskNotesExpandBtn = $('#taskNotesExpandBtn');
+  const setTaskNotesExpanded = (expanded) => {
+    if (!taskDialogEl || !taskNotesExpandBtn) return;
+    taskDialogEl.classList.toggle('is-notes-expanded', expanded);
+    taskNotesExpandBtn.setAttribute('aria-expanded', String(expanded));
+    taskNotesExpandBtn.textContent = expanded ? 'Reducir ⤡' : 'Ampliar ⤢';
+    taskNotesExpandBtn.title = expanded ? 'Volver al tamaño normal' : 'Ampliar cuadro de notas';
+  };
+  if (taskNotesExpandBtn && taskDialogEl) {
+    taskNotesExpandBtn.onclick = () => {
+      const next = !taskDialogEl.classList.contains('is-notes-expanded');
+      setTaskNotesExpanded(next);
+      $('#taskNotes')?.focus();
+    };
+    taskDialogEl.addEventListener('close', () => setTaskNotesExpanded(false));
+  }
 
   const shortcutOn = (name) => data?.settings?.shortcuts?.[name] !== false;
 

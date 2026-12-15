@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=38" />
+  <link rel="stylesheet" href="views.css?v=39" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -608,7 +608,10 @@
           <button type="button" class="add-chip add-kind-chip" data-task-kind="examen"><span class="add-kind-dot" style="background: var(--lacre)" aria-hidden="true"></span>Examen</button>
         </div>
       </div>
-      <label for="taskNotes">Planificación o notas (opcional)</label>
+      <div class="task-notes-head">
+        <label for="taskNotes">Planificación o notas (opcional)</label>
+        <button type="button" class="task-notes-expand-btn" id="taskNotesExpandBtn" aria-expanded="false" title="Ampliar cuadro de notas">Ampliar ⤢</button>
+      </div>
       <textarea class="settings-input" id="taskNotes" rows="8"></textarea>
       <div class="clean-dialog-footer">
         <button type="button" class="add-cancel-btn" id="taskCancel">Cancelar</button>
