@@ -2948,9 +2948,13 @@ function startDrag(e, src) {
     pointer.x = ev.clientX;
     pointer.y = ev.clientY;
     if (isTouch && !dragArmed) {
-      if (Math.hypot(pointer.x - sx, pointer.y - sy) >= 8) {
+      if (Math.hypot(pointer.x - sx, pointer.y - sy) >= 6) {
         abortedForScroll = true;
         if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', finish);
+        window.removeEventListener('pointercancel', finish);
+        window.removeEventListener('blur', onBlur);
       }
       return;
     }

@@ -6642,6 +6642,8 @@ select.settings-select:not(.block-category-select) {
     min-height: 0;
     overflow: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    will-change: scroll-position;
     border-radius: 10px;
     grid-template-columns: var(--ruler-width) repeat(var(--visible-days, 7), minmax(110px, 1fr));
   }
@@ -6657,6 +6659,7 @@ select.settings-select:not(.block-category-select) {
     grid-auto-rows: minmax(116px, 1fr);
     overflow: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   #page.mode-month .month-cell {
@@ -6664,14 +6667,18 @@ select.settings-select:not(.block-category-select) {
     padding: 7px 8px;
   }
 
+  #page.mode-month .month-items {
+    overscroll-behavior: auto;
+  }
+
   #page .day-timeline {
     padding-block: var(--time-inset) 12px;
   }
 
-  #page.mode-week .day-timeline,
-  #page.mode-week .track,
+  #page.mode-week,
+  #page.mode-week *,
   #page.mode-month,
-  #page.mode-month .month-cell {
+  #page.mode-month * {
     touch-action: pan-x pan-y;
   }
 
