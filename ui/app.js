@@ -531,6 +531,20 @@ async function init() {
       if (!document.hidden && !dragging && activeTab === 'schedule') renderPage();
     });
   });
+  if (window.visualViewport) {
+    const syncVisualViewport = () => {
+      const vv = window.visualViewport;
+      const root = document.documentElement;
+      const kbOpen = window.innerWidth <= 768 && (window.innerHeight - vv.height > 120);
+      root.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
+      root.style.setProperty('--vv-offset-top', `${Math.round(vv.offsetTop)}px`);
+      if (kbOpen) root.dataset.keyboardOpen = 'true';
+      else delete root.dataset.keyboardOpen;
+    };
+    window.visualViewport.addEventListener('resize', syncVisualViewport);
+    window.visualViewport.addEventListener('scroll', syncVisualViewport);
+    syncVisualViewport();
+  }
 }
 
 let tickTimer = null;

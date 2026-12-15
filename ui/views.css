@@ -7052,6 +7052,18 @@ select.settings-select:not(.block-category-select) {
     margin: auto;
   }
 
+  :root[data-keyboard-open="true"] dialog.clean-dialog[open],
+  :root[data-keyboard-open="true"] #taskDialog[open],
+  :root[data-keyboard-open="true"] #noteDialog[open],
+  :root[data-keyboard-open="true"] #categoryDialog[open] {
+    top: calc(var(--vv-offset-top, 0px) + 8px);
+    bottom: auto;
+    margin-top: 0;
+    margin-bottom: 0;
+    max-height: calc(var(--vv-height, 100dvh) - 16px);
+    overflow-y: auto;
+  }
+
   #taskDialog.is-notes-expanded {
     width: calc(100vw - 8px);
     max-width: calc(100vw - 8px);
