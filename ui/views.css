@@ -7055,9 +7055,11 @@ select.settings-select:not(.block-category-select) {
   }
 
   #categoryDialog {
-    width: calc(100vw - 24px);
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 28px);
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    padding: 0;
     margin: auto;
   }
 

@@ -41,6 +41,7 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   header.append(titleWrap, add);
   root.append(header);
 
+  document.getElementById('categoryDialog')?.remove();
   const dialog = el('dialog', 'clean-dialog edit-dialog');
   dialog.id = 'categoryDialog';
   dialog.setAttribute('aria-labelledby', 'categoryDialogTitle');
@@ -163,7 +164,7 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   footer.append(cancel, submitBtn);
   form.append(title, nameLabel, nameInput, shortLabel, shortInput, colorField, untilLabel, untilRow, untilHint, footer);
   dialog.append(form);
-  root.append(dialog);
+  document.body.append(dialog);
 
   function openEditor(category) {
     title.textContent = category ? 'Editar categoría' : 'Nueva categoría';
