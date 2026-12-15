@@ -287,9 +287,26 @@ function autoResizeLine(textarea) {
 }
 
 export function buildNoteColorCapsule({ currentColor, onSelect }) {
+  const outer = el('div', 'note-color-dropdown');
+
+  const trigger = el('button', 'mobile-color-trigger note-color-mobile-trigger');
+  trigger.type = 'button';
+  trigger.setAttribute('aria-expanded', 'false');
+  const triggerDot = el('span', 'mobile-color-trigger-dot');
+  const triggerLabel = el('span', 'mobile-color-trigger-label', 'Sin color');
+  const triggerChevron = el('span', 'mobile-color-trigger-chevron');
+  triggerChevron.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  trigger.append(triggerDot, triggerLabel, triggerChevron);
+
   const wrap = el('div', 'settings-color-swatches note-color-capsule');
   wrap.setAttribute('role', 'group');
   wrap.setAttribute('aria-label', 'Color de la nota');
+
+  const setOpen = (open) => {
+    wrap.classList.toggle('is-open', open);
+    trigger.setAttribute('aria-expanded', String(open));
+  };
+  trigger.onclick = () => setOpen(!wrap.classList.contains('is-open'));
 
   let selected = normalizeNoteColor(currentColor);
   const presetBtns = new Map();
@@ -321,6 +338,10 @@ export function buildNoteColorCapsule({ currentColor, onSelect }) {
 
   const sync = (next) => {
     selected = normalizeNoteColor(next);
+    triggerDot.style.background = selected || '';
+    triggerDot.classList.toggle('is-empty', !selected);
+    triggerLabel.textContent = selected ? selected.toUpperCase() : 'Sin color';
+    setOpen(false);
     const isPreset = Boolean(selected && presetBtns.has(selected));
     const isCustom = Boolean(selected && !isPreset);
     defaultBtn.classList.toggle('active', !selected);
@@ -356,8 +377,9 @@ export function buildNoteColorCapsule({ currentColor, onSelect }) {
     onSelect?.(val);
   };
 
+  outer.append(trigger, wrap);
   sync(selected);
-  return { element: wrap, sync, getValue: () => selected };
+  return { element: outer, sync, getValue: () => selected };
 }
 
 export function renderNotesView(container, ctx) {

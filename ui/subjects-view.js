@@ -72,7 +72,22 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
 
   const colorField = el('fieldset', 'category-colors');
   colorField.append(el('legend', '', 'Color'));
+  const colorTrigger = el('button', 'mobile-color-trigger');
+  colorTrigger.type = 'button';
+  colorTrigger.setAttribute('aria-expanded', 'false');
+  const colorTriggerDot = el('span', 'mobile-color-trigger-dot');
+  const colorTriggerLabel = el('span', 'mobile-color-trigger-label', 'Color');
+  const colorTriggerChevron = el('span', 'mobile-color-trigger-chevron');
+  colorTriggerChevron.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  colorTrigger.append(colorTriggerDot, colorTriggerLabel, colorTriggerChevron);
+
   const swatches = el('div', 'act-swatches');
+  const setColorsOpen = (open) => {
+    swatches.classList.toggle('is-open', open);
+    colorTrigger.setAttribute('aria-expanded', String(open));
+  };
+  colorTrigger.onclick = () => setColorsOpen(!swatches.classList.contains('is-open'));
+
   const swatchBtns = new Map();
   const customColor = el('input', 'act-swatch-custom-input');
   customColor.type = 'color';
@@ -87,8 +102,10 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   customPlus.setAttribute('aria-hidden', 'true');
   customBtn.append(customPlus, customColor);
 
-  const setColor = (hex) => {
+  const setColor = (hex, closeAfter = false) => {
     customColor.value = hex;
+    colorTriggerDot.style.background = hex;
+    colorTriggerLabel.textContent = hex.toUpperCase();
     let matchedPalette = false;
     for (const [color, button] of swatchBtns) {
       const selected = color.toLowerCase() === customColor.value;
@@ -100,6 +117,7 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
     customBtn.classList.toggle('active', isCustom);
     customBtn.style.background = isCustom ? customColor.value : '';
     customPlus.hidden = isCustom;
+    if (closeAfter) setColorsOpen(false);
   };
   customColor.oninput = () => setColor(customColor.value);
   for (const hex of PALETTE) {
@@ -107,12 +125,12 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
     sw.type = 'button';
     sw.style.background = hex;
     sw.setAttribute('aria-label', `Color ${hex}`);
-    sw.onclick = () => setColor(hex);
+    sw.onclick = () => setColor(hex, true);
     swatchBtns.set(hex, sw);
     swatches.append(sw);
   }
   swatches.append(customBtn);
-  colorField.append(swatches);
+  colorField.append(colorTrigger, swatches);
 
   const untilLabel = el('label', '', 'Activa hasta (opcional)');
   untilLabel.htmlFor = 'categoryActiveUntil';
@@ -156,7 +174,7 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
     untilInput.value = category?.activeUntil ?? '';
     syncUntilClear();
     const defaultColor = PALETTE[subjects.length % PALETTE.length];
-    setColor(/^#[0-9a-f]{6}$/i.test(category?.color ?? '') ? category.color : defaultColor);
+    setColor(/^#[0-9a-f]{6}$/i.test(category?.color ?? '') ? category.color : defaultColor, true);
     const initialColor = customColor.value;
 
     form.onsubmit = (event) => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entrehora-pwa-v40';
+const CACHE_NAME = 'entrehora-pwa-v41';
 const ASSETS = [
   './',
   './index.html',

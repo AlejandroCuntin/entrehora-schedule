@@ -6364,8 +6364,13 @@ select.settings-select:not(.block-category-select) {
 }
 
 .note-type-mobile-trigger,
-.note-mobile-options-btn {
+.note-mobile-options-btn,
+.mobile-color-trigger {
   display: none;
+}
+
+.note-color-dropdown {
+  display: contents;
 }
 
 .note-type-grid-list {
@@ -6834,6 +6839,7 @@ select.settings-select:not(.block-category-select) {
   .note-editor-bar:not(.is-tools-open) .note-type-dropdown-wrap,
   .note-editor-bar:not(.is-tools-open) .note-editor-icon-btn,
   .note-editor-bar:not(.is-tools-open) .note-editor-del,
+  .note-editor-bar:not(.is-tools-open) .note-color-dropdown,
   .note-editor-bar:not(.is-tools-open) .note-color-capsule,
   .note-editor-bar:not(.is-tools-open) .note-format-group {
     display: none;
@@ -6871,13 +6877,87 @@ select.settings-select:not(.block-category-select) {
     flex: none;
   }
 
-  .note-editor-bar .note-color-capsule {
+  .note-editor-bar .note-color-dropdown {
     order: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     flex: 0 0 100%;
     width: 100%;
+  }
+
+  .mobile-color-trigger {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .mobile-color-trigger-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex: none;
+    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+
+  .mobile-color-trigger-dot.is-empty {
+    background: linear-gradient(135deg, transparent 44%, var(--ink-soft) 45%, var(--ink-soft) 55%, transparent 56%), var(--paper-2);
+  }
+
+  .mobile-color-trigger-label {
+    flex: 1 1 auto;
+  }
+
+  .mobile-color-trigger-chevron {
+    display: inline-flex;
+    color: var(--ink-soft);
+    transition: transform 150ms ease;
+  }
+
+  .mobile-color-trigger[aria-expanded="true"] .mobile-color-trigger-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  .note-color-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .note-color-dropdown .note-color-capsule {
+    display: none;
+    width: 100%;
     max-width: 100%;
-    justify-content: space-between;
-    padding: 6px 10px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .note-color-dropdown .note-color-capsule.is-open {
+    display: flex;
+  }
+
+  #noteDialog .note-dialog-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  #noteDialog #noteColorHost {
+    width: 100%;
   }
 
   .note-editor-bar .note-format-group {
@@ -6948,6 +7028,13 @@ select.settings-select:not(.block-category-select) {
     padding: 12px 12px 14px;
   }
 
+  #categoryDialog {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 28px);
+    margin: auto;
+  }
+
   #categoryDialog[open] {
     display: flex;
     flex-direction: column;
@@ -6977,11 +7064,23 @@ select.settings-select:not(.block-category-select) {
     margin: 0;
     padding: 0;
     border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   #categoryDialog .category-colors .act-swatches {
+    display: none;
     gap: 8px;
     justify-content: flex-start;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+
+  #categoryDialog .category-colors .act-swatches.is-open {
+    display: flex;
   }
 
   #categoryDialog .category-colors .act-swatch,
