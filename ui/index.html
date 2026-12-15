@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=47" />
+  <link rel="stylesheet" href="views.css?v=48" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -580,6 +580,25 @@
       </div>
       <p class="tasks-subtitle finder-status" id="searchStatusMessage" role="status"></p>
       <ul class="finder-results" id="searchResults" aria-label="Resultados"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="newTaskChoiceDialog" class="clean-dialog edit-dialog task-choice-dialog" aria-labelledby="newTaskChoiceTitle">
+    <div class="clean-dialog-body">
+      <h2 id="newTaskChoiceTitle">Nueva tarea</h2>
+      <div class="task-choice-grid">
+        <button type="button" class="task-choice-card" id="newTaskFreeBtn">
+          <span class="task-choice-title">Tarea libre</span>
+          <span class="task-choice-desc">Sin categoría ni hora · se guarda en Bandeja general.</span>
+        </button>
+        <button type="button" class="task-choice-card" id="newTaskScheduleBtn">
+          <span class="task-choice-title">Con categoría en el horario</span>
+          <span class="task-choice-desc">Te lleva directo al Horario para crearla en tu calendario.</span>
+        </button>
+      </div>
+      <div class="clean-dialog-footer">
+        <button type="button" class="add-cancel-btn" id="newTaskChoiceCancel">Cancelar</button>
+      </div>
     </div>
   </dialog>
 

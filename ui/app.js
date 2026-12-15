@@ -936,7 +936,33 @@ const TASK_WEEKDAY_CAP = {
   4: 'Jueves', 5: 'Viernes', 6: 'Sábado',
 };
 
-function openTaskForm({ task, blocks = [] }) {
+function openTaskForm({ task, blocks = [], directFree = false }) {
+  if (!task && !directFree) {
+    const choice = $('#newTaskChoiceDialog');
+    if (choice) {
+      const freeBtn = $('#newTaskFreeBtn');
+      const schedBtn = $('#newTaskScheduleBtn');
+      const cancelBtn = $('#newTaskChoiceCancel');
+      if (freeBtn) {
+        freeBtn.onclick = () => {
+          choice.close();
+          openTaskForm({ blocks: [], directFree: true });
+        };
+      }
+      if (schedBtn) {
+        schedBtn.onclick = () => {
+          choice.close();
+          switchTab('schedule');
+          scrollToCurrentHour();
+          toast('Crea tu bloque con categoría directamente en el horario.');
+        };
+      }
+      if (cancelBtn) cancelBtn.onclick = () => choice.close();
+      choice.onclick = (ev) => { if (ev.target === choice) choice.close(); };
+      if (!choice.open) choice.showModal();
+      return;
+    }
+  }
   const dialog = $('#taskDialog');
   const name = $('#taskName');
   const notes = $('#taskNotes');
@@ -981,7 +1007,7 @@ function openTaskForm({ task, blocks = [] }) {
   name.value = task?.text ?? '';
   notes.value = task?.notes ?? '';
   setBlockOptions(block, blocks, '');
-  field.hidden = Boolean(task);
+  field.hidden = Boolean(task) || directFree;
 
   const resolveParent = () => {
     const parentId = task ? task.blockId : block.value;
