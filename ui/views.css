@@ -1469,10 +1469,15 @@ details[open] > .tasks-completed-summary::before {
 .settings-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 
 /* ---------- página completa de Ajustes ---------- */
+#settingsView {
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
 .settings-page {
   width: min(100%, 960px);
   margin-inline: auto;
-  padding: 6px 4px 28px;
+  padding: 6px 12px 28px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -7316,11 +7321,52 @@ select.settings-select:not(.block-category-select) {
     justify-content: flex-start;
   }
 
+  #settingsView {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: auto;
+  }
+
+  .settings-page {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 6px 12px 28px;
+    box-sizing: border-box;
+    gap: 14px;
+  }
+
+  .settings-page .tasks-header {
+    padding: 2px 2px 6px;
+    margin-bottom: 0;
+  }
+
+  .settings-page .settings-grid {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
   .settings-page .settings-card {
+    width: 100%;
+    box-sizing: border-box;
     padding: 14px;
     border-radius: 12px;
     min-width: 0;
     overflow: hidden;
+  }
+
+  .settings-page .settings-card > #resetAppearance {
+    margin: 8px 0 0;
+    width: 100%;
+  }
+
+  .settings-page .settings-card > details,
+  .settings-page .settings-card > p {
+    margin: 8px 0 0;
   }
 
   .settings-page .settings-item:not(.settings-toggle-item):not(.settings-hours) {
