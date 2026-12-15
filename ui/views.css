@@ -3838,7 +3838,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .organize-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 8px;
   padding: 0 2px;
   border-bottom: 0;
 }
@@ -6712,6 +6713,8 @@ select.settings-select:not(.block-category-select) {
   .organize-nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-items: center;
+    align-items: center;
     overflow: hidden;
     padding: 0 8px 4px;
     gap: 2px;
