@@ -180,9 +180,12 @@ function renderTheme() {
   else document.documentElement.style.removeProperty('--normal-color');
 
   if (document.documentElement.dataset.env === 'web') {
-    const px = Math.max(11, Math.min(26, Number(data.settings.fontPx) || 14));
+    const maxPx = window.innerWidth <= 768 ? 16 : 26;
+    const px = Math.max(11, Math.min(maxPx, Number(data.settings.fontPx) || 14));
     document.documentElement.style.zoom = '';
     document.documentElement.style.setProperty('--ui-zoom', String(px / 14));
+    const fontInp = $('#setFontPx');
+    if (fontInp) fontInp.max = String(maxPx);
   }
 
   $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
@@ -2582,7 +2585,8 @@ function wire() {
   $('#paletteAmber').onclick = () => { data.settings.palette = 'amber'; renderTheme(); save(); };
   $('#paletteBlue').onclick = () => { data.settings.palette = 'blue'; renderTheme(); save(); };
   const applyFontPx = (px) => {
-    const clamped = Math.max(11, Math.min(26, Math.round(Number(px) || 14)));
+    const maxPx = document.documentElement.dataset.env === 'web' && window.innerWidth <= 768 ? 16 : 26;
+    const clamped = Math.max(11, Math.min(maxPx, Math.round(Number(px) || 14)));
     data.settings.fontPx = clamped;
     delete data.settings.fontScale;
     for (const x of document.querySelectorAll('[data-font-px]')) {

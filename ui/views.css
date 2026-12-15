@@ -7613,10 +7613,14 @@ select.settings-select:not(.block-category-select) {
   }
 
   .settings-page .settings-font-controls .range-tabs {
-    flex: 1 1 200px;
+    flex: 1 1 180px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     height: auto;
+  }
+
+  .settings-page .settings-font-controls [data-font-px="18"] {
+    display: none;
   }
 
   .settings-page .settings-font-controls .range-btn {
