@@ -4194,6 +4194,9 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   overflow-y: auto;
   scrollbar-gutter: stable both-edges;
 }
+#subjectsView.time-view {
+  padding: 0;
+}
 #tasksView > .tasks-view,
 #deadlinesView > .deadlines-view,
 #notesView > .notes-view,
@@ -4202,7 +4205,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   max-width: 1420px;
   height: auto;
   margin-inline: auto;
-  padding: 10px 12px 28px;
+  padding: 12px 12px 28px;
   overflow: visible;
 }
 .organize-nav {
@@ -6728,12 +6731,15 @@ select.settings-select:not(.block-category-select) {
     display: none;
   }
 
+  #subjectsView.time-view {
+    padding: 0;
+  }
+
   #tasksView > .tasks-view,
   #deadlinesView > .deadlines-view,
   #notesView > .notes-view,
-  #subjectsView > #subjectsPanel,
-  .settings-page {
-    padding: 4px 12px 24px;
+  #subjectsView > #subjectsPanel {
+    padding: 8px 12px 24px;
   }
 
   .tasks-topbar,
