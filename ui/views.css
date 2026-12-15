@@ -7076,6 +7076,81 @@ select.settings-select:not(.block-category-select) {
     padding: 12px 12px 14px;
   }
 
+  #confirmDialog,
+  #seriesDialog,
+  #deleteOccurrenceDialog {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    padding: 0;
+    border-radius: 14px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  #confirmDialog .confirm-body,
+  #seriesDialog .confirm-body,
+  #deleteOccurrenceDialog .clean-dialog-body {
+    padding: 18px 16px 14px;
+    gap: 10px;
+  }
+
+  #confirmDialog h2,
+  #seriesDialog h2,
+  #deleteOccurrenceDialog h2 {
+    font-size: 17px;
+    line-height: 1.3;
+  }
+
+  #confirmDialog .clean-dialog-text,
+  #seriesDialog .clean-dialog-text,
+  #deleteOccurrenceDialog .clean-dialog-text {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  #confirmDialog .confirm-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+
+  #confirmDialog .confirm-footer button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+
+  #seriesDialog .series-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+
+  #seriesDialog .series-footer-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #deleteOccurrenceDialog .clean-dialog-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  #seriesDialog .series-footer button,
+  #deleteOccurrenceDialog .clean-dialog-footer button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+
   #categoryDialog {
     width: calc(100vw - 20px);
     max-width: calc(100vw - 20px);
