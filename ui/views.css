@@ -3838,8 +3838,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 .organize-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 4px;
   padding: 0 2px;
   border-bottom: 0;
 }
