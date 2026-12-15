@@ -28,6 +28,12 @@
 .settings-page .settings-card > details, .settings-page .settings-card > p { margin: 12px 22px; }
 .settings-page .settings-backup-row { align-items: flex-start; }
 .settings-page .settings-backup-row .settings-inline-actions { flex-wrap: wrap; }
+.settings-page .range-tabs {
+  flex: none;
+}
+.settings-page .range-tabs .range-btn {
+  white-space: nowrap;
+}
 .settings-page .settings-hours input[type="time"] {
   min-width: 0;
   width: 126px;
@@ -35,7 +41,13 @@
   font-variant-numeric: tabular-nums;
   color-scheme: dark;
 }
-:root[data-theme="light"] .settings-page .settings-hours input[type="time"] {
+:root[data-theme="light"] .settings-page .range-tabs {
+  flex: none;
+}
+.settings-page .range-tabs .range-btn {
+  white-space: nowrap;
+}
+.settings-page .settings-hours input[type="time"] {
   color-scheme: light;
 }
 .settings-page .settings-hours input[type="time"]::-webkit-calendar-picker-indicator {
