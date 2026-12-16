@@ -7881,3 +7881,30 @@ select.settings-select:not(.block-category-select) {
   background: color-mix(in srgb, var(--lacre) 12%, var(--paper));
   color: var(--lacre);
 }
+
+
+/* --- Autocierre breve de la notificación inicial (PC y móvil) --- */
+.opening-card {
+  position: relative;
+  overflow: hidden;
+}
+.opening-autoclose-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: openingAutoClose 4.5s linear forwards;
+  opacity: .85;
+}
+.opening-autoclose-bar.is-paused {
+  opacity: 0;
+  animation: none;
+  transition: opacity 180ms ease;
+}
+@keyframes openingAutoClose {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

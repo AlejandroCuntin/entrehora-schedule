@@ -2287,10 +2287,36 @@ async function renderOpeningReminder() {
   footer.append(impBtn, okBtn);
   card.append(footer);
 
+  const autoBar = el('div', 'opening-autoclose-bar');
+  autoBar.setAttribute('aria-hidden', 'true');
+  card.prepend(autoBar);
+
   card.tabIndex = -1;
   box.replaceChildren(card);
   box.showModal();
   card.focus({ preventScroll: true });
+
+  let autoCloseTimer = setTimeout(() => {
+    autoCloseTimer = null;
+    if (box.open) void closeOpeningReminder();
+  }, 4500);
+  const cancelAutoClose = () => {
+    if (autoCloseTimer) {
+      clearTimeout(autoCloseTimer);
+      autoCloseTimer = null;
+    }
+    autoBar.classList.add('is-paused');
+  };
+  card.addEventListener('pointerenter', cancelAutoClose, { once: true });
+  card.addEventListener('pointerdown', cancelAutoClose, { once: true });
+  box.onclick = (ev) => {
+    if (ev.target === box) {
+      cancelAutoClose();
+      void closeOpeningReminder();
+    }
+  };
+  box.addEventListener('close', cancelAutoClose, { once: true });
+
   announcement.textContent = pending.length
     ? `Pendiente: ${pending.slice(0, 5).map((item) => item.text).join(', ')}.`
     : 'No tienes exámenes pendientes.';
