@@ -469,7 +469,7 @@ async function init() {
         createdAt: new Date().toISOString(),
       });
     }),
-    onToggleSubtask: (task, day) => changeCompletion(task, day),
+    onToggleSubtask: (task, day) => requestTaskCompletion(task, day),
     onDeleteSubtask: (task, onRemoved) => confirmDeleteTask(task, onRemoved),
   });
   wire();
@@ -785,7 +785,7 @@ function renderSubjects() {
   });
 }
 
-function confirmRemoval({ title, message, label, onConfirm }) {
+function confirmRemoval({ title, message, label, tone = 'danger', onConfirm }) {
   const dlg = $('#confirmDialog');
   if (!dlg) return;
   $('#confirmTitle').textContent = title;
@@ -793,6 +793,7 @@ function confirmRemoval({ title, message, label, onConfirm }) {
   const ok = $('#confirmOk');
   const cancel = $('#confirmCancel');
   ok.textContent = label;
+  ok.classList.toggle('danger-btn', tone !== 'primary');
   const cleanup = () => { ok.onclick = null; cancel.onclick = null; dlg.onclick = null; };
   const close = () => { cleanup(); dlg.close(); };
   cancel.onclick = close;
@@ -927,6 +928,21 @@ function confirmDeleteTask(task, onRemoved) {
   });
 }
 
+function requestTaskCompletion(task, day) {
+  const done = day ? D.isDone(task, day) : task.struck;
+  if (done) {
+    changeCompletion(task, day);
+    return;
+  }
+  confirmRemoval({
+    title: '¿Completar esta tarea?',
+    message: `¿Confirmas que has completado «${task.text}»?`,
+    label: 'Sí, completar',
+    tone: 'primary',
+    onConfirm: () => changeCompletion(task, day),
+  });
+}
+
 function renderTasks() {
   const container = $('#tasksView');
   if (!container) return;
@@ -936,7 +952,7 @@ function renderTasks() {
     onJumpToDay: (day, id) => openReminder({ day, id }),
     onSchedule: (task) => addModal.open(task),
     onManageSkippedDates: openSkippedDates,
-    onToggleDone: changeCompletion,
+    onToggleDone: requestTaskCompletion,
     onDelete: (t, opts) => {
       if (opts?.confirmBlock || (!t.blockId && (t.day || t.repeat || data.things.some((x) => x.blockId === t.id)))) {
         confirmDeleteBlock(t);
@@ -1202,7 +1218,11 @@ function renderDeadlines() {
     onJumpToDay: (day, id) => openReminder({ day, id }),
     onOpenBlock: (block, day) => blockView.open(block, day),
     onEditTask: (task) => openTaskForm({ task }),
-    onToggleDone: (item, day) => changeCompletion(item, day),
+    onToggleDone: (item, day) => {
+      const isTask = Boolean(item.blockId || (!item.day && !item.repeat));
+      if (isTask) requestTaskCompletion(item, day);
+      else changeCompletion(item, day);
+    },
   });
 }
 
