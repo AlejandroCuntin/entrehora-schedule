@@ -38,3 +38,15 @@ test('muestra solo exámenes dentro de los próximos 20 días', () => {
   ], '2026-12-11');
   assert.deepEqual(pending.map(({ id }) => id), ['near', 'edge']);
 });
+
+test('incluye tareas pendientes con fecha límite dentro del horizonte o vencidas', () => {
+  const pending = openingPending([
+    { id: 'overdue', text: 'Entregar beca', kind: 'tarea', dueDate: '2026-12-15' },
+    { id: 'soon', text: 'Rellenar Erasmus', kind: 'tarea', dueDate: '2026-12-20' },
+    { id: 'far', text: 'Tarea lejana', kind: 'tarea', dueDate: '2027-02-01' },
+    { id: 'done', text: 'Ya hecha', kind: 'tarea', dueDate: '2026-12-17', struck: true },
+  ], '2026-12-16');
+  assert.deepEqual(pending.map(({ id }) => id), ['overdue', 'soon']);
+  assert.equal(pending[0].hasDueDate, true);
+  assert.equal(pending[1].date, '2026-12-20');
+});

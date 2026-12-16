@@ -23,10 +23,11 @@ export function openingPending(things, today) {
   for (const thing of things) {
     if (thing.struck || (thing.repeat && isDone(thing, today))) continue;
     const returning = /\b(?:devolv|devuelv|devoluci)/i.test(thing.text);
-    if (!returning && thing.kind !== 'examen') continue;
-    const date = pendingDate(thing, today);
-    if (thing.kind === 'examen' && date && diffDays(today, date) > EXAM_HORIZON_DAYS) continue;
-    pending.push({ id: thing.id, text: thing.text, kind: thing.kind, date, returning });
+    const hasDueDate = Boolean(thing.dueDate);
+    if (!returning && thing.kind !== 'examen' && !hasDueDate) continue;
+    const date = thing.dueDate || pendingDate(thing, today);
+    if ((thing.kind === 'examen' || hasDueDate) && !returning && date && diffDays(today, date) > EXAM_HORIZON_DAYS) continue;
+    pending.push({ id: thing.id, text: thing.text, kind: thing.kind, date, returning, hasDueDate });
   }
   return pending.sort((a, b) => Number(b.returning) - Number(a.returning)
     || (a.date || '9999').localeCompare(b.date || '9999'));

@@ -936,6 +936,7 @@ function renderTasks() {
 }
 
 let taskScopeDatePicker = null;
+let taskDueDatePicker = null;
 const TASK_WEEKDAY_PLURAL = {
   0: 'domingos', 1: 'lunes', 2: 'martes', 3: 'miércoles',
   4: 'jueves', 5: 'viernes', 6: 'sábados',
@@ -993,6 +994,31 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
     });
     scopeDayWrap.append(taskScopeDatePicker.trigger);
     dialog.addEventListener('close', () => taskScopeDatePicker.close());
+  }
+
+  const dueWrap = $('#taskDueDateWrap');
+  const dueClear = $('#taskDueDateClear');
+  const syncDueClear = () => { if (dueClear) dueClear.hidden = !taskDueDatePicker?.value; };
+  if (!taskDueDatePicker && dueWrap) {
+    taskDueDatePicker = createDatePicker({
+      id: 'taskDueDate',
+      className: 'settings-input',
+      placeholder: 'Sin fecha límite',
+      allowClear: true,
+      onChange: () => syncDueClear(),
+    });
+    dueWrap.append(taskDueDatePicker.trigger);
+    dialog.addEventListener('close', () => taskDueDatePicker.close());
+    if (dueClear) {
+      dueClear.onclick = () => {
+        taskDueDatePicker.value = '';
+        syncDueClear();
+      };
+    }
+  }
+  if (taskDueDatePicker) {
+    taskDueDatePicker.value = task?.dueDate ?? '';
+    syncDueClear();
   }
 
   const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
@@ -1125,7 +1151,8 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
       name.focus();
       return;
     }
-    const patch = { text, notes: notes.value.trim(), kind: selectedKind };
+    const dueDate = taskDueDatePicker?.value || null;
+    const patch = { text, notes: notes.value.trim(), kind: selectedKind, dueDate };
     const parent = task ? (task.blockId ? thing(task.blockId) : null) : (block.value ? thing(block.value) : null);
     const seriesParent = parent?.seriesId ? (thing(parent.seriesId) || parent) : parent;
     if (seriesParent?.repeat) {
@@ -2140,10 +2167,12 @@ async function renderOpeningReminder() {
 
     const urgent = enriched.filter((e) => e.dd != null && e.dd <= 1);
     const exams = enriched.filter((e) => e.isExam && !(e.dd != null && e.dd <= 1));
-    const other = enriched.filter((e) => !e.isExam && !(e.dd != null && e.dd <= 1));
+    const dueTasks = enriched.filter((e) => e.hasDueDate && !e.isExam && !(e.dd != null && e.dd <= 1));
+    const other = enriched.filter((e) => !e.isExam && !e.hasDueDate && !(e.dd != null && e.dd <= 1));
 
     const groups = [
       { key: 'urgent', title: 'Para hoy', items: urgent },
+      { key: 'due', title: 'Tareas con fecha límite', items: dueTasks },
       { key: 'exams', title: 'Próximos exámenes', items: exams },
       { key: 'other', title: 'Recordatorios', items: other },
     ];

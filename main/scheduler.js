@@ -71,6 +71,10 @@ function reminderFor(thing, lead) {
       if (date) return { date, day: thing.day, minutes, advance: lead * MINUTE, type: 'appointment' };
     }
   }
+  if (thing.dueDate && !thing.repeat) {
+    const date = dayTime(thing.dueDate, MORNING_TIME);
+    if (date) return { date, day: thing.dueDate, minutes: MORNING_TIME, advance: 0, type: 'reminder' };
+  }
   return null;
 }
 
@@ -145,7 +149,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
   if (settings.morningSummary && summaryReady
       && !isQuietTime(settings, new Date(now)) && !Object.hasOwn(sent, summaryKey)) {
     const agenda = things
-      .filter((thing) => !thing.protected && thing.kind !== 'hueco' && occursOn(thing, today) && isPending(thing, today))
+      .filter((thing) => !thing.protected && thing.kind !== 'hueco' && (occursOn(thing, today) || (thing.dueDate && thing.dueDate <= today)) && isPending(thing, today))
       .sort((a, b) => (startMinutes(a.start) ?? 1440) - (startMinutes(b.start) ?? 1440));
     notifications.push({ type: 'summary', key: summaryKey, day: today, things: agenda });
   }
