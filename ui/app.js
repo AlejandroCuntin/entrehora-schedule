@@ -2594,7 +2594,6 @@ function wire() {
       });
     };
     attachFsDrag($('#winTitlebar'));
-    attachFsDrag($('.head-bar'));
   }
 
   const searchDialog = $('#searchDialog');

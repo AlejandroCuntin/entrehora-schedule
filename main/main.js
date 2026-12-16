@@ -412,8 +412,27 @@ function showWindow() {
     pendingShow = true;
     return;
   }
-  const opening = !win.isVisible() || win.isMinimized();
+  const wasHidden = !win.isVisible();
+  const opening = wasHidden || win.isMinimized();
   if (win.isMinimized()) win.restore();
+  if (wasHidden) {
+    const s = store.loadRef()?.settings || {};
+    if (s.fullscreenOnStart !== false && !SCREENSHOT) {
+      if (!win.isMaximized()) win.maximize();
+      win.show();
+      if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
+      win.focus();
+      setTimeout(() => {
+        if (win && !win.isDestroyed() && win.isVisible() && !win.isFullScreen()) {
+          win.setFullScreen(true);
+          if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
+        }
+      }, 120);
+      if (opening && rendererReady) win.webContents.send('notifications:opening');
+      return;
+    }
+    if (!win.isMaximized()) win.maximize();
+  }
   win.show();
   if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
   win.focus();
