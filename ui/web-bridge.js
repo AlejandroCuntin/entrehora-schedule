@@ -50,6 +50,9 @@ export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
     }
   };
 
+  let openingCb = null;
+  let openingTriggered = false;
+
   return {
     isWeb: true,
     load: async () => readLocal(),
@@ -104,8 +107,12 @@ export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
     },
     notifications: {
       onOpen: () => {},
-      onOpening: () => {},
-      ready: () => {},
+      onOpening: (cb) => { openingCb = typeof cb === 'function' ? cb : null; },
+      ready: () => {
+        if (openingTriggered || !openingCb) return;
+        openingTriggered = true;
+        setTimeout(() => openingCb?.(), 150);
+      },
       test: async () => false,
     },
   };

@@ -44,3 +44,14 @@ test('createWebRenglonBridge restablece ajustes y actualiza preferencias de noti
   const readBack = await bridge.settings.getNotification();
   assert.equal(readBack.appointmentLeadMinutes, 10);
 });
+
+test('createWebRenglonBridge dispara onOpening una sola vez tras ready()', async () => {
+  const storage = memoryStorage();
+  const bridge = createWebRenglonBridge(storage, { isPhone: true });
+  let count = 0;
+  bridge.notifications.onOpening(() => { count += 1; });
+  bridge.notifications.ready();
+  bridge.notifications.ready();
+  await new Promise((r) => setTimeout(r, 220));
+  assert.equal(count, 1);
+});

@@ -7223,6 +7223,53 @@ select.settings-select:not(.block-category-select) {
     justify-content: center;
   }
 
+  #openingReminder {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 28px);
+    margin: auto;
+    padding: 0;
+  }
+
+  #openingReminder .opening-card {
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    padding: 18px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  #openingReminder .opening-head {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  #openingReminder .opening-title {
+    font-size: 19px;
+  }
+
+  #openingReminder .opening-list {
+    overflow-y: auto;
+    max-height: 48dvh;
+  }
+
+  #openingReminder .opening-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #openingReminder .opening-footer button {
+    flex: 1 1 120px;
+    min-height: 40px;
+    justify-content: center;
+  }
+
   #categoryDialog {
     width: calc(100vw - 20px);
     max-width: calc(100vw - 20px);

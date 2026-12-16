@@ -511,8 +511,14 @@ async function init() {
     clearTimeout(openingReminderTimer);
     openReminder(target);
   });
-  window.renglon.notifications.onOpening(() => {
+  window.renglon.notifications.onOpening(async () => {
     if (activeTab === 'schedule') scrollToCurrentHour();
+    if (window.renglon.isWeb && syncClient?.isConnected()) {
+      await Promise.race([
+        syncClient.syncNow().catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 1800)),
+      ]);
+    }
     showOpeningReminder();
   });
   window.renglon.notifications.ready();
