@@ -22,6 +22,7 @@ export function normalizeAgenda(data) {
   for (const item of data.things) {
     if (!record(item) || !validId(item.id) || ids.has(item.id) || typeof item.text !== 'string'
         || (item.day != null && item.day !== '' && !validDay(item.day))
+        || (item.dueDate != null && item.dueDate !== '' && !validDay(item.dueDate))
         || (item.start != null && item.start !== '' && !legacyTime(item.start)
           && (!Number.isInteger(item.start) || item.start < 0 || item.start >= 1440))
         || (item.minutes != null && (!Number.isFinite(item.minutes) || item.minutes < 0 || item.minutes > 2880))

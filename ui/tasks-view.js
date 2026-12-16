@@ -179,6 +179,22 @@ export function renderTasksView(container, ctx) {
     const titleLine = el('div', 'task-clean-head');
     titleLine.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
     if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
+    if (task.dueDate) {
+      const dd = D.diffDays(today, task.dueDate);
+      const dueCls = !isCompleted && dd < 0
+        ? 'task-due-tag is-overdue'
+        : !isCompleted && dd <= 1
+          ? 'task-due-tag is-soon'
+          : 'task-due-tag';
+      const dueTxt = dd < 0
+        ? `Vencida · ${D.prettyDay(task.dueDate, today)}`
+        : dd === 0
+          ? 'Límite: hoy'
+          : dd === 1
+            ? 'Límite: mañana'
+            : `Límite · ${D.prettyDay(task.dueDate, today)}`;
+      titleLine.append(el('span', dueCls, dueTxt));
+    }
     if (parentBlock?.repeat) {
       if (task.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
         titleLine.append(el('span', 'block-subscope-tag', `Todos los ${WEEKDAY_PLURAL[task.repeat.days[0]]}`));

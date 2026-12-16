@@ -7856,3 +7856,28 @@ select.settings-select:not(.block-category-select) {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* --- Etiqueta de fecha límite en Tareas --- */
+.task-due-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.task-due-tag.is-soon {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--accent);
+}
+.task-due-tag.is-overdue {
+  border-color: color-mix(in srgb, var(--lacre) 45%, var(--rule));
+  background: color-mix(in srgb, var(--lacre) 12%, var(--paper));
+  color: var(--lacre);
+}

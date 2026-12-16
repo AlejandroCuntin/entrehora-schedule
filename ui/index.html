@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="../assets/identidad/entrehora/icono.svg" />
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=55" />
+  <link rel="stylesheet" href="views.css?v=56" />
 </head>
 <body>
   <div class="win-titlebar" id="winTitlebar">
@@ -625,6 +625,13 @@
         <div class="add-chips task-kind-chips" id="taskKindGroup" role="group" aria-label="Tipo de tarea">
           <button type="button" class="add-chip add-kind-chip" data-task-kind="tarea"><span class="add-kind-dot" style="background: var(--normal-color)" aria-hidden="true"></span>Normal</button>
           <button type="button" class="add-chip add-kind-chip" data-task-kind="examen"><span class="add-kind-dot" style="background: var(--lacre)" aria-hidden="true"></span>Examen</button>
+        </div>
+      </div>
+      <div class="task-kind-field">
+        <label class="task-kind-label" for="taskDueDate">Fecha límite (opcional)</label>
+        <div class="category-until-row" id="taskDueDateRow">
+          <div id="taskDueDateWrap" style="flex:1;min-width:0"></div>
+          <button type="button" class="add-cancel-btn category-until-clear" id="taskDueDateClear" hidden>Sin fecha</button>
         </div>
       </div>
       <div class="task-notes-head">
