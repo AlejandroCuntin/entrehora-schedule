@@ -4,7 +4,7 @@ import { normalizeSettings, normalizeNotifications, isQuietTime } from '../ui/se
 
 test('migra tamaño antiguo y normaliza preferencias inválidas', () => {
   const s = normalizeSettings({ fontScale: 'large', visibleDays: [], theme: 'invalid', dayStart: 900, dayEnd: 600 });
-  assert.equal(s.fontPx, 16);
+  assert.equal(s.fontPx, 17);
   assert.equal(s.theme, 'dark');
   assert.equal(s.dayEnd, 1440);
   assert.equal(s.visibleDays.length, 7);

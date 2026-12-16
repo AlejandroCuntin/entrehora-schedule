@@ -8,7 +8,7 @@ export const DEFAULT_SHORTCUTS = Object.freeze({
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  name: '', theme: 'dark', palette: 'amber', normalColor: null, fontPx: 14,
+  name: '', theme: 'dark', palette: 'amber', normalColor: null, fontPx: 15,
   dayStart: 480, dayEnd: 1440, defaultMinutes: 60, defaultView: 'week',
   openingReminder: true, openingSound: true, fullscreenOnStart: true,
   closeAction: 'tray', rememberWindow: true, snapMinutes: 15,
@@ -41,7 +41,7 @@ export function normalizeSettings(value) {
     ? source.normalColor.toLowerCase() : null;
   s.defaultView = choice(source.defaultView, ['day', 'week', 'month'], 'week');
   s.closeAction = choice(source.closeAction, ['tray', 'quit'], 'tray');
-  s.fontPx = integer(source.fontPx ?? ({ normal: 14, large: 16, xlarge: 18 }[source.fontScale]), 11, 20, 14);
+  s.fontPx = integer(source.fontPx ?? ({ normal: 15, large: 17, xlarge: 19 }[source.fontScale]), 11, 20, 15);
   s.dayStart = integer(source.dayStart, 0, 1319, 480);
   s.dayEnd = integer(source.dayEnd, s.dayStart + 61, 1440, 1440);
   s.defaultMinutes = choice(source.defaultMinutes, [30, 45, 60, 90, 120], 60);
