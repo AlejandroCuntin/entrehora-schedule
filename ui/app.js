@@ -1033,22 +1033,6 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
     syncDueClear();
   }
 
-  const kindBtns = [...document.querySelectorAll('#taskKindGroup [data-task-kind]')];
-  let selectedKind = task?.kind === 'examen' ? 'examen' : 'tarea';
-  const syncTaskKind = () => {
-    for (const btn of kindBtns) {
-      const active = btn.dataset.taskKind === selectedKind;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
-  };
-  for (const btn of kindBtns) {
-    btn.onclick = () => {
-      selectedKind = btn.dataset.taskKind;
-      syncTaskKind();
-    };
-  }
-  syncTaskKind();
   $('#taskDialogTitle').textContent = task ? 'Editar tarea' : 'Nueva tarea';
   $('#taskSubmit').textContent = task ? 'Guardar cambios' : 'Añadir tarea';
   name.value = task?.text ?? '';
@@ -1164,7 +1148,7 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
       return;
     }
     const dueDate = taskDueDatePicker?.value || null;
-    const patch = { text, notes: notes.value.trim(), kind: selectedKind, dueDate };
+    const patch = { text, notes: notes.value.trim(), kind: 'tarea', dueDate };
     const parent = task ? (task.blockId ? thing(task.blockId) : null) : (block.value ? thing(block.value) : null);
     const seriesParent = parent?.seriesId ? (thing(parent.seriesId) || parent) : parent;
     if (seriesParent?.repeat) {

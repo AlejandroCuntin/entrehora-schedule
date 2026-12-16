@@ -368,29 +368,9 @@ export function renderTasksView(container, ctx) {
   if (!looseTasks.length) {
     secLoose.append(el('p', 'tasks-empty', 'Sin tareas sueltas pendientes.'));
   } else {
-    const grouped = groupInboxTasksByKind(looseTasks);
-    const inboxGroups = el('div', 'tasks-inbox-groups');
-    const sections = [
-      { label: 'Exámenes', dot: 'var(--lacre)', list: grouped.exams, empty: 'Sin exámenes pendientes.' },
-      { label: 'Normal', dot: 'var(--normal-color)', list: grouped.normal, empty: 'Sin tareas normales.' },
-    ];
-    for (const sec of sections) {
-      const box = el('div', 'tasks-inbox-group');
-      const head = el('div', 'tasks-inbox-group-head');
-      const dot = el('span', 'tasks-inbox-dot');
-      dot.style.background = sec.dot;
-      head.append(dot, el('span', 'tasks-inbox-group-title', sec.label));
-      box.append(head);
-      if (!sec.list.length) {
-        box.append(el('p', 'tasks-inbox-empty', sec.empty));
-      } else {
-        const list = el('div', 'tasks-list');
-        for (const t of sec.list) list.append(makeTaskRow(t));
-        box.append(list);
-      }
-      inboxGroups.append(box);
-    }
-    secLoose.append(inboxGroups);
+    const list = el('div', 'tasks-list');
+    for (const t of looseTasks) list.append(makeTaskRow(t));
+    secLoose.append(list);
   }
   colSide.append(secLoose);
 
