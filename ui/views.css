@@ -8050,3 +8050,26 @@ select.settings-select:not(.block-category-select) {
 .task-jump-btn:hover .task-jump-icon {
   opacity: 1;
 }
+
+/* --- Botón Eliminar (estilo neutro oscuro + texto rojo puro) --- */
+.danger-btn {
+  background: var(--paper-2) !important;
+  border: 1px solid var(--edge) !important;
+  color: #f87171 !important;
+}
+.danger-btn:hover {
+  background: color-mix(in srgb, #f87171 10%, var(--paper-2)) !important;
+  border-color: color-mix(in srgb, #f87171 38%, var(--edge)) !important;
+  color: #fca5a5 !important;
+  filter: none;
+}
+:root[data-theme="light"] .danger-btn {
+  background: var(--paper) !important;
+  border: 1px solid var(--edge) !important;
+  color: #dc2626 !important;
+}
+:root[data-theme="light"] .danger-btn:hover {
+  background: color-mix(in srgb, #dc2626 8%, var(--paper)) !important;
+  border-color: color-mix(in srgb, #dc2626 35%, var(--edge)) !important;
+  color: #b91c1c !important;
+}
