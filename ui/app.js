@@ -188,7 +188,10 @@ function renderTheme() {
     if (fontInp) fontInp.max = String(maxPx);
   }
 
-  $('#brandMark').src = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
+  const brandSrc = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
+  $('#brandMark').src = brandSrc;
+  const splashBrand = $('#splashBrandMark');
+  if (splashBrand) splashBrand.src = brandSrc;
   for (const [id, value] of [['themeDark', 'dark'], ['themeLight', 'light'], ['themeSystem', 'system']]) {
     const button = $(`#${id}`);
     button?.classList.toggle('active', data.settings.theme === value);
@@ -2119,10 +2122,40 @@ async function closeOpeningReminder(afterClose) {
   afterClose?.();
 }
 
+let launchSplashReady = Promise.resolve();
+function initLaunchSplash() {
+  const splash = $('#launchSplash');
+  if (!splash) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const holdMs = reduced ? 350 : 2350;
+  const fadeMs = 420;
+  let finished = false;
+  launchSplashReady = new Promise((resolve) => {
+    const dismiss = () => {
+      if (finished) return;
+      finished = true;
+      splash.classList.add('is-leaving');
+      setTimeout(() => {
+        splash.remove();
+        resolve();
+      }, fadeMs);
+    };
+    const timer = setTimeout(dismiss, holdMs);
+    splash.addEventListener('click', () => {
+      clearTimeout(timer);
+      dismiss();
+    }, { once: true });
+  });
+}
+initLaunchSplash();
+
 function showOpeningReminder() {
   if (data?.settings?.openingReminder === false) return;
   clearTimeout(openingReminderTimer);
-  openingReminderTimer = setTimeout(renderOpeningReminder, 1000);
+  launchSplashReady.then(() => {
+    clearTimeout(openingReminderTimer);
+    openingReminderTimer = setTimeout(renderOpeningReminder, 250);
+  });
 }
 
 async function renderOpeningReminder() {

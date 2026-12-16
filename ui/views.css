@@ -7939,3 +7939,57 @@ select.settings-select:not(.block-category-select) {
   color: var(--ink);
   border: 1px solid var(--edge);
 }
+
+/* --- Pantalla inicial con logo apareciendo de izquierda a derecha --- */
+.launch-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--paper, #0e0e10);
+  opacity: 1;
+  transition: opacity 420ms ease, visibility 420ms ease;
+}
+.launch-splash.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.launch-splash-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  transition: transform 420ms ease;
+}
+.launch-splash.is-leaving .launch-splash-stage {
+  transform: scale(1.02);
+}
+.launch-splash-logo {
+  display: block;
+  width: min(72vw, 340px);
+  height: auto;
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-10px);
+  animation: launchLogoReveal 1.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  will-change: clip-path, transform;
+}
+@keyframes launchLogoReveal {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-10px);
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-splash-logo {
+    clip-path: none;
+    transform: none;
+    animation: none;
+  }
+}
