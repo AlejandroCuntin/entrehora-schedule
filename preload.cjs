@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('renglon', {
     toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
     close: () => ipcRenderer.invoke('window:close'),
     isFullscreen: () => ipcRenderer.invoke('window:isFullscreen'),
+    startFullscreenDrag: () => ipcRenderer.invoke('window:startFullscreenDrag'),
+    endFullscreenDrag: () => ipcRenderer.send('window:endFullscreenDrag'),
     onFullscreenChange: (callback) => ipcRenderer.on('window:fullscreen', (_event, fs) => callback(fs)),
     onReset: (callback) => ipcRenderer.on('window:reset', () => callback()),
   },

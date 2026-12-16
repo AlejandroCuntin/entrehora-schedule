@@ -8073,3 +8073,9 @@ select.settings-select:not(.block-category-select) {
   border-color: color-mix(in srgb, var(--lacre) 34%, var(--edge)) !important;
   color: var(--lacre) !important;
 }
+
+/* --- Arrastre desde barra superior en pantalla completa sin línea divisoria --- */
+:root[data-fullscreen="true"] .win-titlebar,
+:root[data-fs-dragging="true"] .win-titlebar {
+  -webkit-app-region: no-drag;
+}

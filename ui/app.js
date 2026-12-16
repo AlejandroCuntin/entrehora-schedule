@@ -2561,6 +2561,42 @@ function wire() {
     $('#winTitlebar')?.addEventListener('dblclick', async () => {
       if (await window.renglon.win.isFullscreen()) window.renglon.win.toggleFullscreen();
     });
+    const titlebar = $('#winTitlebar');
+    if (titlebar && window.renglon.win.startFullscreenDrag) {
+      titlebar.addEventListener('mousedown', (ev) => {
+        if (ev.button !== 0) return;
+        if (document.documentElement.dataset.fullscreen !== 'true') return;
+        if (ev.target.closest('button, a, input, select, .win-fs-controls')) return;
+        const startX = ev.screenX;
+        const startY = ev.screenY;
+        let started = false;
+        let ended = false;
+        document.documentElement.dataset.fsDragging = 'true';
+        const finish = () => {
+          if (ended) return;
+          ended = true;
+          delete document.documentElement.dataset.fsDragging;
+          window.removeEventListener('mousemove', onMove, true);
+          window.removeEventListener('mouseup', finish, true);
+          window.removeEventListener('pointerup', finish, true);
+          if (started) window.renglon.win.endFullscreenDrag();
+        };
+        const onMove = (moveEv) => {
+          if (ended) return;
+          if ((moveEv.buttons & 1) === 0) {
+            finish();
+            return;
+          }
+          if (!started && Math.hypot(moveEv.screenX - startX, moveEv.screenY - startY) >= 4) {
+            started = true;
+            void window.renglon.win.startFullscreenDrag();
+          }
+        };
+        window.addEventListener('mousemove', onMove, true);
+        window.addEventListener('mouseup', finish, true);
+        window.addEventListener('pointerup', finish, true);
+      });
+    }
   }
 
   const searchDialog = $('#searchDialog');
