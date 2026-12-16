@@ -7950,7 +7950,7 @@ select.settings-select:not(.block-category-select) {
   padding: 24px;
   background: var(--paper, #0e0e10);
   opacity: 1;
-  transition: opacity 420ms ease, visibility 420ms ease;
+  transition: opacity 480ms ease, visibility 480ms ease;
 }
 .launch-splash[hidden] {
   display: none !important;
@@ -7976,7 +7976,7 @@ select.settings-select:not(.block-category-select) {
   height: auto;
   clip-path: inset(0 100% 0 0);
   transform: translateX(-10px);
-  animation: launchLogoReveal 1.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  animation: launchLogoReveal 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
   will-change: clip-path, transform;
 }
 @keyframes launchLogoReveal {

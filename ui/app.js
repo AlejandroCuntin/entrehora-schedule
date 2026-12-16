@@ -2166,8 +2166,8 @@ function playLaunchSplash() {
     logo.style.animation = '';
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const holdMs = reduced ? 350 : 2350;
-  const fadeMs = 420;
+  const holdMs = reduced ? 400 : 3500;
+  const fadeMs = 480;
   let finished = false;
   launchSplashReady = new Promise((resolve) => {
     launchSplashResolve = resolve;
