@@ -468,8 +468,8 @@ function createWindow({ show }) {
   const bounds = fitWindow(windowState?.bounds, screen.getAllDisplays());
   const currentWin = new BrowserWindow({
     ...bounds,
-    minWidth: Math.min(960, bounds.width),
-    minHeight: Math.min(620, bounds.height),
+    minWidth: 420,
+    minHeight: 500,
     backgroundColor: color,
     title: 'Entrehora',
     titleBarStyle: 'hidden',

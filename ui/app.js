@@ -2476,6 +2476,9 @@ function wire() {
     $('#winMinBtn')?.addEventListener('click', () => window.renglon.win.minimize());
     $('#winFsBtn')?.addEventListener('click', () => window.renglon.win.toggleFullscreen());
     $('#winCloseBtn')?.addEventListener('click', () => window.renglon.win.close());
+    $('#winTitlebar')?.addEventListener('dblclick', async () => {
+      if (await window.renglon.win.isFullscreen()) window.renglon.win.toggleFullscreen();
+    });
   }
 
   const searchDialog = $('#searchDialog');

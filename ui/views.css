@@ -2432,6 +2432,16 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   background: #c42b1c;
   color: #fff;
 }
+:root[data-env="desktop"] .head-bar {
+  -webkit-app-region: drag;
+}
+:root[data-env="desktop"] .head-bar button,
+:root[data-env="desktop"] .head-bar input,
+:root[data-env="desktop"] .head-bar select,
+:root[data-env="desktop"] .head-bar .week,
+:root[data-env="desktop"] .head-bar .page-tabs {
+  -webkit-app-region: no-drag;
+}
 #app {
   height: calc(100dvh - 32px);
   padding-top: 4px;
