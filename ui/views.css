@@ -7950,7 +7950,7 @@ select.settings-select:not(.block-category-select) {
   padding: 24px;
   background: var(--paper, #0e0e10);
   opacity: 1;
-  transition: opacity 480ms ease, visibility 480ms ease;
+  transition: opacity 360ms ease, visibility 360ms ease;
 }
 .launch-splash[hidden] {
   display: none !important;

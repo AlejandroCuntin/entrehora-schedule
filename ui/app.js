@@ -2166,8 +2166,8 @@ function playLaunchSplash() {
     logo.style.animation = '';
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const holdMs = reduced ? 400 : 3500;
-  const fadeMs = 480;
+  const holdMs = reduced ? 350 : 2750;
+  const fadeMs = 360;
   let finished = false;
   launchSplashReady = new Promise((resolve) => {
     launchSplashResolve = resolve;
@@ -2194,7 +2194,7 @@ function showOpeningReminder() {
   clearTimeout(openingReminderTimer);
   launchSplashReady.then(() => {
     clearTimeout(openingReminderTimer);
-    openingReminderTimer = setTimeout(renderOpeningReminder, 250);
+    openingReminderTimer = setTimeout(renderOpeningReminder, 60);
   });
 }
 
