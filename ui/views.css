@@ -7996,3 +7996,21 @@ select.settings-select:not(.block-category-select) {
     animation: none;
   }
 }
+
+/* --- Diálogo de aviso inicial más ancho y proporcionado en escritorio --- */
+@media (min-width: 769px) {
+  #openingReminder {
+    width: min(680px, calc(100vw - 40px));
+    max-width: min(680px, calc(100vw - 40px));
+  }
+  #openingReminder .opening-card {
+    width: 100%;
+    padding: 22px 28px 20px;
+  }
+  #openingReminder .opening-item {
+    padding: 9px 14px;
+  }
+  #openingReminder .opening-groups {
+    gap: 12px;
+  }
+}
