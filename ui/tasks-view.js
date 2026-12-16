@@ -288,22 +288,6 @@ export function renderTasksView(container, ctx) {
       titleLine.append(el('span', 'task-block-title', block.text));
       if (isExam) titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
       info.append(titleLine);
-
-      const metaBits = [];
-      if (nextDay) metaBits.push(D.prettyDay(nextDay, today));
-      if (block.start != null) {
-        const end = block.minutes ? `–${D.endTimeLabel(block.start + block.minutes)}` : '';
-        metaBits.push(`${D.hhmm(block.start)}${end}`);
-      }
-      const metaStr = metaBits.length ? metaBits.join(' · ') : formatBlockMeta(block);
-      if (metaStr) {
-        const metaLine = el('div', 'task-meta');
-        const dateWrap = el('span', 'task-date-wrap');
-        dateWrap.innerHTML = CLOCK_SVG;
-        dateWrap.append(el('span', 'task-date', metaStr));
-        metaLine.append(dateWrap);
-        info.append(metaLine);
-      }
       left.append(info);
 
       const right = el('div', 'task-actions');
