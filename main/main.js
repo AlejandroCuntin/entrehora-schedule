@@ -145,8 +145,12 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('window:close', () => { win?.close(); });
     ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
     let fsDrag = null;
+    const stopFsDragTimer = () => {
+      if (fsDrag?.timer) clearInterval(fsDrag.timer);
+    };
     ipcMain.handle('window:startFullscreenDrag', () => {
       if (!win || win.isDestroyed() || !win.isFullScreen()) return false;
+      stopFsDragTimer();
       const cursor = screen.getCursorScreenPoint();
       const wa = screen.getDisplayNearestPoint(cursor).workArea;
       const nb = win.getNormalBounds();
@@ -160,10 +164,23 @@ if (!app.requestSingleInstanceLock()) {
       if (win.isMaximized()) win.unmaximize();
       const offsetX = Math.round(width * 0.5);
       const offsetY = 16;
-      const x = Math.round(cursor.x - offsetX);
-      const y = Math.max(wa.y, Math.round(cursor.y - offsetY));
-      win.setBounds({ x, y, width, height });
-      fsDrag = { offsetX, offsetY, width, height };
+      const moveNow = () => {
+        if (!fsDrag || !win || win.isDestroyed() || !win.isVisible()) {
+          stopFsDragTimer();
+          fsDrag = null;
+          return;
+        }
+        const pt = screen.getCursorScreenPoint();
+        win.setBounds({
+          x: Math.round(pt.x - fsDrag.offsetX),
+          y: Math.round(pt.y - fsDrag.offsetY),
+          width: fsDrag.width,
+          height: fsDrag.height,
+        });
+      };
+      fsDrag = { offsetX, offsetY, width, height, timer: null };
+      moveNow();
+      fsDrag.timer = setInterval(moveNow, 12);
       return true;
     });
     ipcMain.on('window:moveFullscreenDrag', () => {
@@ -177,6 +194,7 @@ if (!app.requestSingleInstanceLock()) {
       });
     });
     ipcMain.on('window:endFullscreenDrag', () => {
+      stopFsDragTimer();
       if (!fsDrag || !win || win.isDestroyed()) { fsDrag = null; return; }
       const cursor = screen.getCursorScreenPoint();
       const wa = screen.getDisplayNearestPoint(cursor).workArea;

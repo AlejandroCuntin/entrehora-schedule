@@ -8075,6 +8075,7 @@ select.settings-select:not(.block-category-select) {
 }
 
 /* --- Permitir arrastrar la barra superior en pantalla completa para encoger y dividir --- */
-:root[data-fullscreen="true"] .win-titlebar {
+:root[data-fullscreen="true"] .win-titlebar,
+:root[data-fs-dragging="true"] .win-titlebar {
   -webkit-app-region: no-drag;
 }
