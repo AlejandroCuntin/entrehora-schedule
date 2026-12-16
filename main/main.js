@@ -144,6 +144,51 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('window:toggleFullscreen', () => { if (win && !win.isDestroyed()) win.setFullScreen(!win.isFullScreen()); });
     ipcMain.handle('window:close', () => { win?.close(); });
     ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
+    let fsDrag = null;
+    ipcMain.handle('window:startFullscreenDrag', () => {
+      if (!win || win.isDestroyed() || !win.isFullScreen()) return false;
+      const cursor = screen.getCursorScreenPoint();
+      const wa = screen.getDisplayNearestPoint(cursor).workArea;
+      const nb = win.getNormalBounds();
+      const width = nb.width >= wa.width - 20
+        ? Math.round(wa.width * 0.76)
+        : Math.max(420, Math.min(nb.width, wa.width - 40));
+      const height = nb.height >= wa.height - 20
+        ? Math.round(wa.height * 0.82)
+        : Math.max(500, Math.min(nb.height, wa.height - 40));
+      win.setFullScreen(false);
+      if (win.isMaximized()) win.unmaximize();
+      const offsetX = Math.round(width * 0.5);
+      const offsetY = 16;
+      const x = Math.round(cursor.x - offsetX);
+      const y = Math.max(wa.y, Math.round(cursor.y - offsetY));
+      win.setBounds({ x, y, width, height });
+      fsDrag = { offsetX, offsetY, width, height };
+      return true;
+    });
+    ipcMain.on('window:moveFullscreenDrag', () => {
+      if (!fsDrag || !win || win.isDestroyed()) return;
+      const cursor = screen.getCursorScreenPoint();
+      win.setBounds({
+        x: Math.round(cursor.x - fsDrag.offsetX),
+        y: Math.round(cursor.y - fsDrag.offsetY),
+        width: fsDrag.width,
+        height: fsDrag.height,
+      });
+    });
+    ipcMain.on('window:endFullscreenDrag', () => {
+      if (!fsDrag || !win || win.isDestroyed()) { fsDrag = null; return; }
+      const cursor = screen.getCursorScreenPoint();
+      const wa = screen.getDisplayNearestPoint(cursor).workArea;
+      fsDrag = null;
+      if (cursor.x <= wa.x + 24) {
+        win.setBounds({ x: wa.x, y: wa.y, width: Math.floor(wa.width / 2), height: wa.height });
+      } else if (cursor.x >= wa.x + wa.width - 24) {
+        win.setBounds({ x: wa.x + Math.floor(wa.width / 2), y: wa.y, width: Math.ceil(wa.width / 2), height: wa.height });
+      } else if (cursor.y <= wa.y + 12) {
+        win.maximize();
+      }
+    });
     ipcMain.handle('settings:getNotification', () => store.loadRef().notificationSettings || {});
     ipcMain.handle('settings:reset', async () => {
       if (LOGIN_AVAILABLE) setAutoStart(false, true);

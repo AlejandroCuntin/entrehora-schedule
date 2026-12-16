@@ -2548,7 +2548,10 @@ function changeCompletion(item, day) {
 function wire() {
   // controles de ventana en pantalla completa + atajo F11
   const fsControls = $('#winFsControls');
-  const syncFs = (isFs) => { if (fsControls) fsControls.hidden = !isFs; };
+  const syncFs = (isFs) => {
+    document.documentElement.dataset.fullscreen = isFs ? 'true' : 'false';
+    if (fsControls) fsControls.hidden = !isFs;
+  };
   if (window.renglon?.win) {
     void window.renglon.win.isFullscreen().then(syncFs);
     window.renglon.win.onFullscreenChange(syncFs);
@@ -2558,6 +2561,40 @@ function wire() {
     $('#winTitlebar')?.addEventListener('dblclick', async () => {
       if (await window.renglon.win.isFullscreen()) window.renglon.win.toggleFullscreen();
     });
+    const attachFsDrag = (bar) => {
+      if (!bar || !window.renglon.win.startFullscreenDrag) return;
+      bar.addEventListener('mousedown', (ev) => {
+        if (ev.button !== 0) return;
+        if (document.documentElement.dataset.fullscreen !== 'true') return;
+        if (ev.target.closest('button, a, input, select, .win-fs-controls')) return;
+        const startX = ev.screenX;
+        const startY = ev.screenY;
+        let started = false;
+        let ended = false;
+        const onMove = (moveEv) => {
+          if (ended) return;
+          if (!started) {
+            if (Math.hypot(moveEv.screenX - startX, moveEv.screenY - startY) < 4) return;
+            started = true;
+            void window.renglon.win.startFullscreenDrag();
+            return;
+          }
+          window.renglon.win.moveFullscreenDrag();
+        };
+        const onUp = () => {
+          ended = true;
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('blur', onUp);
+          if (started) window.renglon.win.endFullscreenDrag();
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        window.addEventListener('blur', onUp);
+      });
+    };
+    attachFsDrag($('#winTitlebar'));
+    attachFsDrag($('.head-bar'));
   }
 
   const searchDialog = $('#searchDialog');
