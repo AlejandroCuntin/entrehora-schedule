@@ -144,69 +144,6 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('window:toggleFullscreen', () => { if (win && !win.isDestroyed()) win.setFullScreen(!win.isFullScreen()); });
     ipcMain.handle('window:close', () => { win?.close(); });
     ipcMain.handle('window:isFullscreen', () => Boolean(win && !win.isDestroyed() && win.isFullScreen()));
-    let fsDrag = null;
-    const stopFsDragTimer = () => {
-      if (fsDrag?.timer) clearInterval(fsDrag.timer);
-    };
-    ipcMain.handle('window:startFullscreenDrag', () => {
-      if (!win || win.isDestroyed() || !win.isFullScreen()) return false;
-      stopFsDragTimer();
-      const cursor = screen.getCursorScreenPoint();
-      const wa = screen.getDisplayNearestPoint(cursor).workArea;
-      const nb = win.getNormalBounds();
-      const width = nb.width >= wa.width - 20
-        ? Math.round(wa.width * 0.76)
-        : Math.max(420, Math.min(nb.width, wa.width - 40));
-      const height = nb.height >= wa.height - 20
-        ? Math.round(wa.height * 0.82)
-        : Math.max(500, Math.min(nb.height, wa.height - 40));
-      win.setFullScreen(false);
-      if (win.isMaximized()) win.unmaximize();
-      const offsetX = Math.round(width * 0.5);
-      const offsetY = 16;
-      const moveNow = () => {
-        if (!fsDrag || !win || win.isDestroyed() || !win.isVisible()) {
-          stopFsDragTimer();
-          fsDrag = null;
-          return;
-        }
-        const pt = screen.getCursorScreenPoint();
-        win.setBounds({
-          x: Math.round(pt.x - fsDrag.offsetX),
-          y: Math.round(pt.y - fsDrag.offsetY),
-          width: fsDrag.width,
-          height: fsDrag.height,
-        });
-      };
-      fsDrag = { offsetX, offsetY, width, height, timer: null };
-      moveNow();
-      fsDrag.timer = setInterval(moveNow, 12);
-      return true;
-    });
-    ipcMain.on('window:moveFullscreenDrag', () => {
-      if (!fsDrag || !win || win.isDestroyed()) return;
-      const cursor = screen.getCursorScreenPoint();
-      win.setBounds({
-        x: Math.round(cursor.x - fsDrag.offsetX),
-        y: Math.round(cursor.y - fsDrag.offsetY),
-        width: fsDrag.width,
-        height: fsDrag.height,
-      });
-    });
-    ipcMain.on('window:endFullscreenDrag', () => {
-      stopFsDragTimer();
-      if (!fsDrag || !win || win.isDestroyed()) { fsDrag = null; return; }
-      const cursor = screen.getCursorScreenPoint();
-      const wa = screen.getDisplayNearestPoint(cursor).workArea;
-      fsDrag = null;
-      if (cursor.x <= wa.x + 24) {
-        win.setBounds({ x: wa.x, y: wa.y, width: Math.floor(wa.width / 2), height: wa.height });
-      } else if (cursor.x >= wa.x + wa.width - 24) {
-        win.setBounds({ x: wa.x + Math.floor(wa.width / 2), y: wa.y, width: Math.ceil(wa.width / 2), height: wa.height });
-      } else if (cursor.y <= wa.y + 12) {
-        win.maximize();
-      }
-    });
     ipcMain.handle('settings:getNotification', () => store.loadRef().notificationSettings || {});
     ipcMain.handle('settings:reset', async () => {
       if (LOGIN_AVAILABLE) setAutoStart(false, true);
@@ -434,21 +371,7 @@ function showWindow() {
   const opening = wasHidden || win.isMinimized();
   if (win.isMinimized()) win.restore();
   if (wasHidden) {
-    const s = store.loadRef()?.settings || {};
-    if (s.fullscreenOnStart !== false && !SCREENSHOT) {
-      if (!win.isMaximized()) win.maximize();
-      win.show();
-      if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
-      win.focus();
-      setTimeout(() => {
-        if (win && !win.isDestroyed() && win.isVisible() && !win.isFullScreen()) {
-          win.setFullScreen(true);
-          if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
-        }
-      }, 120);
-      if (opening && rendererReady) win.webContents.send('notifications:opening');
-      return;
-    }
+    if (win.isFullScreen()) win.setFullScreen(false);
     if (!win.isMaximized()) win.maximize();
   }
   win.show();
@@ -578,24 +501,12 @@ function createWindow({ show }) {
     windowPainted = true;
     if (!pendingShow) return;
     pendingShow = false;
-    if (startFullscreen) {
+    if (startFullscreen || !windowState || windowState.maximized) {
       currentWin.maximize();
-      currentWin.show();
-      if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
-      currentWin.focus();
-      // Deja margen suficiente a Windows 11 para registrar el icono en la barra de tareas antes de pasar a pantalla completa.
-      setTimeout(() => {
-        if (!currentWin.isDestroyed() && currentWin.isVisible()) {
-          currentWin.setFullScreen(true);
-          if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
-        }
-      }, 250);
-    } else {
-      if (!windowState || windowState.maximized) currentWin.maximize();
-      currentWin.show();
-      if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
-      currentWin.focus();
     }
+    currentWin.show();
+    if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
+    currentWin.focus();
     if (rendererReady) currentWin.webContents.send('notifications:opening');
   };
 

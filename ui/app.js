@@ -2561,51 +2561,6 @@ function wire() {
     $('#winTitlebar')?.addEventListener('dblclick', async () => {
       if (await window.renglon.win.isFullscreen()) window.renglon.win.toggleFullscreen();
     });
-    const attachFsDrag = (bar) => {
-      if (!bar || !window.renglon.win.startFullscreenDrag) return;
-      bar.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0) return;
-        if (document.documentElement.dataset.fullscreen !== 'true') return;
-        if (ev.target.closest('button, a, input, select, .win-fs-controls')) return;
-        const pointerId = ev.pointerId;
-        const startX = ev.screenX;
-        const startY = ev.screenY;
-        let started = false;
-        let ended = false;
-        try { bar.setPointerCapture(pointerId); } catch {}
-        document.documentElement.dataset.fsDragging = 'true';
-        const finish = () => {
-          if (ended) return;
-          ended = true;
-          delete document.documentElement.dataset.fsDragging;
-          try { bar.releasePointerCapture(pointerId); } catch {}
-          bar.removeEventListener('pointermove', onMove);
-          bar.removeEventListener('pointerup', finish);
-          bar.removeEventListener('pointercancel', finish);
-          window.removeEventListener('mouseup', finish);
-          if (started) window.renglon.win.endFullscreenDrag();
-        };
-        const onMove = (moveEv) => {
-          if (ended) return;
-          if ((moveEv.buttons & 1) === 0) {
-            finish();
-            return;
-          }
-          if (!started) {
-            if (Math.hypot(moveEv.screenX - startX, moveEv.screenY - startY) < 4) return;
-            started = true;
-            void window.renglon.win.startFullscreenDrag();
-            return;
-          }
-          window.renglon.win.moveFullscreenDrag();
-        };
-        bar.addEventListener('pointermove', onMove);
-        bar.addEventListener('pointerup', finish);
-        bar.addEventListener('pointercancel', finish);
-        window.addEventListener('mouseup', finish);
-      });
-    };
-    attachFsDrag($('#winTitlebar'));
   }
 
   const searchDialog = $('#searchDialog');
