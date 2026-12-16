@@ -2226,11 +2226,7 @@ async function renderOpeningReminder() {
     el('div', 'opening-eyebrow', `${dayCap}, ${now.getDate()} de ${MONTH_LONG[now.getMonth()]}`),
     heading,
   );
-  const badgeText = pending.length === 0
-    ? 'Al día'
-    : pending.length === 1 ? '1 aviso pendiente' : `${pending.length} avisos pendientes`;
-  const badge = el('span', 'opening-count-badge', badgeText);
-  head.append(titles, badge);
+  head.append(titles);
   card.append(head);
 
   if (pending.length) {
