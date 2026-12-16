@@ -42,3 +42,12 @@ test('normalizeSettings conserva y valida mobileCreateMode', () => {
   assert.equal(normalizeSettings({ mobileCreateMode: 'touch' }).mobileCreateMode, 'touch');
   assert.equal(normalizeSettings({ mobileCreateMode: 'invalid' }).mobileCreateMode, 'both');
 });
+
+test('normalizeSettings valida upcomingDays entre 1 y 365 con 20 por defecto', () => {
+  assert.equal(normalizeSettings({}).upcomingDays, 20);
+  assert.equal(normalizeSettings({ upcomingDays: 45 }).upcomingDays, 45);
+  assert.equal(normalizeSettings({ upcomingDays: 365 }).upcomingDays, 365);
+  assert.equal(normalizeSettings({ upcomingDays: 0 }).upcomingDays, 20);
+  assert.equal(normalizeSettings({ upcomingDays: 500 }).upcomingDays, 20);
+  assert.equal(normalizeSettings({ upcomingDays: 'invalid' }).upcomingDays, 20);
+});

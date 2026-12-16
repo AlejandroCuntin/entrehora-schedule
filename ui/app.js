@@ -708,6 +708,8 @@ async function syncSettingsPage() {
   }
   $('#setDefaultDuration').value = String(data.settings.defaultMinutes || 60);
   $('#setSnap').value = String(data.settings.snapMinutes);
+  const upcomingSel = $('#setUpcomingDays');
+  if (upcomingSel) upcomingSel.value = String(data.settings.upcomingDays || 20);
   for (const input of document.querySelectorAll('[name="visibleDay"]')) {
     input.checked = data.settings.visibleDays.includes(Number(input.value));
   }
@@ -2129,7 +2131,11 @@ async function renderOpeningReminder() {
   if (box.open || document.querySelector('dialog[open]')) return;
   const announcement = $('#openingAnnouncement');
   const { isArchived } = agendaContext(data);
-  const pending = openingPending(data.things.filter((t) => !t.draft && !isArchived(t)), today);
+  const pending = openingPending(
+    data.things.filter((t) => !t.draft && !isArchived(t)),
+    today,
+    data.settings.upcomingDays,
+  );
 
   const card = el('div', 'opening-card');
 
@@ -2707,6 +2713,12 @@ function wire() {
   $('#setSnap').onchange = (ev) => {
     data.settings.snapMinutes = Number(ev.target.value);
     save();
+  };
+  $('#setUpcomingDays').onchange = (ev) => {
+    data.settings.upcomingDays = Number(ev.target.value) || 20;
+    save();
+    render();
+    toast(`Antelación actualizada a ${data.settings.upcomingDays} días.`);
   };
   for (const input of document.querySelectorAll('[name="visibleDay"]')) {
     input.onchange = () => {

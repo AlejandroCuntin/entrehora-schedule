@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dayStart: 480, dayEnd: 1440, defaultMinutes: 60, defaultView: 'week',
   openingReminder: true, openingSound: true, fullscreenOnStart: true,
   closeAction: 'tray', rememberWindow: true, snapMinutes: 15,
+  upcomingDays: 20,
   mobileCreateMode: 'both',
   visibleDays: [1, 2, 3, 4, 5, 6, 0],
   shortcuts: DEFAULT_SHORTCUTS,
@@ -45,6 +46,7 @@ export function normalizeSettings(value) {
   s.dayEnd = integer(source.dayEnd, s.dayStart + 61, 1440, 1440);
   s.defaultMinutes = choice(source.defaultMinutes, [30, 45, 60, 90, 120], 60);
   s.snapMinutes = choice(source.snapMinutes, [5, 10, 15, 30], 15);
+  s.upcomingDays = integer(source.upcomingDays, 1, 365, 20);
   s.mobileCreateMode = choice(source.mobileCreateMode, ['button', 'touch', 'both'], 'both');
   const days = Array.isArray(source.visibleDays) ? source.visibleDays : [];
   s.visibleDays = [1, 2, 3, 4, 5, 6, 0].filter((day) => days.includes(day));

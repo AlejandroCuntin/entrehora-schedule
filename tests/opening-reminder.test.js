@@ -50,3 +50,14 @@ test('incluye tareas pendientes con fecha límite dentro del horizonte o vencida
   assert.equal(pending[0].hasDueDate, true);
   assert.equal(pending[1].date, '2026-12-20');
 });
+
+test('respeta el horizonte personalizado de días (upcomingDays) para exámenes y fechas límite', () => {
+  const items = [
+    { id: 'dec', text: 'Examen diciembre', kind: 'examen', day: '2026-12-22' },
+    { id: 'jan', text: 'Examen enero', kind: 'examen', day: '2027-01-18' },
+    { id: 'feb', text: 'Entrega febrero', kind: 'tarea', dueDate: '2027-02-10' },
+  ];
+  assert.deepEqual(openingPending(items, '2026-12-16', 20).map(({ id }) => id), ['dec']);
+  assert.deepEqual(openingPending(items, '2026-12-16', 45).map(({ id }) => id), ['dec', 'jan']);
+  assert.deepEqual(openingPending(items, '2026-12-16', 90).map(({ id }) => id), ['dec', 'jan', 'feb']);
+});

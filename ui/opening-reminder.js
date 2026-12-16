@@ -18,7 +18,9 @@ function pendingDate(thing, today) {
 
 export const EXAM_HORIZON_DAYS = 20;
 
-export function openingPending(things, today) {
+export function openingPending(things, today, horizonDays = EXAM_HORIZON_DAYS) {
+  const parsed = Number(horizonDays);
+  const horizon = Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : EXAM_HORIZON_DAYS;
   const pending = [];
   for (const thing of things) {
     if (thing.struck || (thing.repeat && isDone(thing, today))) continue;
@@ -26,7 +28,7 @@ export function openingPending(things, today) {
     const hasDueDate = Boolean(thing.dueDate);
     if (!returning && thing.kind !== 'examen' && !hasDueDate) continue;
     const date = thing.dueDate || pendingDate(thing, today);
-    if ((thing.kind === 'examen' || hasDueDate) && !returning && date && diffDays(today, date) > EXAM_HORIZON_DAYS) continue;
+    if ((thing.kind === 'examen' || hasDueDate) && !returning && date && diffDays(today, date) > horizon) continue;
     pending.push({ id: thing.id, text: thing.text, kind: thing.kind, date, returning, hasDueDate });
   }
   return pending.sort((a, b) => Number(b.returning) - Number(a.returning)

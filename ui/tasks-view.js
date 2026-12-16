@@ -70,7 +70,10 @@ function nextUpcomingTaskDay(block, tasks, today) {
   return best;
 }
 
-export function splitBlocksBySchedule(blocks, today, linkedByBlock = null) {
+export function splitBlocksBySchedule(blocks, today, linkedByBlock = null, { horizonDays = null } = {}) {
+  const parsedHorizon = horizonDays != null ? Number(horizonDays) : null;
+  const maxDays = Number.isFinite(parsedHorizon) && parsedHorizon >= 1 ? Math.floor(parsedHorizon) : null;
+  const withinHorizon = (day) => maxDays == null || D.diffDays(today, day) <= maxDays;
   const todayBlocks = [];
   const upcomingBlocks = [];
   for (const block of blocks) {
@@ -84,7 +87,7 @@ export function splitBlocksBySchedule(blocks, today, linkedByBlock = null) {
         todayBlocks.push({ block, nextDay: today, tasks: todayTasks });
       }
       const futureDay = nextUpcomingTaskDay(block, tasks, today);
-      if (futureDay) {
+      if (futureDay && withinHorizon(futureDay)) {
         const futureTasks = tasks.filter((t) => (t.day && !t.repeat ? t.day >= futureDay : taskAppliesOnDay(t, futureDay)));
         if (futureTasks.length && (!todayTasks.length || futureTasks.some((t) => !todayTasks.includes(t)))) {
           upcomingBlocks.push({ block, nextDay: futureDay, tasks: futureTasks });
@@ -97,7 +100,7 @@ export function splitBlocksBySchedule(blocks, today, linkedByBlock = null) {
       todayBlocks.push({ block, nextDay: today });
     } else {
       const nextDay = D.nextOccurrence(block, D.addDaysYmd(today, 1), { pending: true });
-      if (nextDay && nextDay > today) upcomingBlocks.push({ block, nextDay });
+      if (nextDay && nextDay > today && withinHorizon(nextDay)) upcomingBlocks.push({ block, nextDay });
     }
   }
   const byTime = (a, b) => {
@@ -254,24 +257,27 @@ export function renderTasksView(container, ctx) {
   // --- Espacio de trabajo directo en 2 columnas (sin sub-pestañas) ---
   const workspace = el('div', 'tasks-workspace');
 
-  // Columna izquierda: Tareas dentro de bloques del horario
+  // Columna izquierda: Tareas dentro de bloques del horario y exámenes próximos
+  const horizonDays = Number(data?.settings?.upcomingDays) || 20;
   const colMain = el('div', 'tasks-col-main');
   const secBlocks = el('section', 'tasks-section');
-  const blocksWithTasks = scheduleBlocks.filter((b) => pendingParents.has(b.id));
+  const blocksWithTasks = scheduleBlocks.filter((b) => pendingParents.has(b.id) || b.kind === 'examen');
   const blkHead = el('div', 'tasks-section-head');
   blkHead.append(el('h3', '', 'En tus bloques'));
   secBlocks.append(blkHead);
 
-  if (!blocksWithTasks.length) {
-    secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes dentro de bloques del horario.'));
+  const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today, linkedByBlock, { horizonDays });
+
+  if (!todayBlocks.length && !upcomingBlocks.length) {
+    secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes ni exámenes próximos dentro del rango configurado.'));
   } else {
     const makeBlockCard = ({ block, nextDay, tasks }) => {
       const subj = block.subject ? subjects.get(block.subject) : null;
-      const linked = tasks || linkedByBlock.get(block.id);
+      const linked = tasks || linkedByBlock.get(block.id) || [];
       const isExam = block.kind === 'examen';
       const color = isExam ? 'var(--lacre)' : (block.color || subj?.color || 'var(--normal-color)');
 
-      const group = el('article', 'task-block-group has-tasks');
+      const group = el('article', `task-block-group${linked.length ? ' has-tasks' : ''}`);
       group.dataset.taskId = block.id;
       group.style.setProperty('--blk-color', color);
 
@@ -316,17 +322,19 @@ export function renderTasksView(container, ctx) {
       head.append(left, right);
       group.append(head);
 
-      const subList = el('div', 'task-block-flat-list');
-      for (const t of linked) subList.append(makeTaskRow(t, { parentBlock: block }));
-      group.append(subList);
+      if (linked.length) {
+        const subList = el('div', 'task-block-flat-list');
+        for (const t of linked) subList.append(makeTaskRow(t, { parentBlock: block }));
+        group.append(subList);
+      }
       return group;
     };
 
-    const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today, linkedByBlock);
+    const upcomingLabel = horizonDays >= 365 ? 'Próximos' : `Próximos · ${horizonDays} días`;
     const blockSections = el('div', 'tasks-inbox-groups');
     const buckets = [
       { label: 'Hoy', dot: 'var(--accent)', items: todayBlocks, empty: 'Sin bloques con tareas hoy.' },
-      { label: 'Próximos', dot: 'var(--ink-soft)', items: upcomingBlocks, empty: 'Sin bloques próximos con tareas.' },
+      { label: upcomingLabel, dot: 'var(--ink-soft)', items: upcomingBlocks, empty: 'Sin bloques próximos en este rango.' },
     ];
     for (const bucket of buckets) {
       const box = el('div', 'tasks-inbox-group');

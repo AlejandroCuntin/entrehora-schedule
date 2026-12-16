@@ -85,3 +85,15 @@ test('splitBlocksBySchedule excluye bloques recurrentes cuyas únicas tareas son
   assert.deepEqual(upcomingBlocks.map((e) => e.block.id), ['seg']);
   assert.equal(upcomingBlocks[0].nextDay, '2026-12-22');
 });
+
+test('splitBlocksBySchedule filtra próximos bloques según horizonDays', async () => {
+  const { splitBlocksBySchedule } = await import('../ui/tasks-view.js');
+  const blocks = [
+    { id: 'decExam', text: 'Seguridad', kind: 'examen', day: '2026-12-22', start: 540 },
+    { id: 'janExam', text: 'Sistemas', kind: 'examen', day: '2027-01-18', start: 600 },
+  ];
+  const r20 = splitBlocksBySchedule(blocks, '2026-12-16', null, { horizonDays: 20 });
+  assert.deepEqual(r20.upcomingBlocks.map((e) => e.block.id), ['decExam']);
+  const r45 = splitBlocksBySchedule(blocks, '2026-12-16', null, { horizonDays: 45 });
+  assert.deepEqual(r45.upcomingBlocks.map((e) => e.block.id), ['decExam', 'janExam']);
+});
