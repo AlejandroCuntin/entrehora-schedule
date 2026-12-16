@@ -7952,6 +7952,9 @@ select.settings-select:not(.block-category-select) {
   opacity: 1;
   transition: opacity 420ms ease, visibility 420ms ease;
 }
+.launch-splash[hidden] {
+  display: none !important;
+}
 .launch-splash.is-leaving {
   opacity: 0;
   visibility: hidden;

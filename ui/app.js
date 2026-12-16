@@ -509,12 +509,14 @@ async function init() {
     switchTab('schedule');
     render();
     scrollToCurrentHour();
+    primeLaunchSplash();
   });
   window.renglon.notifications.onOpen((target) => {
     clearTimeout(openingReminderTimer);
     openReminder(target);
   });
   window.renglon.notifications.onOpening(async () => {
+    if (Date.now() - launchSplashStartedAt > 1500) playLaunchSplash();
     if (activeTab === 'schedule') scrollToCurrentHour();
     if (window.renglon.isWeb && syncClient?.isConnected()) {
       await Promise.race([
@@ -526,11 +528,16 @@ async function init() {
   });
   window.renglon.notifications.ready();
   scheduleTick();
+  let lastHiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      lastHiddenAt = Date.now();
       clearTimeout(tickTimer);
       tickTimer = null;
     } else {
+      if (window.renglon.isWeb && lastHiddenAt && Date.now() - lastHiddenAt >= 1500) {
+        playLaunchSplash();
+      }
       tick();
       scheduleTick();
     }
@@ -2123,31 +2130,64 @@ async function closeOpeningReminder(afterClose) {
 }
 
 let launchSplashReady = Promise.resolve();
-function initLaunchSplash() {
+let launchSplashStartedAt = 0;
+let launchSplashHoldTimer = null;
+let launchSplashFadeTimer = null;
+let launchSplashResolve = null;
+
+function primeLaunchSplash() {
   const splash = $('#launchSplash');
+  const logo = $('#splashBrandMark');
   if (!splash) return;
+  clearTimeout(launchSplashHoldTimer);
+  clearTimeout(launchSplashFadeTimer);
+  splash.classList.remove('is-leaving');
+  splash.hidden = false;
+  if (logo) logo.style.animation = 'none';
+}
+
+function playLaunchSplash() {
+  const splash = $('#launchSplash');
+  const logo = $('#splashBrandMark');
+  if (!splash) return;
+  clearTimeout(launchSplashHoldTimer);
+  clearTimeout(launchSplashFadeTimer);
+  if (launchSplashResolve) {
+    const prev = launchSplashResolve;
+    launchSplashResolve = null;
+    prev();
+  }
+  launchSplashStartedAt = Date.now();
+  splash.classList.remove('is-leaving');
+  splash.hidden = false;
+  if (logo) {
+    logo.style.animation = 'none';
+    void logo.offsetWidth;
+    logo.style.animation = '';
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const holdMs = reduced ? 350 : 2350;
   const fadeMs = 420;
   let finished = false;
   launchSplashReady = new Promise((resolve) => {
+    launchSplashResolve = resolve;
     const dismiss = () => {
       if (finished) return;
       finished = true;
+      clearTimeout(launchSplashHoldTimer);
       splash.classList.add('is-leaving');
-      setTimeout(() => {
-        splash.remove();
+      launchSplashFadeTimer = setTimeout(() => {
+        splash.hidden = true;
+        splash.classList.remove('is-leaving');
+        if (launchSplashResolve === resolve) launchSplashResolve = null;
         resolve();
       }, fadeMs);
     };
-    const timer = setTimeout(dismiss, holdMs);
-    splash.addEventListener('click', () => {
-      clearTimeout(timer);
-      dismiss();
-    }, { once: true });
+    launchSplashHoldTimer = setTimeout(dismiss, holdMs);
+    splash.onclick = () => dismiss();
   });
 }
-initLaunchSplash();
+playLaunchSplash();
 
 function showOpeningReminder() {
   if (data?.settings?.openingReminder === false) return;
