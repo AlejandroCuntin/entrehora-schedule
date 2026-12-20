@@ -16,7 +16,7 @@ import { createDatePicker } from './date-picker.js';
 import { setBlockOptions } from './category-select.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
 import { createPersistence } from './persistence.js';
-import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications } from './settings.js';
+import { DEFAULT_SETTINGS, normalizeSettings, normalizeNotifications, shouldShowOpeningReminder } from './settings.js';
 import { setupBackupSettings } from './backup-settings.js';
 import { setupHelpSettings } from './help-settings.js';
 import { createCalendarIndex } from './calendar-index.js';
@@ -536,6 +536,7 @@ async function init() {
     } else {
       if (window.renglon.isWeb && lastHiddenAt && Date.now() - lastHiddenAt >= 1500) {
         playLaunchSplash();
+        showOpeningReminder();
       }
       tick();
       scheduleTick();
@@ -720,7 +721,17 @@ async function syncSettingsPage() {
   for (const input of document.querySelectorAll('[name="visibleDay"]')) {
     input.checked = data.settings.visibleDays.includes(Number(input.value));
   }
-  $('#setOpeningReminder').checked = data.settings.openingReminder !== false;
+  const openingFreq = data.settings.openingFrequency || (data.settings.openingReminder === false ? 'never' : 'always');
+  const freqSel = $('#setOpeningFrequency');
+  if (freqSel) freqSel.value = openingFreq;
+  const startInp = $('#setOpeningWindowStart');
+  const endInp = $('#setOpeningWindowEnd');
+  if (startInp) startInp.value = D.hhmm(data.settings.openingWindowStart ?? 480);
+  if (endInp) endInp.value = D.hhmm(data.settings.openingWindowEnd ?? 720);
+  const hoursRow = $('#openingHoursRow');
+  if (hoursRow) hoursRow.hidden = openingFreq !== 'hours';
+  const soundRow = $('#openingSoundRow');
+  if (soundRow) soundRow.hidden = openingFreq === 'never';
   $('#setOpeningSound').checked = data.settings.openingSound !== false;
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
   $('#setCloseAction').value = data.settings.closeAction;
@@ -2196,8 +2207,16 @@ function playLaunchSplash() {
 }
 playLaunchSplash();
 
+const OPENING_SHOWN_KEY = 'entrehora.opening.lastDay';
+function getLastOpeningShownDay() {
+  try { return localStorage.getItem(OPENING_SHOWN_KEY); } catch { return null; }
+}
+function markOpeningShownDay(day) {
+  try { localStorage.setItem(OPENING_SHOWN_KEY, day); } catch {}
+}
+
 function showOpeningReminder() {
-  if (data?.settings?.openingReminder === false) return;
+  if (!shouldShowOpeningReminder(data?.settings, new Date(), getLastOpeningShownDay())) return;
   clearTimeout(openingReminderTimer);
   launchSplashReady.then(() => {
     clearTimeout(openingReminderTimer);
@@ -2209,6 +2228,7 @@ async function renderOpeningReminder() {
   const today = todayStr();
   const box = $('#openingReminder');
   if (box.open || document.querySelector('dialog[open]')) return;
+  if (!shouldShowOpeningReminder(data?.settings, new Date(), getLastOpeningShownDay())) return;
   const announcement = $('#openingAnnouncement');
   const { isArchived } = agendaContext(data);
   const pending = openingPending(
@@ -2373,6 +2393,7 @@ async function renderOpeningReminder() {
   card.tabIndex = -1;
   box.replaceChildren(card);
   box.showModal();
+  markOpeningShownDay(today);
   card.focus({ preventScroll: true });
 
   let autoCloseTimer = setTimeout(() => {
@@ -2885,10 +2906,32 @@ function wire() {
     catch { toast('No se pudo enviar la prueba.'); }
     finally { button.disabled = false; }
   };
-  $('#setOpeningReminder').onchange = (ev) => {
-    data.settings.openingReminder = ev.target.checked;
-    save();
+  const syncOpeningControls = () => {
+    const freq = data.settings.openingFrequency || 'always';
+    const hoursRow = $('#openingHoursRow');
+    if (hoursRow) hoursRow.hidden = freq !== 'hours';
+    const soundRow = $('#openingSoundRow');
+    if (soundRow) soundRow.hidden = freq === 'never';
   };
+  $('#setOpeningFrequency')?.addEventListener('change', (ev) => {
+    const freq = ev.target.value;
+    data.settings.openingFrequency = freq;
+    data.settings.openingReminder = freq !== 'never';
+    syncOpeningControls();
+    save();
+  });
+  for (const [id, key] of [['setOpeningWindowStart', 'openingWindowStart'], ['setOpeningWindowEnd', 'openingWindowEnd']]) {
+    $(`#${id}`)?.addEventListener('change', (ev) => {
+      if (!ev.target.validity.valid) return;
+      if ($('#setOpeningWindowStart').value === $('#setOpeningWindowEnd').value) {
+        toast('La hora de inicio y fin deben ser distintas.');
+        void syncSettingsPage();
+        return;
+      }
+      data.settings[key] = minutesValue(ev.target.value);
+      save();
+    });
+  }
   $('#setOpeningSound').onchange = (ev) => {
     data.settings.openingSound = ev.target.checked;
     save();

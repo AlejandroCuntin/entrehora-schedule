@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSettings, normalizeNotifications, isQuietTime } from '../ui/settings.js';
+import { normalizeSettings, normalizeNotifications, isQuietTime, shouldShowOpeningReminder } from '../ui/settings.js';
 
 test('migra tamaño antiguo y normaliza preferencias inválidas', () => {
   const s = normalizeSettings({ fontScale: 'large', visibleDays: [], theme: 'invalid', dayStart: 900, dayEnd: 600 });
@@ -50,4 +50,28 @@ test('normalizeSettings valida upcomingDays entre 1 y 365 con 20 por defecto', (
   assert.equal(normalizeSettings({ upcomingDays: 0 }).upcomingDays, 20);
   assert.equal(normalizeSettings({ upcomingDays: 500 }).upcomingDays, 20);
   assert.equal(normalizeSettings({ upcomingDays: 'invalid' }).upcomingDays, 20);
+});
+
+test('normalizeSettings y shouldShowOpeningReminder respetan frecuencia y horario del aviso inicial', () => {
+  assert.equal(normalizeSettings({ openingReminder: false }).openingFrequency, 'never');
+  assert.equal(normalizeSettings({ openingFrequency: 'once' }).openingReminder, true);
+  assert.equal(normalizeSettings({ openingFrequency: 'never' }).openingReminder, false);
+
+  const noon = new Date(2026, 11, 20, 11, 30);
+  const night = new Date(2026, 11, 20, 21, 0);
+
+  assert.equal(shouldShowOpeningReminder({ openingFrequency: 'always' }, noon, '2026-12-20'), true);
+  assert.equal(shouldShowOpeningReminder({ openingFrequency: 'never' }, noon, null), false);
+
+  assert.equal(shouldShowOpeningReminder({ openingFrequency: 'once' }, noon, null), true);
+  assert.equal(shouldShowOpeningReminder({ openingFrequency: 'once' }, noon, '2026-12-19'), true);
+  assert.equal(shouldShowOpeningReminder({ openingFrequency: 'once' }, noon, '2026-12-20'), false);
+
+  const morning = { openingFrequency: 'hours', openingWindowStart: 480, openingWindowEnd: 720 };
+  assert.equal(shouldShowOpeningReminder(morning, noon, null), true);
+  assert.equal(shouldShowOpeningReminder(morning, night, null), false);
+
+  const overnight = { openingFrequency: 'hours', openingWindowStart: 1200, openingWindowEnd: 540 };
+  assert.equal(shouldShowOpeningReminder(overnight, night, null), true);
+  assert.equal(shouldShowOpeningReminder(overnight, noon, null), false);
 });

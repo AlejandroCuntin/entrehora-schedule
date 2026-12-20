@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="preload" as="image" href="../assets/identidad/entrehora/marca-oscura.svg" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=80" />
+  <link rel="stylesheet" href="views.css?v=81" />
 </head>
 <body>
   <div id="launchSplash" class="launch-splash" aria-hidden="true">
@@ -310,14 +310,27 @@
               </div>
               <button type="button" class="add-cancel-btn settings-action-btn" id="testNotification">Probar notificación</button>
             </div>
-            <label class="settings-item settings-toggle-item">
+          </section>
+
+          <section class="settings-card">
+            <h3 class="settings-card-title">Notificación al abrir</h3>
+            <div class="settings-item">
               <div class="settings-item-info">
-                <span class="settings-item-label">Resumen al abrir la app</span>
-                <span class="settings-item-desc">Muestra tu saludo y próximos exámenes pendientes.</span>
+                <label for="setOpeningFrequency" class="settings-item-label">Cuándo mostrarla</label>
+                <span class="settings-item-desc">Elige si aparece cada vez que abres la app, una vez al día, solo en una franja horaria o nunca.</span>
               </div>
-              <input id="setOpeningReminder" type="checkbox" class="toggle-switch" />
-            </label>
-            <label class="settings-item settings-toggle-item">
+              <select id="setOpeningFrequency" class="settings-select">
+                <option value="always">Siempre al abrir</option>
+                <option value="once">Una vez al día</option>
+                <option value="hours">En ciertas horas del día</option>
+                <option value="never">Nunca</option>
+              </select>
+            </div>
+            <div class="settings-item settings-hours" id="openingHoursRow" hidden>
+              <label for="setOpeningWindowStart">Desde</label><input id="setOpeningWindowStart" type="time" class="settings-input" required />
+              <label for="setOpeningWindowEnd">Hasta</label><input id="setOpeningWindowEnd" type="time" class="settings-input" required />
+            </div>
+            <label class="settings-item settings-toggle-item" id="openingSoundRow">
               <div class="settings-item-info">
                 <span class="settings-item-label">Sonido al abrir</span>
                 <span class="settings-item-desc">Reproduce el tono suave al mostrar el resumen inicial.</span>

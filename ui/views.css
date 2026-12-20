@@ -8168,3 +8168,7 @@ select.settings-select:not(.block-category-select) {
     border-radius: 8px;
   }
 }
+
+.settings-page .settings-item[hidden] {
+  display: none !important;
+}

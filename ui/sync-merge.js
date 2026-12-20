@@ -5,6 +5,7 @@ const TOMBSTONE_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 const SHARED_SETTINGS_KEYS = [
   'name', 'theme', 'palette', 'normalColor',
   'dayStart', 'dayEnd', 'defaultMinutes', 'snapMinutes', 'upcomingDays', 'visibleDays',
+  'openingReminder', 'openingFrequency', 'openingWindowStart', 'openingWindowEnd',
 ];
 
 const isObj = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v));
