@@ -1,13 +1,29 @@
 {
   "name": "entrehora",
   "productName": "Entrehora",
-  "version": "0.1.0",
-  "description": "Una agenda semanal para organizar tus tareas y bloques en local.",
+  "version": "1.0.0",
+  "description": "Agenda semanal local-first para Windows y móvil (PWA) con horario, tareas, notas y sincronización opcional PC ↔ móvil.",
   "main": "main/main.js",
   "type": "module",
-  "author": "Alejandro",
-  "license": "UNLICENSED",
-  "private": true,
+  "author": "Alejandro Cuntín",
+  "license": "MIT",
+  "homepage": "https://alejandrocuntin.github.io/entrehora-schedule/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AlejandroCuntin/entrehora-schedule.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AlejandroCuntin/entrehora-schedule/issues"
+  },
+  "keywords": [
+    "schedule",
+    "planner",
+    "electron",
+    "pwa",
+    "local-first",
+    "productivity",
+    "open-source"
+  ],
   "scripts": {
     "postinstall": "node tools/setup-windows-exe.mjs",
     "start": "electron .",
