@@ -1270,7 +1270,6 @@ export function renderNotesView(container, ctx) {
   const section = el('section', 'tasks-section');
   const secHead = el('div', 'tasks-section-head');
   secHead.append(el('h3', '', 'Tus notas'));
-  if (notes.length) secHead.append(el('span', 'tasks-count', String(notes.length)));
   section.append(secHead);
 
   if (!notes.length) {

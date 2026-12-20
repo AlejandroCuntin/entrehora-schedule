@@ -204,7 +204,6 @@ export function renderDeadlinesView(container, ctx) {
     const sec = el('section', 'tasks-section');
     const head = el('div', 'tasks-section-head');
     head.append(el('h3', '', heading));
-    if (entries.length) head.append(el('span', 'tasks-count', String(entries.length)));
     sec.append(head);
 
     if (!entries.length) {

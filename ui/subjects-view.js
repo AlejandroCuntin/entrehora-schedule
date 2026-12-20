@@ -260,7 +260,6 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
   const secActive = el('section', 'tasks-section');
   const activeHead = el('div', 'tasks-section-head');
   activeHead.append(el('h3', '', 'Activas'));
-  if (activeList.length) activeHead.append(el('span', 'tasks-count', String(activeList.length)));
   secActive.append(activeHead);
 
   if (!activeList.length) {
@@ -277,7 +276,7 @@ export function renderSubjectsSection(container, { subjects, things = [], today 
     const details = el('details', 'tasks-section act-hidden-details');
     if (prevHiddenOpen) details.open = true;
     const summary = el('summary', 'tasks-completed-summary');
-    summary.append(el('span', '', 'Archivadas / Ocultas'), el('span', 'tasks-count', String(hiddenList.length)));
+    summary.append(el('span', '', 'Archivadas / Ocultas'));
     details.append(summary);
 
     const list = el('div', 'act-list-table');
