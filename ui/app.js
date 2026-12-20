@@ -5,7 +5,6 @@ import { rng } from './ink.js';
 import { planningContext } from './planning.js';
 import { openingPending } from './opening-reminder.js';
 import { renderTasksView } from './tasks-view.js';
-import { renderDeadlinesView } from './deadlines-view.js';
 import { buildNoteColorCapsule, buildNoteTypeGrid, createNoteRecord, renderNotesView } from './notes-view.js';
 import { createAddModal } from './add-modal.js';
 import { createBlockView } from './block-view.js';
@@ -43,7 +42,7 @@ let addModal = null;
 let blockView = null;
 let activeTab = 'schedule';
 let organizeTab = 'tasks';
-const organizeTabs = new Set(['tasks', 'deadlines', 'notes', 'subjects']);
+const organizeTabs = new Set(['tasks', 'notes', 'subjects']);
 let activeNoteId = null;
 let noteSaveTimer = null;
 let noteFocusBody = false;
@@ -637,7 +636,6 @@ function switchTab(tab) {
   $('#organizeView').hidden = !isOrganizing;
   $('#scheduleView').hidden = tab !== 'schedule';
   $('#tasksView').hidden = tab !== 'tasks';
-  $('#deadlinesView').hidden = tab !== 'deadlines';
   $('#notesView').hidden = tab !== 'notes';
   $('#subjectsView').hidden = tab !== 'subjects';
   $('#settingsView').hidden = tab !== 'settings';
@@ -659,7 +657,6 @@ function switchTab(tab) {
     if (enteringSchedule) scrollToCurrentHour();
   }
   if (tab === 'tasks') renderTasks();
-  if (tab === 'deadlines') renderDeadlines();
   if (tab === 'notes') renderNotes();
   if (tab === 'subjects') renderSubjects();
   if (tab === 'settings') void syncSettingsPage();
@@ -1208,24 +1205,6 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
   dialog.showModal();
 }
 
-function renderDeadlines() {
-  const host = $('#deadlinesView');
-  if (!host) return;
-  renderDeadlinesView(host, {
-    data,
-    today: todayStr(),
-    onAddExam: () => addModal.open({ kind: 'examen' }),
-    onJumpToDay: (day, id) => openReminder({ day, id }),
-    onOpenBlock: (block, day) => blockView.open(block, day),
-    onEditTask: (task) => openTaskForm({ task }),
-    onToggleDone: (item, day) => {
-      const isTask = Boolean(item.blockId || (!item.day && !item.repeat));
-      if (isTask) requestTaskCompletion(item, day);
-      else changeCompletion(item, day);
-    },
-  });
-}
-
 function flushNoteSave() {
   if (!noteSaveTimer) return;
   clearTimeout(noteSaveTimer);
@@ -1344,7 +1323,6 @@ function render() {
   renderHead();
   if (activeTab === 'schedule') renderPage();
   if (activeTab === 'tasks') renderTasks();
-  if (activeTab === 'deadlines') renderDeadlines();
   if (activeTab === 'notes') renderNotes();
   if (activeTab === 'subjects') renderSubjects();
 }
@@ -2342,14 +2320,11 @@ async function renderOpeningReminder() {
         if (canJump) {
           right.append(el('span', 'opening-item-arrow', '›'));
           row.type = 'button';
-          row.title = date ? 'Ver en horario' : 'Ver en Tareas';
+          row.title = 'Ver en Tareas';
           row.onclick = () => {
             void closeOpeningReminder(() => {
-              if (date) openReminder({ day: date, id: parent?.id || id });
-              else {
-                switchTab('tasks');
-                focusTaskRow(id, true);
-              }
+              switchTab('tasks');
+              focusTaskRow(id, true);
             });
           };
         }
@@ -2366,24 +2341,24 @@ async function renderOpeningReminder() {
     card.append(groupsWrap);
     if (pending.length > shownCount) {
       const moreCount = pending.length - shownCount;
-      const moreBtn = el('button', 'opening-more-btn', `Y ${moreCount} ${moreCount === 1 ? 'aviso más' : 'avisos más'} en Importante ›`);
+      const moreBtn = el('button', 'opening-more-btn', `Y ${moreCount} ${moreCount === 1 ? 'aviso más' : 'avisos más'} en Tareas ›`);
       moreBtn.type = 'button';
       moreBtn.onclick = () => closeOpeningReminder(() => {
-        switchTab('deadlines');
-        $('[data-tab="deadlines"]')?.focus();
+        switchTab('tasks');
+        $('[data-tab="tasks"]')?.focus();
       });
       card.append(moreBtn);
     }
   } else {
-    card.append(el('p', 'opening-empty', 'No tienes exámenes pendientes.'));
+    card.append(el('p', 'opening-empty', 'No tienes avisos pendientes.'));
   }
 
   const footer = el('div', 'opening-footer');
-  const impBtn = el('button', 'add-cancel-btn', 'Ver en Importante');
+  const impBtn = el('button', 'add-cancel-btn', 'Ver en Tareas');
   impBtn.type = 'button';
   impBtn.onclick = () => closeOpeningReminder(() => {
-    switchTab('deadlines');
-    $('[data-tab="deadlines"]')?.focus();
+    switchTab('tasks');
+    $('[data-tab="tasks"]')?.focus();
   });
   const okBtn = el('button', 'primary-btn', 'Aceptar');
   okBtn.type = 'button';
