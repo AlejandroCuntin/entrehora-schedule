@@ -8172,6 +8172,9 @@ select.settings-select:not(.block-category-select) {
 .settings-page .settings-item[hidden] {
   display: none !important;
 }
+.settings-card-span {
+  grid-column: 1 / -1;
+}
 
 /* --- Pulido final QA móvil: altura automática de colores, centrado de aviso inicial y select limpio --- */
 #noteDialog .note-color-capsule,
