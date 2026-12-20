@@ -13,6 +13,7 @@ const WEEKDAY_PLURAL = {
 const CHECK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 const CALENDAR_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
 const EDIT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -209,6 +210,13 @@ export function renderTasksView(container, ctx) {
     body.append(titleLine);
     if (task.notes) body.append(el('div', 'task-notes-body', task.notes));
 
+    const del = el('button', 'task-subdel');
+    del.type = 'button';
+    del.innerHTML = TRASH_SVG;
+    del.title = isCompleted ? 'Borrar definitivamente' : 'Eliminar tarea';
+    del.setAttribute('aria-label', `Eliminar «${task.text}»`);
+    del.onclick = () => onDelete?.(task);
+
     const editBtn = el('button', 'task-subdel task-edit-btn');
     editBtn.type = 'button';
     editBtn.innerHTML = EDIT_SVG;
@@ -217,13 +225,7 @@ export function renderTasksView(container, ctx) {
     editBtn.setAttribute('aria-haspopup', 'dialog');
     editBtn.onclick = () => openTaskForm({ task });
 
-    const del = el('button', 'task-subdel', '✕');
-    del.type = 'button';
-    del.title = isCompleted ? 'Borrar definitivamente' : 'Eliminar tarea';
-    del.setAttribute('aria-label', `Eliminar «${task.text}»`);
-    del.onclick = () => onDelete?.(task);
-
-    row.append(chk, body, editBtn, del);
+    row.append(chk, body, del, editBtn);
     return row;
   };
 
