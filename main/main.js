@@ -51,6 +51,32 @@ let hiddenCleanupTimer = null;
 let closing = false;
 let closeToken = 0;
 let windowIntent = 0;
+let launchDisplayId = null;
+
+function resolveLaunchDisplay() {
+  const displays = screen.getAllDisplays();
+  if (launchDisplayId != null) {
+    const match = displays.find((d) => d.id === launchDisplayId);
+    if (match) return match;
+  }
+  try {
+    return screen.getDisplayNearestPoint(screen.getCursorScreenPoint()) || screen.getPrimaryDisplay();
+  } catch {
+    return screen.getPrimaryDisplay();
+  }
+}
+
+function defaultBoundsForDisplay(display) {
+  const wa = (display || screen.getPrimaryDisplay()).workArea;
+  const width = Math.max(420, Math.round(wa.width * 0.8));
+  const height = Math.max(500, Math.round(wa.height * 0.84));
+  return {
+    x: wa.x + Math.round((wa.width - width) / 2),
+    y: wa.y + Math.round((wa.height - height) / 2),
+    width,
+    height,
+  };
+}
 
 async function flushRenderer() {
   if (!win || win.isDestroyed() || !rendererReady) return true;
@@ -80,13 +106,6 @@ async function prepareClose() {
       type: 'error', message: 'No se han guardado todos los cambios.',
       detail: 'La ventana seguirá abierta. Reintenta el guardado desde Ajustes antes de salir.',
     });
-  }
-  if (ok && win && !win.isDestroyed() && store?.loadRef().settings.rememberWindow) {
-    try {
-      fs.writeFileSync(path.join(app.getPath('userData'), 'window.json'), JSON.stringify({
-        bounds: win.getNormalBounds(), maximized: win.isMaximized(),
-      }));
-    } catch (error) { console.error('No se pudo recordar la ventana:', error); }
   }
   return ok;
 }
@@ -425,8 +444,13 @@ function showWindow() {
   if (win.isMinimized()) win.restore();
   if (wasHidden) {
     const s = store.loadRef()?.settings || {};
+    const homeBounds = defaultBoundsForDisplay(resolveLaunchDisplay());
+    if (win.isFullScreen()) win.setFullScreen(false);
+    if (win.isMaximized()) win.unmaximize();
+    win.setBounds(homeBounds);
+    win.setBounds(homeBounds);
     if (s.fullscreenOnStart !== false && !SCREENSHOT) {
-      if (!win.isMaximized()) win.maximize();
+      win.maximize();
       win.show();
       if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
       win.focus();
@@ -439,7 +463,7 @@ function showWindow() {
       if (opening && rendererReady) win.webContents.send('notifications:opening');
       return;
     }
-    if (!win.isMaximized()) win.maximize();
+    win.maximize();
   }
   win.show();
   if (process.platform === 'win32') win.setIcon(WINDOWS_ICON);
@@ -533,11 +557,9 @@ function createWindow({ show }) {
   const initialSettings = store?.loadRef()?.settings || {};
   const { color, symbolColor } = windowChromeColors(initialSettings);
   const startFullscreen = Boolean(show && !SCREENSHOT && initialSettings.fullscreenOnStart !== false);
-  let windowState;
-  if (initialSettings.rememberWindow && !SCREENSHOT) {
-    try { windowState = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'window.json'), 'utf8')); } catch {}
-  }
-  const bounds = fitWindow(windowState?.bounds, screen.getAllDisplays());
+  const homeDisplay = resolveLaunchDisplay();
+  if (show && launchDisplayId == null && homeDisplay) launchDisplayId = homeDisplay.id;
+  const bounds = fitWindow(defaultBoundsForDisplay(homeDisplay), [homeDisplay]);
   const currentWin = new BrowserWindow({
     ...bounds,
     minWidth: 420,
@@ -581,7 +603,7 @@ function createWindow({ show }) {
         }
       }, 250);
     } else {
-      if (!windowState || windowState.maximized) currentWin.maximize();
+      currentWin.maximize();
       currentWin.show();
       if (process.platform === 'win32') currentWin.setIcon(WINDOWS_ICON);
       currentWin.focus();
