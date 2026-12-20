@@ -13,6 +13,8 @@ test('una respuesta de cierre caducada no desbloquea el siguiente intento', asyn
   const document = { body: { inert: false }, querySelectorAll: () => [] };
   vm.runInNewContext(`${locks}\n${registration}`, {
     document,
+    flushNoteSave() {},
+    syncClient: null,
     window: { renglon: {
       onPrepareClose: (callback) => { prepare = callback; },
       onCloseCanceled: (callback) => { cancel = callback; },

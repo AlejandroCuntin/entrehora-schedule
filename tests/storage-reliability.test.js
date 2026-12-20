@@ -99,10 +99,12 @@ test('la normalización conserva extensiones y migra horarios y enlaces antiguos
   assert.equal(data.things[1].blockId, 'block');
 });
 
-test('un horario inválido de resumen usa el valor predeterminado y no medianoche', () => {
+test('un horario inválido de resumen usa el valor predeterminado y respeta silencio y summaryReady', async () => {
+  const { normalizeNotifications } = await import('../ui/settings.js');
+  assert.equal(normalizeNotifications({ morningSummary: true, summaryMinutes: -1 }).summaryMinutes, 540);
   const at = +new Date(2026, 11, 7, 1);
   const data = { subjects: [], things: [], notificationSettings: { morningSummary: true, summaryMinutes: -1 } };
-  assert.deepEqual(collectNotifications(data, at - 60000, at), []);
+  assert.deepEqual(collectNotifications(data, at - 60000, at, { summaryReady: false }), []);
 });
 
 test('stop espera el guardado iniciado por una entrega síncrona', async () => {

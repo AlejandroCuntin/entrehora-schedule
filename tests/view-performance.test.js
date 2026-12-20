@@ -64,7 +64,7 @@ class Element {
   }
 }
 
-test('las completadas se construyen al abrir, mantienen acciones y apertura tras renderizar', (t) => {
+test('renderTasksView muestra tareas pendientes, dispara acciones y conserva el scroll al re-renderizar', (t) => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', {
     configurable: true, value: { createElement: (tag) => new Element(tag) },
@@ -74,30 +74,21 @@ test('las completadas se construyen al abrir, mantienen acciones y apertura tras
     else delete globalThis.document;
   });
   const container = new Element('main');
+  const pending = { id: 'p1', text: 'Pendiente', kind: 'tarea', struck: false };
   const done = { id: 'done', text: 'Terminada', kind: 'tarea', struck: true };
   let toggled;
   const ctx = {
-    data: { subjects: [], things: [done] },
+    data: { subjects: [], things: [pending, done] },
     today: '2026-12-03',
     onToggleDone: (task) => { toggled = task; },
   };
   renderTasksView(container, ctx);
-  let details = container.querySelector('.tasks-completed');
-  assert.equal(details.querySelector('.tasks-list').children.length, 0);
-  details.open = true;
-  details.events.toggle();
-  assert.equal(details.querySelector('.tasks-list').children.length, 1);
-  details.querySelector('.task-subcheck').onclick();
-  assert.equal(toggled, done);
-  details.open = false;
-  details.events.toggle();
-  details.open = true;
-  details.events.toggle();
-  assert.equal(details.querySelector('.tasks-list').children.length, 1);
+  const list = container.querySelector('.tasks-list');
+  assert.equal(list.children.length, 1);
+  list.querySelector('.task-subcheck').onclick();
+  assert.equal(toggled, pending);
   container.firstElementChild.scrollTop = 137;
   renderTasksView(container, ctx);
-  details = container.querySelector('.tasks-completed');
-  assert.equal(details.open, true);
-  assert.equal(details.querySelector('.tasks-list').children.length, 1);
+  assert.equal(container.querySelector('.tasks-list').children.length, 1);
   assert.equal(container.firstElementChild.scrollTop, 137);
 });

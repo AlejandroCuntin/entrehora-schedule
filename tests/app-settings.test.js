@@ -13,11 +13,14 @@ const restore = source.slice(restoreStart, source.indexOf('\n}', restoreStart) +
 
 function harness(loadData) {
   const context = vm.createContext({
+    structuredClone,
     normalizeSettings, normalizeNotifications,
+    createSyncClient: () => ({ isConnected: () => false, syncNow: async () => ({ ok: true }), schedulePush() {} }),
+    renderSyncStatus() {},
     window: { renglon: { load: loadData } },
     renderTheme() {}, updateCloseLabel() {}, render() {}, syncSettingsPage: async () => {},
   });
-  vm.runInContext(`let data, calendarIndex, lastUndo;\n${load}\n${restore}`, context);
+  vm.runInContext(`let data, calendarIndex, lastUndo, lastStampedSnapshot, syncClient;\n${load}\n${restore}`, context);
   return context;
 }
 

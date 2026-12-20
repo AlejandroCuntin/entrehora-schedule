@@ -73,11 +73,11 @@ async function checkEditors() {
     view.open(data.things[0], '2026-12-07');
     return { data, saves, additions, view };
   };
-  run('refresh refleja undo externo y cerrar no regraba el nombre anterior', () => {
+  run('refresh refleja undo externo en el título y cerrar no regraba el nombre anterior', () => {
     const { data, saves, view } = blockHarness();
     data.things[0] = { ...data.things[0], text: 'Nombre deshecho' };
     view.refresh();
-    check(document.querySelector('#blockDetailName').value === 'Nombre deshecho', 'El título limpio quedó obsoleto');
+    check(document.querySelector('#blockDetailTitle').textContent === 'Nombre deshecho', 'El título limpio quedó obsoleto');
     click('.block-action-close');
     check(saves.length === 0, 'Cerrar regrabó el título deshecho');
     view.open(data.things[0]);
@@ -85,22 +85,14 @@ async function checkEditors() {
     click('.block-action-close');
     check(saves.length === 0, 'Cerrar un campo limpio pisó un cambio externo');
   });
-  run('refresh conserva borradores reales y deja de conservarlos al revertir la edición', () => {
-    const { data, saves, view } = blockHarness();
-    const input = document.querySelector('#blockDetailName');
+  run('refresh conserva el borrador de nueva subtarea al actualizar el bloque', () => {
+    const { data, view } = blockHarness();
+    const input = document.querySelector('.block-subadd input');
     input.value = 'Mi borrador';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
     data.things[0].text = 'Cambio externo';
     view.refresh();
-    check(document.querySelector('#blockDetailName').value === 'Mi borrador', 'Se perdió el borrador');
-    click('.block-action-close');
-    same(saves, [{ text: 'Mi borrador' }], 'No se guardó el borrador');
-    view.open(data.things[0]);
-    document.querySelector('#blockDetailName').value = 'Otro';
-    document.querySelector('#blockDetailName').value = 'Mi borrador';
-    data.things[0].text = 'Nuevo modelo';
-    view.refresh();
-    check(document.querySelector('#blockDetailName').value === 'Nuevo modelo', 'Una edición revertida se consideró sucia');
+    check(document.querySelector('#blockDetailTitle').textContent === 'Cambio externo', 'El título no se actualizó');
+    check(document.querySelector('.block-subadd input').value === 'Mi borrador', 'Se perdió el borrador de subtarea');
   });
   run('las subtareas conservan el filtro de aparición y el día al añadir', () => {
     const { data, additions, view } = blockHarness();

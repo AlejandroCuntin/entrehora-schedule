@@ -25,21 +25,31 @@ function harness() {
   };
   Object.assign(window, {
     isDestroyed: () => false, isVisible: () => true, isMinimized: () => false,
-    show() {}, focus() {}, hide() { hidden++; },
+    isFullScreen: () => false, isMaximized: () => false,
+    setFullScreen() {}, unmaximize() {}, maximize() {}, setBounds() {},
+    show() {}, focus() {}, hide() { hidden++; }, setIcon() {},
   });
   const context = vm.createContext({
-    ipcMain, app, window, setTimeout, clearTimeout, LOGIN_ARG: '--renglon-login',
+    ipcMain, app, window, currentWin: window, setTimeout, clearTimeout,
+    LOGIN_ARG: '--renglon-login', SCREENSHOT: false, WINDOWS_ICON: '',
+    process: { platform: 'linux' },
+    screen: {
+      getAllDisplays: () => [{ id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1040 } }],
+      getPrimaryDisplay: () => ({ id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1040 } }),
+      getCursorScreenPoint: () => ({ x: 100, y: 100 }),
+      getDisplayNearestPoint: () => ({ id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1040 } }),
+    },
     testStore: { loadRef: () => ({ settings: { closeAction: 'tray', rememberWindow: false } }) },
     scheduleHiddenRelease() { releases++; },
     dialog: { showMessageBox: async () => ({}) },
   });
   vm.runInContext(`
     ${section('let win = null;', '\nfunction mergeWithSchedulerState')}
-    win = window; store = testStore; tray = {}; rendererReady = true;
+    win = window; store = testStore; tray = {}; rendererReady = true; windowPainted = true;
     ${section('function showWindow()', '\nfunction windowChromeColors')}
     ${section('function openFromNotification(', '\nfunction ensureWindowsShortcuts')}
     ${section("  app.on('second-instance'", '\n\n  app.whenReady')}
-    ${section("  win.on('close',", "\n  win.on('closed'")}
+    ${section("  currentWin.on('close',", "\n  currentWin.on('closed'")}
   `, context);
   return {
     context, app, sent,
