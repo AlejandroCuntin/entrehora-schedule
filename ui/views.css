@@ -8082,3 +8082,37 @@ select.settings-select:not(.block-category-select) {
 :root[data-fs-dragging="true"] .win-titlebar {
   -webkit-app-region: no-drag;
 }
+
+/* --- Ocultar visualmente anuncios solo para lectores de pantalla (#openingAnnouncement) --- */
+.activity-sr {
+  position: fixed !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 768px) {
+  #openingReminder {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  }
+  #openingReminder .opening-card {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  }
+  #openingReminder .opening-groups {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #openingReminder .opening-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
