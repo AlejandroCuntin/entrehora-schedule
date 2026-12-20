@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="../assets/identidad/entrehora/entrehora.png" />
   <link rel="preload" as="image" href="../assets/identidad/entrehora/marca-oscura.svg" />
   <link rel="stylesheet" href="paper.css" />
-  <link rel="stylesheet" href="views.css?v=78" />
+  <link rel="stylesheet" href="views.css?v=79" />
 </head>
 <body>
   <div id="launchSplash" class="launch-splash" aria-hidden="true">
@@ -666,10 +666,10 @@
       <h2 id="noteDialogTitle">Nueva nota</h2>
       <label for="noteTitleInput">Nombre</label>
       <input type="text" class="settings-input" id="noteTitleInput" placeholder="Ej. Objetivos, Películas, Gym…" required pattern=".*\S.*" autocomplete="off" autofocus />
-      <div class="note-dialog-row">
-        <span class="note-dialog-label">Color</span>
+      <fieldset class="category-colors note-dialog-colors">
+        <legend>Color</legend>
         <div id="noteColorHost"></div>
-      </div>
+      </fieldset>
       <div class="note-dialog-field">
         <span class="note-dialog-label">Tipo e icono</span>
         <div class="note-type-grid" id="noteIconGroup" role="group" aria-label="Tipo e icono de la nota"></div>

@@ -82,14 +82,8 @@ export function normalizeNoteType(id) {
 }
 
 export const NOTE_COLORS = [
-  '#ebd08a', // Ámbar pastel
-  '#c97a7a', // Coral suave
-  '#7aa8c9', // Azul claro
-  '#78b08a', // Verde salvia
-  '#a58ad4', // Lila
-  '#c284a8', // Rosa malva
-  '#6fa8ad', // Turquesa
-  '#b5997a', // Arena
+  '#d99b43', '#4e8f74', '#6e75c4', '#c46851', '#4c86b8',
+  '#9e5a7b', '#4a8c96', '#8b7355', '#5c9a5e', '#b8524c',
 ];
 
 export function normalizeNoteColor(value) {

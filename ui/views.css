@@ -8116,3 +8116,55 @@ select.settings-select:not(.block-category-select) {
     overflow-y: visible;
   }
 }
+
+/* --- Selector de color unificado en Nueva nota (idéntico a Nueva categoría) --- */
+#noteDialog .note-dialog-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#noteDialog .note-color-capsule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#noteDialog .note-color-capsule .settings-normal-swatch,
+#noteDialog .note-color-capsule .settings-normal-custom {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 6px;
+}
+#noteDialog .note-color-capsule .settings-normal-custom {
+  font-size: 15px;
+}
+@media (max-width: 768px) {
+  #noteDialog .note-color-dropdown .note-color-capsule {
+    display: none;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    gap: 8px;
+  }
+  #noteDialog .note-color-dropdown .note-color-capsule.is-open {
+    display: flex;
+  }
+  #noteDialog .note-color-capsule .settings-normal-swatch,
+  #noteDialog .note-color-capsule .settings-normal-custom {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    border-radius: 8px;
+  }
+}

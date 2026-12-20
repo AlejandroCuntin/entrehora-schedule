@@ -54,7 +54,7 @@ test('createNoteRecord y normalizeNoteColor crean registros limpios', () => {
     id: 'n-goals',
     title: 'Objetivos 2027',
     content: '',
-    color: '#ebd08a',
+    color: NOTE_COLORS[0],
     icon: 'list',
     createdAt: '2026-12-09T16:00:00.000Z',
     updatedAt: '2026-12-09T16:00:00.000Z',
