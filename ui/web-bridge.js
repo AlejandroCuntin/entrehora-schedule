@@ -58,7 +58,7 @@ export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
     load: async () => readLocal(),
     save: async (data) => writeLocal(data),
     system: {
-      info: async () => ({ version: '0.1.0 (Web/PWA)', folder: 'Almacenamiento del navegador', loginAvailable: false }),
+      info: async () => ({ version: '1.0.0 (Web/PWA)', folder: 'Almacenamiento del navegador', loginAvailable: false }),
       diagnostics: async () => false,
     },
     onPrepareClose: () => {},

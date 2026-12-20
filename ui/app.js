@@ -735,7 +735,8 @@ async function syncSettingsPage() {
   $('#setOpeningSound').checked = data.settings.openingSound !== false;
   $('#setFullscreenOnStart').checked = data.settings.fullscreenOnStart !== false;
   $('#setCloseAction').value = data.settings.closeAction;
-  $('#setRememberWindow').checked = data.settings.rememberWindow;
+  const rememberWinInp = $('#setRememberWindow');
+  if (rememberWinInp) rememberWinInp.checked = data.settings.rememberWindow;
   for (const input of document.querySelectorAll('[data-shortcut]')) {
     const key = input.dataset.shortcut;
     input.checked = data.settings.shortcuts?.[key] !== false;
@@ -2947,10 +2948,10 @@ function wire() {
     await save();
     updateCloseLabel();
   };
-  $('#setRememberWindow').onchange = (ev) => {
+  $('#setRememberWindow')?.addEventListener('change', (ev) => {
     data.settings.rememberWindow = ev.target.checked;
     save();
-  };
+  });
   updateCloseLabel();
 
   $('#clearCompletedBtn').onclick = () => {

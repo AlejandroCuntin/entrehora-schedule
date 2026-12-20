@@ -8172,3 +8172,34 @@ select.settings-select:not(.block-category-select) {
 .settings-page .settings-item[hidden] {
   display: none !important;
 }
+
+/* --- Pulido final QA móvil: altura automática de colores, centrado de aviso inicial y select limpio --- */
+#noteDialog .note-color-capsule,
+.note-color-dropdown .note-color-capsule {
+  height: auto !important;
+  min-height: 0;
+}
+select.settings-select:not(.block-category-select) {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+select.settings-select:not(.block-category-select)::picker-icon {
+  display: none !important;
+}
+@media (max-width: 768px) {
+  .schedule-block-dialog .settings-color-swatches,
+  .settings-page .settings-color-swatches {
+    height: auto !important;
+    padding: 8px 10px;
+  }
+  #openingReminder {
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+  }
+  #openingReminder .opening-card {
+    --opening-stowed: translate3d(0, 14px, 0) scale(0.96);
+    transform-origin: center center;
+  }
+}
