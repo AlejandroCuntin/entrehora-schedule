@@ -127,7 +127,7 @@ export function renderDeadlinesView(container, ctx) {
   const scrollTop = container.scrollTop;
   container.replaceChildren();
 
-  const { examBlocks, dueTasks } = collectDeadlines(data, today);
+  const { examBlocks } = collectDeadlines(data, today);
 
   const root = el('div', 'deadlines-view tasks-clean-page');
 
@@ -135,7 +135,7 @@ export function renderDeadlinesView(container, ctx) {
   const titleWrap = el('div', 'tasks-header-title');
   titleWrap.append(
     el('h2', '', 'Importante'),
-    el('p', 'tasks-subtitle', 'Tus exámenes y tareas con fecha límite ordenados por fecha.'),
+    el('p', 'tasks-subtitle', 'Todos tus exámenes ordenados por fecha.'),
   );
   const addBtn = el('button', 'tasks-add-btn', '+ Nuevo examen');
   addBtn.type = 'button';
@@ -228,7 +228,6 @@ export function renderDeadlinesView(container, ctx) {
   const workspace = el('div', 'deadlines-workspace');
   workspace.append(
     makeColumnSection('Exámenes', examBlocks, 'No tienes exámenes pendientes.'),
-    makeColumnSection('Fechas límite', dueTasks, 'No tienes tareas con fecha límite.'),
   );
   root.append(workspace);
 

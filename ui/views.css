@@ -4673,7 +4673,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 }
 .deadlines-workspace {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 24px;
   align-items: start;
 }
