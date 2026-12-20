@@ -4721,7 +4721,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   background: var(--lacre);
 }
 .deadline-row.is-priority::before {
-  background: var(--amber);
+  background: var(--accent);
 }
 .deadline-row.is-completed {
   opacity: .68;

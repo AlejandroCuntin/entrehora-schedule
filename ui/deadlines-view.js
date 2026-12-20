@@ -32,15 +32,18 @@ export function collectDeadlines(data, today = D.ymd(new Date())) {
   const { subjects, parentOf, isArchived } = agendaContext(data, today);
   const examBlocks = [];
   const examTasks = [];
+  const dueTasks = [];
   const completed = [];
 
   for (const item of things) {
     if (item.draft) continue;
-    if (item.kind !== 'examen') continue;
+    const isExam = item.kind === 'examen';
+    const hasDueDate = Boolean(item.dueDate);
+    if (!isExam && !hasDueDate) continue;
 
     const parent = parentOf(item);
     const isBlock = Boolean(!item.blockId && (item.day || item.repeat));
-    const date = effectiveDate(item, today);
+    const date = hasDueDate && !isExam ? item.dueDate : effectiveDate(item, today);
     const parentDate = !isBlock && parent ? (effectiveDate(parent, today) || parent.day || null) : null;
     const displayDate = date || parentDate;
     const checkDay = displayDate || today;
@@ -59,22 +62,28 @@ export function collectDeadlines(data, today = D.ymd(new Date())) {
       subject,
       parent,
       isBlock,
+      isDueTask: hasDueDate && !isBlock,
       isCompleted,
       jumpDay,
       jumpBlockId,
     };
-    if (isCompleted) completed.push(entry);
-    else (isBlock ? examBlocks : examTasks).push(entry);
+    if (isCompleted) {
+      if (isExam) completed.push(entry);
+      continue;
+    }
+    if (isExam) (isBlock ? examBlocks : examTasks).push(entry);
+    if (hasDueDate && !isBlock) dueTasks.push(entry);
   }
 
   examBlocks.sort(sortByDate);
   examTasks.sort(sortByDate);
+  dueTasks.sort(sortByDate);
   completed.sort((a, b) => String(b.item.struckAt || '').localeCompare(String(a.item.struckAt || ''))
     || sortByDate(a, b));
 
   const exams = [...examBlocks, ...examTasks].sort(sortByDate);
 
-  return { examBlocks, examTasks, exams, completed };
+  return { examBlocks, examTasks, dueTasks, exams, completed };
 }
 
 function formatCountdown(dd) {
@@ -118,7 +127,7 @@ export function renderDeadlinesView(container, ctx) {
   const scrollTop = container.scrollTop;
   container.replaceChildren();
 
-  const { examBlocks, examTasks } = collectDeadlines(data, today);
+  const { examBlocks, dueTasks } = collectDeadlines(data, today);
 
   const root = el('div', 'deadlines-view tasks-clean-page');
 
@@ -126,7 +135,7 @@ export function renderDeadlinesView(container, ctx) {
   const titleWrap = el('div', 'tasks-header-title');
   titleWrap.append(
     el('h2', '', 'Importante'),
-    el('p', 'tasks-subtitle', 'Todos tus bloques y tareas de exámenes ordenados por fecha.'),
+    el('p', 'tasks-subtitle', 'Tus exámenes y tareas con fecha límite ordenados por fecha.'),
   );
   const addBtn = el('button', 'tasks-add-btn', '+ Nuevo examen');
   addBtn.type = 'button';
@@ -136,8 +145,8 @@ export function renderDeadlinesView(container, ctx) {
   root.append(topBar);
 
   const makeRow = (entry) => {
-    const { item, date, diffDays, subject, isBlock, isCompleted } = entry;
-    const row = el('article', `deadline-row is-exam${isCompleted ? ' is-completed' : ''}`);
+    const { item, date, diffDays, subject, isBlock, isDueTask, isCompleted } = entry;
+    const row = el('article', `deadline-row ${isDueTask ? 'is-priority' : 'is-exam'}${isCompleted ? ' is-completed' : ''}`);
     row.dataset.taskId = item.id;
 
     const chk = el('button', `task-subcheck${isCompleted ? ' is-checked' : ''}`);
@@ -218,8 +227,8 @@ export function renderDeadlinesView(container, ctx) {
 
   const workspace = el('div', 'deadlines-workspace');
   workspace.append(
-    makeColumnSection('Bloques de exámenes', examBlocks, 'No tienes bloques de exámenes pendientes.'),
-    makeColumnSection('Tareas de exámenes', examTasks, 'No tienes tareas de exámenes pendientes.'),
+    makeColumnSection('Exámenes', examBlocks, 'No tienes exámenes pendientes.'),
+    makeColumnSection('Fechas límite', dueTasks, 'No tienes tareas con fecha límite.'),
   );
   root.append(workspace);
 

@@ -52,3 +52,22 @@ test('collectDeadlines divide en bloques y tareas de exámenes y resuelve el sal
   assert.equal(res.examTasks[1].jumpDay, null);
   assert.equal(res.examTasks[1].jumpBlockId, null);
 });
+
+test('collectDeadlines recoge tareas pendientes con fecha límite (dueDate) ordenadas por fecha', () => {
+  const data = {
+    subjects: [{ id: 'arch', name: 'Oculta', active: false }],
+    things: [
+      { id: 'd2', text: 'Beca Orpesa', kind: 'tarea', dueDate: '2026-12-28', struck: false },
+      { id: 'd1', text: 'Erasmus', kind: 'tarea', dueDate: '2026-12-21', struck: false },
+      { id: 'dDone', text: 'Hecha', kind: 'tarea', dueDate: '2026-12-19', struck: true },
+      { id: 'dNoDue', text: 'Sin fecha', kind: 'tarea', struck: false },
+      { id: 'dArch', text: 'Archivada', kind: 'tarea', subject: 'arch', dueDate: '2026-12-22', struck: false },
+    ],
+  };
+
+  const { dueTasks } = collectDeadlines(data, '2026-12-20');
+  assert.deepEqual(dueTasks.map((e) => e.item.id), ['d1', 'd2']);
+  assert.equal(dueTasks[0].diffDays, 1);
+  assert.equal(dueTasks[0].isDueTask, true);
+  assert.equal(dueTasks[1].diffDays, 8);
+});
