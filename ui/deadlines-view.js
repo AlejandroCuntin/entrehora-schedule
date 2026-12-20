@@ -3,7 +3,7 @@ import { agendaContext } from './agenda-overview.js';
 
 const CHECK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 const CLOCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
-const ARROW_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>';
+const CALENDAR_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -188,11 +188,10 @@ export function renderDeadlinesView(container, ctx) {
     if (entry.jumpDay && entry.jumpBlockId) {
       const jumpBtn = el('button', 'task-jump-btn');
       jumpBtn.type = 'button';
-      jumpBtn.title = 'Ir al bloque en el horario';
-      jumpBtn.append(el('span', '', 'Ver en horario'));
+      jumpBtn.title = 'Abrir este día en el horario';
       const iconSpan = el('span', 'task-jump-icon');
-      iconSpan.innerHTML = ARROW_SVG;
-      jumpBtn.append(iconSpan);
+      iconSpan.innerHTML = CALENDAR_SVG;
+      jumpBtn.append(iconSpan, el('span', '', 'Ver día'));
       jumpBtn.onclick = () => onJumpToDay?.(entry.jumpDay, entry.jumpBlockId);
       right.append(jumpBtn);
     }

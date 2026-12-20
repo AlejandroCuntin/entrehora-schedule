@@ -314,11 +314,10 @@ export function renderTasksView(container, ctx) {
       return group;
     };
 
-    const upcomingLabel = horizonDays >= 365 ? 'Próximos' : `Próximos · ${horizonDays} días`;
     const blockSections = el('div', 'tasks-inbox-groups');
     const buckets = [
       { label: 'Hoy', dot: 'var(--accent)', items: todayBlocks, empty: 'Sin bloques con tareas hoy.' },
-      { label: upcomingLabel, dot: 'var(--ink-soft)', items: upcomingBlocks, empty: 'Sin bloques próximos en este rango.' },
+      { label: 'Próximos', dot: 'var(--ink-soft)', items: upcomingBlocks, empty: 'Sin bloques próximos en este rango.' },
     ];
     for (const bucket of buckets) {
       const box = el('div', 'tasks-inbox-group');
