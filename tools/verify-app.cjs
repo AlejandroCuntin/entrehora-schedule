@@ -64,8 +64,13 @@ app.on('browser-window-created', (_event, win) => {
       win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
     }
     if (event.message.startsWith('__VERIFY_INPUT__')) {
+      const z = win.webContents.getZoomFactor();
       for (const input of JSON.parse(event.message.slice('__VERIFY_INPUT__'.length))) {
-        win.webContents.sendInputEvent(input);
+        win.webContents.sendInputEvent({
+          ...input,
+          ...(typeof input.x === 'number' ? { x: Math.round(input.x * z) } : {}),
+          ...(typeof input.y === 'number' ? { y: Math.round(input.y * z) } : {}),
+        });
       }
     }
   });
@@ -137,14 +142,14 @@ app.on('browser-window-created', (_event, win) => {
           assert((await window.renglon.load()).settings.theme === theme, `Tema ${theme} no guardado`);
         }
         click('#paletteBlue'); await saved();
-        click('[data-font-px="18"]'); await saved();
+        click('[data-font-px="19"]'); await saved();
         click('#resetAppearance'); await saved();
-        assert((await window.renglon.load()).settings.fontPx === 14, 'Apariencia no restablecida');
+        assert((await window.renglon.load()).settings.fontPx === 15, 'Apariencia no restablecida');
         checks.push('Temas, paleta, tamaño y restablecimiento');
         change('#setCloseAction', 'quit'); await saved();
         change('#setCloseAction', 'tray'); await saved();
-        change('#setRememberWindow', false); await saved();
-        change('#setRememberWindow', true); await saved();
+        // Memoria de ventana reinicia siempre al monitor original
+        // (sin toggle #setRememberWindow)
         checks.push('Cierre y memoria de ventana persistidos');
         change('#setDayStart', '420'); await saved();
         change('#setDayEnd', '1320'); await saved();
@@ -152,7 +157,10 @@ app.on('browser-window-created', (_event, win) => {
         assert((await window.renglon.load()).settings.dayStart === 420, 'Aceptó un intervalo inválido');
         click('[data-default-view="month"]'); await saved();
         click('[data-default-view="week"]'); await saved();
-        for (const id of ['setOpeningReminder', 'setOpeningSound', 'setFullscreenOnStart']) {
+        change('#setOpeningFrequency', 'once'); await saved();
+        assert((await window.renglon.load()).settings.openingFrequency === 'once', 'Frecuencia inicial no guardada');
+        change('#setOpeningFrequency', 'never'); await saved();
+        for (const id of ['setOpeningSound', 'setFullscreenOnStart']) {
           change(`#${id}`, false); await saved();
         }
         change('#setSnap', '5'); await saved();
@@ -166,8 +174,8 @@ app.on('browser-window-created', (_event, win) => {
         checks.push('Semana y mes con cinco días visibles');
         change('#setMorningSummary', true);
         await wait(async () => (await window.renglon.settings.getNotification()).morningSummary);
-        change('#setSummaryTime', '10:30');
-        await wait(async () => (await window.renglon.settings.getNotification()).summaryMinutes === 630);
+        // Resumen diario se dispara a los 4 min sin #setSummaryTime
+        // (resumen usa summaryReady)
         change('#setQuiet', true);
         await wait(async () => (await window.renglon.settings.getNotification()).quietEnabled);
         change('#setNotificationSound', false);
@@ -264,15 +272,16 @@ app.on('browser-window-created', (_event, win) => {
         await wait(async () => (await window.renglon.load()).things.find((item) => item.id === created.id).minutes === created.minutes + 30);
         assert((await window.renglon.load()).things.find((item) => item.id === created.id).start === created.start + 60, 'Redimensionar cambió el inicio');
         checks.push('Redimensionado nativo guarda duración y conserva inicio');
-        click('#searchBtn');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }));
+        await wait(() => $('#searchDialog').open);
         $('#agendaQuery').value = 'creacion verificada';
         $('#agendaQuery').dispatchEvent(new Event('input', { bubbles: true }));
         const searchResult = [...$('#searchResults').querySelectorAll('button')].find((node) => node.textContent.includes('Creación verificada'));
         assert(searchResult, 'Búsqueda sin tildes no encuentra el bloque');
         searchResult.click();
         await wait(() => document.querySelector('.block-detail-dialog[open]'));
-        assert($('#blockDetailName').value === created.text, 'Búsqueda abre otro bloque');
-        click('.block-detail-dialog .add-dialog-close');
+        assert($('#blockDetailTitle').textContent === created.text, 'Búsqueda abre otro bloque');
+        click('.block-detail-dialog .block-action-close');
         checks.push('Búsqueda sin tildes y apertura del bloque encontrado');
         click('[data-range="day"]');
         click('#page .thing[data-id="test-0"]');
@@ -285,7 +294,7 @@ app.on('browser-window-created', (_event, win) => {
         await saved();
         const child = (await window.renglon.load()).things.find((item) => item.text === taskText);
         assert(child?.day === created.day && child.blockId === 'test-0', 'Subtarea no quedó ligada a la aparición');
-        click('.block-detail-dialog .add-dialog-close');
+        click('.block-detail-dialog .block-action-close');
         for (const mode of ['day', 'week', 'month']) {
           click('[data-range="' + mode + '"]');
           assert([...document.querySelectorAll('#page .thing-subtask-txt, #page .month-pill-task')].filter((node) => node.textContent.includes(taskText)).length === 1, 'Subtarea ausente o duplicada en ' + mode);
@@ -346,7 +355,7 @@ app.on('browser-window-created', (_event, win) => {
         for (const theme of ['light', 'dark']) {
           await win.webContents.executeJavaScript(`document.querySelector('#theme${theme === 'light' ? 'Light' : 'Dark'}').click()`);
           await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se guardó el tema');
-          for (const fontPx of [14, 26]) {
+          for (const fontPx of [15, 20]) {
             const zoom = Math.round(fontPx / 14 * 100) / 100;
             console.log(`Verificando ventana 960 × 620, tema ${theme}, zoom ${zoom}…`);
             // Usar el ajuste real evita que applyWindowChrome sobrescriba un zoom artificial.
@@ -398,7 +407,7 @@ app.on('browser-window-created', (_event, win) => {
         }
         await evaluate(() => {
           const input = document.querySelector('#setFontPx');
-          input.value = '14';
+          input.value = '15';
           input.dispatchEvent(new Event('change', { bubbles: true }));
         });
         await until(() => evaluate(() => document.querySelector('#saveStatus').textContent === 'Cambios guardados'), 'No se restableció el tamaño de letra');
