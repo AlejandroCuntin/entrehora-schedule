@@ -2138,22 +2138,40 @@ let launchSplashStartedAt = 0;
 let launchSplashHoldTimer = null;
 let launchSplashFadeTimer = null;
 let launchSplashResolve = null;
+let launchSplashRunId = 0;
+
+function waitLogoReady(img) {
+  if (!img) return Promise.resolve();
+  const ready = img.complete && img.naturalWidth > 0
+    ? (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())
+    : new Promise((resolve) => {
+      const done = () => {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        if (typeof img.decode === 'function') img.decode().catch(() => {}).finally(resolve);
+        else resolve();
+      };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 700))]);
+}
 
 function primeLaunchSplash() {
   const splash = $('#launchSplash');
-  const logo = $('#splashBrandMark');
   if (!splash) return;
+  launchSplashRunId += 1;
   clearTimeout(launchSplashHoldTimer);
   clearTimeout(launchSplashFadeTimer);
-  splash.classList.remove('is-leaving');
+  splash.classList.remove('is-leaving', 'is-animating');
   splash.hidden = false;
-  if (logo) logo.style.animation = 'none';
 }
 
 function playLaunchSplash() {
   const splash = $('#launchSplash');
   const logo = $('#splashBrandMark');
   if (!splash) return;
+  const runId = ++launchSplashRunId;
   clearTimeout(launchSplashHoldTimer);
   clearTimeout(launchSplashFadeTimer);
   if (launchSplashResolve) {
@@ -2162,15 +2180,10 @@ function playLaunchSplash() {
     prev();
   }
   launchSplashStartedAt = Date.now();
-  splash.classList.remove('is-leaving');
+  splash.classList.remove('is-leaving', 'is-animating');
   splash.hidden = false;
-  if (logo) {
-    logo.style.animation = 'none';
-    void logo.offsetWidth;
-    logo.style.animation = '';
-  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const holdMs = reduced ? 350 : 2750;
+  const holdMs = reduced ? 350 : 2500;
   const fadeMs = 360;
   let finished = false;
   launchSplashReady = new Promise((resolve) => {
@@ -2181,14 +2194,26 @@ function playLaunchSplash() {
       clearTimeout(launchSplashHoldTimer);
       splash.classList.add('is-leaving');
       launchSplashFadeTimer = setTimeout(() => {
+        if (runId !== launchSplashRunId) return;
         splash.hidden = true;
-        splash.classList.remove('is-leaving');
+        splash.classList.remove('is-leaving', 'is-animating');
         if (launchSplashResolve === resolve) launchSplashResolve = null;
         resolve();
       }, fadeMs);
     };
-    launchSplashHoldTimer = setTimeout(dismiss, holdMs);
     splash.onclick = () => dismiss();
+    waitLogoReady(logo).then(() => {
+      if (finished || runId !== launchSplashRunId) return;
+      requestAnimationFrame(() => {
+        if (finished || runId !== launchSplashRunId) return;
+        requestAnimationFrame(() => {
+          if (finished || runId !== launchSplashRunId) return;
+          launchSplashStartedAt = Date.now();
+          splash.classList.add('is-animating');
+          launchSplashHoldTimer = setTimeout(dismiss, holdMs);
+        });
+      });
+    });
   });
 }
 playLaunchSplash();

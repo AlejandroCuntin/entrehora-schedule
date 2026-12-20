@@ -7976,8 +7976,11 @@ select.settings-select:not(.block-category-select) {
   height: auto;
   clip-path: inset(0 100% 0 0);
   transform: translateX(-10px);
-  animation: launchLogoReveal 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+  animation: none;
   will-change: clip-path, transform;
+}
+.launch-splash.is-animating .launch-splash-logo {
+  animation: launchLogoReveal 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
 }
 @keyframes launchLogoReveal {
   0% {

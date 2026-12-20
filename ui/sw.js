@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entrehora-pwa-v73';
+const CACHE_NAME = 'entrehora-pwa-v74';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,23 @@ const ASSETS = [
   './add-modal.js',
   './block-view.js',
   './auto-complete.js',
+  './agenda-overview.js',
+  './backup-settings.js',
+  './calendar-index.js',
+  './category-select.js',
+  './date-picker.js',
+  './help-settings.js',
+  './ink.js',
+  './opening-reminder.js',
+  './overview-view.js',
+  './persistence.js',
+  './planning.js',
+  './series-edit.js',
+  './undo.js',
   './manifest.webmanifest',
+  '../assets/identidad/entrehora/marca-oscura.svg',
+  '../assets/identidad/entrehora/marca-clara.svg',
+  '../assets/identidad/entrehora/icono.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,15 +56,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Stale-While-Revalidate: sirve al instante desde caché local y actualiza en segundo plano.
   event.respondWith(
-    fetch(event.request, { cache: 'no-cache' })
-      .then((res) => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(event.request)),
+    caches.open(CACHE_NAME).then((cache) => cache.match(event.request, { ignoreSearch: true }).then((cached) => {
+      const networkFetch = fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            cache.put(event.request, res.clone()).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+      return networkFetch;
+    })),
   );
 });
