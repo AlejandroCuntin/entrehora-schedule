@@ -7,13 +7,13 @@
   "type": "module",
   "author": "Alejandro Cuntín",
   "license": "MIT",
-  "homepage": "https://alejandrocuntin.github.io/entrehora-schedule/",
+  "homepage": "https://alejandrocuntin.github.io/kora/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AlejandroCuntin/entrehora-schedule.git"
+    "url": "https://github.com/AlejandroCuntin/kora.git"
   },
   "bugs": {
-    "url": "https://github.com/AlejandroCuntin/entrehora-schedule/issues"
+    "url": "https://github.com/AlejandroCuntin/kora/issues"
   },
   "keywords": [
     "schedule",

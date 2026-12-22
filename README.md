@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alejandrocuntin.github.io/entrehora-schedule/"><strong>Probar ahora en web / móvil →</strong></a>
+  <a href="https://alejandrocuntin.github.io/kora/"><strong>Probar ahora en web / móvil →</strong></a>
   &nbsp;·&nbsp;
   <a href="#instalar-en-escritorio-windows">Instalar en Windows</a>
   &nbsp;·&nbsp;
@@ -45,7 +45,7 @@ Kora nace para organizar tu semana sin suscripciones, sin ruido visual y sin dep
 
 ## Probar en el móvil o navegador (en 10 segundos)
 
-1. Abre **[alejandrocuntin.github.io/entrehora-schedule](https://alejandrocuntin.github.io/entrehora-schedule/)** desde Chrome (Android) o Safari (iOS).
+1. Abre **[alejandrocuntin.github.io/kora](https://alejandrocuntin.github.io/kora/)** desde Chrome (Android) o Safari (iOS).
 2. Pulsa **Añadir a pantalla de inicio / Instalar aplicación**.
 3. Funciona a pantalla completa y sin conexión desde el primer segundo.
 
@@ -56,8 +56,8 @@ Kora nace para organizar tu semana sin suscripciones, sin ruido visual y sin dep
 Requisitos: [Node.js 20+](https://nodejs.org/).
 
 ```powershell
-git clone https://github.com/AlejandroCuntin/entrehora-schedule.git
-cd entrehora-schedule
+git clone https://github.com/AlejandroCuntin/kora.git
+cd kora
 npm ci
 npm start
 ```
