@@ -6586,8 +6586,8 @@ select.settings-select:not(.block-category-select) {
   }
 
   .brand img {
-    width: 104px;
-    height: auto;
+    height: 24px;
+    width: auto;
   }
 
   .head-right {
@@ -7972,7 +7972,7 @@ select.settings-select:not(.block-category-select) {
 }
 .launch-splash-logo {
   display: block;
-  width: min(72vw, 340px);
+  width: min(56vw, 230px);
   height: auto;
   clip-path: inset(0 100% 0 0);
   transform: translateX(-10px);

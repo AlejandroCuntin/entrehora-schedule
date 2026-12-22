@@ -182,7 +182,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
       else store.save({ ...store.load(), reminderState: snapshot });
     } catch (error) {
       dirty = true;
-      console.error('No se pudo guardar el estado de avisos de Entrehora:', error);
+      console.error('No se pudo guardar el estado de avisos de Kora:', error);
     }
   }
 
@@ -254,7 +254,7 @@ export function createScheduler({ store, notify, now = Date.now }) {
 
   function tick() {
     try { check(); }
-    catch (error) { console.error('No se pudieron comprobar los avisos de Entrehora:', error); }
+    catch (error) { console.error('No se pudieron comprobar los avisos de Kora:', error); }
   }
 
   function scheduleNext() {

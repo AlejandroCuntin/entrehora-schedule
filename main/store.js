@@ -109,7 +109,7 @@ export class Store {
     try {
       this.backup();
     } catch (error) {
-      console.error('No se pudo crear la copia automática de Entrehora:', error);
+      console.error('No se pudo crear la copia automática de Kora:', error);
     }
     return true;
   }

@@ -187,7 +187,7 @@ function renderTheme() {
     if (fontInp) fontInp.max = String(maxPx);
   }
 
-  const brandSrc = `../assets/identidad/entrehora/marca-${light ? 'clara' : 'oscura'}.svg`;
+  const brandSrc = `../assets/identidad/kora/marca-${light ? 'clara' : 'oscura'}.svg`;
   $('#brandMark').src = brandSrc;
   const splashBrand = $('#splashBrandMark');
   if (splashBrand) splashBrand.src = brandSrc;
@@ -220,7 +220,7 @@ function renderTheme() {
 }
 
 function updateCloseLabel() {
-  const label = data.settings.closeAction === 'quit' ? 'Salir de Entrehora' : 'Cerrar a la bandeja';
+  const label = data.settings.closeAction === 'quit' ? 'Salir de Kora' : 'Cerrar a la bandeja';
   $('#winCloseBtn').title = label;
   $('#winCloseBtn').setAttribute('aria-label', label);
 }
@@ -3282,6 +3282,6 @@ function openEditor(node) {
 }
 
 init().catch((error) => {
-  console.error('No se pudo iniciar Entrehora:', error);
-  toast('No se pudo abrir la agenda. Cierra Entrehora y vuelve a intentarlo.');
+  console.error('No se pudo iniciar Kora:', error);
+  toast('No se pudo abrir la agenda. Cierra Kora y vuelve a intentarlo.');
 });

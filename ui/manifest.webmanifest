@@ -1,6 +1,6 @@
 {
-  "name": "Entrehora",
-  "short_name": "Entrehora",
+  "name": "Kora",
+  "short_name": "Kora",
   "description": "Tu semana en claro — horario, tareas y notas sincronizadas.",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,13 +10,13 @@
   "theme_color": "#0e0e10",
   "icons": [
     {
-      "src": "../assets/identidad/entrehora/entrehora.png",
+      "src": "../assets/identidad/kora/kora.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "../assets/identidad/entrehora/icono.svg",
+      "src": "../assets/identidad/kora/icono.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }

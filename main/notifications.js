@@ -42,8 +42,8 @@ function buildWindowsToastXml({ title, body, icon, silent, scenario = 'default',
 function description(notification) {
   if (notification.type === 'test') {
     return {
-      title: 'Entrehora · prueba de aviso',
-      body: 'Así sonarán tus recordatorios. Haz clic aquí para abrir Entrehora.',
+      title: 'Kora · prueba de aviso',
+      body: 'Así sonarán tus recordatorios. Haz clic aquí para abrir Kora.',
       target: { day: notification.day },
     };
   }
@@ -74,7 +74,7 @@ function description(notification) {
   const { id, day, text, start, kind } = notification;
   const title = notification.type === 'appointment'
     ? (kind === 'examen' ? `Examen a las ${hhmm(start)}` : `Próximo bloque · ${hhmm(start)}`)
-    : 'Recordatorio de Entrehora';
+    : 'Recordatorio de Kora';
   return {
     title,
     body: text,
@@ -123,7 +123,7 @@ export function createNotifier({ icon, open, getSettings = () => ({}) }) {
       toast.once('show', () => settle(true));
       toast.once('failed', (_event, error) => {
         release();
-        console.error('Windows no pudo mostrar un aviso de Entrehora:', error);
+        console.error('Windows no pudo mostrar un aviso de Kora:', error);
         settle(false);
       });
       try {

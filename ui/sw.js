@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entrehora-pwa-v86';
+const CACHE_NAME = 'kora-pwa-v87';
 const ASSETS = [
   './',
   './index.html',
@@ -31,9 +31,9 @@ const ASSETS = [
   './series-edit.js',
   './undo.js',
   './manifest.webmanifest',
-  '../assets/identidad/entrehora/marca-oscura.svg',
-  '../assets/identidad/entrehora/marca-clara.svg',
-  '../assets/identidad/entrehora/icono.svg',
+  '../assets/identidad/kora/marca-oscura.svg',
+  '../assets/identidad/kora/marca-clara.svg',
+  '../assets/identidad/kora/icono.svg',
 ];
 
 self.addEventListener('install', (event) => {

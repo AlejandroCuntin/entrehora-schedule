@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Icono de la aplicación Kora</title>
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="#181A22" stroke="#2A2D38" stroke-width="4"/>
+  <g transform="translate(26 26) scale(0.796875)">
+    <rect x="42" y="42" width="40" height="172" rx="16" fill="#F0CC74" opacity="0.46"/>
+    <rect x="130" y="42" width="84" height="42" rx="16" fill="#F0CC74"/>
+    <rect x="98" y="107" width="76" height="42" rx="16" fill="#F0CC74"/>
+    <rect x="130" y="172" width="84" height="42" rx="16" fill="#F0CC74" opacity="0.72"/>
+  </g>
+</svg>

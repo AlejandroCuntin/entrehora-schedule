@@ -269,7 +269,7 @@ async function start() {
     useContentSize: true,
     show: false,
     backgroundColor: '#0e0e10',
-    title: 'Entrehora',
+    title: 'Kora',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0e0e10', symbolColor: '#a1a1a8', height: 32 },
     autoHideMenuBar: true,
@@ -422,7 +422,7 @@ async function start() {
   await sleep(350);
 
   const manifest = {
-    app: 'Entrehora',
+    app: 'Kora',
     capturedAt: new Date().toISOString(),
     viewport: SHOT,
     today,

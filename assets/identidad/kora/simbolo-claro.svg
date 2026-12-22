@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Símbolo de Kora para fondo claro</title>
+  <g>
+    <rect x="42" y="42" width="40" height="172" rx="16" fill="#8C6018" opacity="0.46"/>
+    <rect x="130" y="42" width="84" height="42" rx="16" fill="#8C6018"/>
+    <rect x="98" y="107" width="76" height="42" rx="16" fill="#8C6018"/>
+    <rect x="130" y="172" width="84" height="42" rx="16" fill="#8C6018" opacity="0.72"/>
+  </g>
+</svg>

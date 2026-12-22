@@ -1,6 +1,6 @@
 {
-  "name": "entrehora",
-  "productName": "Entrehora",
+  "name": "kora",
+  "productName": "Kora",
   "version": "1.0.0",
   "description": "Agenda semanal local-first para Windows y móvil (PWA) con horario, tareas, notas y sincronización opcional PC ↔ móvil.",
   "main": "main/main.js",

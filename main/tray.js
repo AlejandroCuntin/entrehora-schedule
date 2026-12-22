@@ -5,13 +5,13 @@ const LEAD_TIMES = [0, 5, 10, 15, 30, 60];
 
 export function createEntrehoraTray({ icon, open, quit, getSettings, updateSettings, loginAvailable }) {
   const tray = new Tray(icon);
-  tray.setToolTip('Entrehora');
+  tray.setToolTip('Kora');
   tray.on('click', open);
 
   function refresh() {
     const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...getSettings() };
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Abrir Entrehora', click: open },
+      { label: 'Abrir Kora', click: open },
       { type: 'separator' },
       {
         label: 'Avisar antes de un bloque',
@@ -36,7 +36,7 @@ export function createEntrehoraTray({ icon, open, quit, getSettings, updateSetti
         click: (item) => updateSettings({ autoStart: item.checked }),
       },
       { type: 'separator' },
-      { label: 'Salir de Entrehora', click: quit },
+      { label: 'Salir de Kora', click: quit },
     ]));
   }
 

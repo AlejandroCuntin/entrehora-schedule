@@ -34,7 +34,7 @@ npm run benchmark -- --items=10000
 - `main/store.js` y `main/agenda-data.js` guardan y validan la agenda, incluidas las copias antiguas. `main/scheduler.js`, `main/notifications.js` y `main/tray.js` se ocupan de los avisos y la bandeja.
 - `ui/index.html` y `ui/app.js` reúnen la navegación y el calendario. Los módulos de `ui/` desarrollan las vistas y diálogos.
 - `ui/settings.js` centraliza preferencias y validación. `ui/persistence.js` coordina los guardados pendientes; `ui/calendar-index.js` indexa el calendario. `ui/backup-settings.js` y `ui/help-settings.js` gestionan copias y ayuda.
-- `assets/identidad/entrehora/` contiene la marca y los iconos. `npm run capturas` genera capturas de demostración en `capturas/`.
+- `assets/identidad/kora/` contiene la marca y los iconos. `npm run capturas` genera capturas de demostración en `capturas/`.
 
 La carpeta de datos predeterminada es `%APPDATA%\Renglón\`. El nombre histórico y `renglon.json` se conservan para que una actualización encuentre la agenda anterior. La subcarpeta `copias` conserva 30 copias diarias actualizadas, hasta 48 versiones automáticas horarias, 20 copias manuales y 20 de protección. Las restauraciones, importaciones y limpiezas crean una copia previa. Desde Ajustes puedes consultar, crear, restaurar, exportar o importar copias. Para protegerte ante la pérdida del disco, exporta a otra ubicación.
 

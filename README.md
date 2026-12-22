@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/identidad/entrehora/marca-oscura.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/identidad/entrehora/marca-clara.svg" />
-    <img src="assets/identidad/entrehora/marca-oscura.svg" alt="Entrehora" width="280" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/identidad/kora/marca-oscura.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/identidad/kora/marca-clara.svg" />
+    <img src="assets/identidad/kora/marca-oscura.svg" alt="Kora" width="190" />
   </picture>
 </p>
 
@@ -22,19 +22,19 @@
 </p>
 
 <p align="center">
-  <img src="capturas/01-horario-semana.png" alt="Vista semanal de Entrehora" width="900" />
+  <img src="capturas/01-horario-semana.png" alt="Vista semanal de Kora" width="900" />
 </p>
 
 ---
 
-## Por qué Entrehora
+## Por qué Kora
 
-Entrehora nace para organizar tu semana sin suscripciones, sin ruido visual y sin depender de la nube: tus datos viven en tu dispositivo, la app arranca al instante (también sin conexión) y solo sincroniza si tú decides conectar tu propio proyecto gratuito de Supabase.
+Kora nace para organizar tu semana sin suscripciones, sin ruido visual y sin depender de la nube: tus datos viven en tu dispositivo, la app arranca al instante (también sin conexión) y solo sincroniza si tú decides conectar tu propio proyecto gratuito de Supabase.
 
 ### Qué incluye
 
 - **Horario en Día, Semana y Mes**: crea, mueve y redimensiona bloques con precisión, repeticiones semanales o diarias, bloques de examen y autocompletado automático al pasar la hora.
-- **Tareas con fecha límite**: organiza pendientes vinculados a bloques del horario o en tu bandeja general, con confirmación al completar y deshacer (`Ctrl + Z`).
+- **Tareas organizadas**: gestiona pendientes vinculados a bloques del horario o en tu bandeja general, con confirmación al completar y deshacer (`Ctrl + Z`).
 - **Categorías personalizables**: paleta propia y colores personalizados, siglas rápidas y archivado por fecha.
 - **Notas en Markdown ligero**: listas, casillas interactivas, secciones, separadores y tablas rápidas con guardado automático.
 - **Avisos y notificación inicial configurables**: elige el rango de días de antelación, horario de silencio y si el aviso al abrir sale siempre, una vez al día, solo en una franja horaria o nunca.
@@ -66,11 +66,11 @@ npm start
 
 | Comando | Descripción |
 | :--- | :--- |
-| `npm start` | Abre Entrehora en escritorio (Electron) |
+| `npm start` | Abre Kora en escritorio (Electron) |
 | `npm test` | Ejecuta toda la suite de tests (lógica, persistencia, sincronización y Electron) |
 | `npm run test:ui` | Comprueba la interfaz con una agenda temporal |
 
-> **Nota en Windows**: al pulsar `X` la app puede quedar en la bandeja del sistema para seguir enviando avisos. Para reiniciar tras actualizar el código, haz clic derecho en el icono de la bandeja y elige **Salir de Entrehora**.
+> **Nota en Windows**: al pulsar `X` la app puede quedar en la bandeja del sistema para seguir enviando avisos. Para reiniciar tras actualizar el código, haz clic derecho en el icono de la bandeja y elige **Salir de Kora**.
 
 ---
 

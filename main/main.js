@@ -25,9 +25,9 @@ app.commandLine.appendSwitch(
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
-const BRAND = path.join(ROOT, 'assets', 'identidad', 'entrehora');
-const ICON = path.join(BRAND, 'entrehora.png');
-const WINDOWS_ICON = path.join(BRAND, 'entrehora.ico');
+const BRAND = path.join(ROOT, 'assets', 'identidad', 'kora');
+const ICON = path.join(BRAND, 'kora.png');
+const WINDOWS_ICON = path.join(BRAND, 'kora.ico');
 const SCREENSHOT = process.env.RENGLON_SCREENSHOT;
 const LOGIN_ARG = '--renglon-login';
 const HAS_PACKAGED_APP = fs.existsSync(path.join(path.dirname(process.execPath), 'resources', 'app.asar'))
@@ -143,7 +143,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('system:diagnostics', async () => {
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
         title: 'Exportar diagnóstico técnico',
-        defaultPath: 'entrehora-diagnostico.json',
+        defaultPath: 'kora-diagnostico.json',
         filters: [{ name: 'Diagnóstico JSON', extensions: ['json'] }],
       });
       if (canceled || !filePath) return false;
@@ -261,8 +261,8 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.handle('data:export', async () => {
       const { canceled, filePath } = await dialog.showSaveDialog(win, {
-        title: 'Exportar copia de seguridad de Entrehora',
-        defaultPath: `entrehora-copia-${new Date().toISOString().slice(0, 10)}.json`,
+        title: 'Exportar copia de seguridad de Kora',
+        defaultPath: `kora-copia-${new Date().toISOString().slice(0, 10)}.json`,
         filters: [{ name: 'Copia JSON', extensions: ['json'] }],
       });
       if (canceled || !filePath) return { canceled: true };
@@ -272,7 +272,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.handle('data:import', async () => {
       const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-        title: 'Importar copia de seguridad de Entrehora',
+        title: 'Importar copia de seguridad de Kora',
         properties: ['openFile'],
         filters: [{ name: 'Copia JSON', extensions: ['json'] }],
       });
@@ -286,7 +286,7 @@ if (!app.requestSingleInstanceLock()) {
       const { response } = await dialog.showMessageBox(win, {
         type: 'warning',
         message: '¿Reemplazar la agenda actual?',
-        detail: `La copia contiene ${restored.things.length} elementos y ${restored.subjects.length} actividades. Entrehora guardará una copia de tu agenda actual antes de reemplazarla.`,
+        detail: `La copia contiene ${restored.things.length} elementos y ${restored.subjects.length} actividades. Kora guardará una copia de tu agenda actual antes de reemplazarla.`,
         buttons: ['Cancelar', 'Reemplazar agenda'],
         defaultId: 0,
         cancelId: 0,
@@ -326,7 +326,7 @@ if (!app.requestSingleInstanceLock()) {
           type: store.recoveryFailed ? 'warning' : 'info',
           message: store.recoveryFailed ? 'No se pudo recuperar la agenda.' : 'Se recuperó una copia de la agenda.',
           detail: store.recoveryFailed
-            ? 'Entrehora ha abierto una agenda vacía. Se conservaron los archivos dañados. Puedes importar otra copia desde Ajustes.'
+            ? 'Kora ha abierto una agenda vacía. Se conservaron los archivos dañados. Puedes importar otra copia desde Ajustes.'
             : `Se restauró la última copia legible: ${path.basename(store.recoveredFrom)}.`,
         });
       }
@@ -392,7 +392,7 @@ function setAutoStart(openAtLogin, requested = false) {
       throw new Error('Windows no confirmó el cambio de inicio.');
     }
   } catch (error) {
-    console.error('No se pudo cambiar el inicio de Entrehora con Windows:', error);
+    console.error('No se pudo cambiar el inicio de Kora con Windows:', error);
     if (requested) throw error;
   }
 }
@@ -408,7 +408,7 @@ async function updateNotificationSettings(changes) {
     scheduler?.settingsChanged();
   } catch (error) {
     if (LOGIN_AVAILABLE && typeof changes.autoStart === 'boolean') setAutoStart(previousAutoStart);
-    console.error('No se pudieron guardar los ajustes de avisos de Entrehora:', error);
+    console.error('No se pudieron guardar los ajustes de avisos de Kora:', error);
     return false;
   }
   tray?.refresh();
@@ -514,18 +514,27 @@ function sendOpenTarget() {
 }
 
 function ensureWindowsShortcuts() {
+  const koraSibling = path.join(path.dirname(process.execPath), 'kora.exe');
+  const shortcutTarget = !HAS_PACKAGED_APP && fs.existsSync(koraSibling) ? koraSibling : process.execPath;
   const opts = {
-    target: process.execPath,
+    target: shortcutTarget,
     args: HAS_PACKAGED_APP ? '' : '.',
     cwd: HAS_PACKAGED_APP ? path.dirname(process.execPath) : ROOT,
     icon: WINDOWS_ICON,
     iconIndex: 0,
-    description: 'Entrehora — tu semana en claro',
+    description: 'Kora — tu semana en claro',
   };
   const paths = [
+    path.join(app.getPath('desktop'), 'Kora.lnk'),
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Kora.lnk'),
+  ];
+  const legacyPaths = [
     path.join(app.getPath('desktop'), 'Entrehora.lnk'),
     path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Entrehora.lnk'),
   ];
+  for (const legacyPath of legacyPaths) {
+    try { if (fs.existsSync(legacyPath)) fs.unlinkSync(legacyPath); } catch {}
+  }
   for (const shortcutPath of paths) {
     try {
       let needsWrite = true;
@@ -565,7 +574,7 @@ function createWindow({ show }) {
     minWidth: 420,
     minHeight: 500,
     backgroundColor: color,
-    title: 'Entrehora',
+    title: 'Kora',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color, symbolColor, height: 32 },
     fullscreen: false,

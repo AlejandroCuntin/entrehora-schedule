@@ -2,7 +2,7 @@ export async function setupHelpSettings(toast) {
   const $ = (selector) => document.querySelector(selector);
   try {
     const info = await window.renglon.system.info();
-    $('#appVersion').textContent = `Entrehora ${info.version}`;
+    $('#appVersion').textContent = `Kora ${info.version}`;
     $('#dataLocation').textContent = info.folder;
     $('#setAutoStart').disabled = !info.loginAvailable;
     if (!info.loginAvailable) $('#autoStartDescription').textContent = 'No disponible en este entorno de prueba.';

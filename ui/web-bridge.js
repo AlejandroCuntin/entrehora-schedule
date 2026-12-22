@@ -71,7 +71,7 @@ export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `entrehora-copia-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `kora-copia-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return true;

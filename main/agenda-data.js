@@ -11,7 +11,7 @@ const legacyTime = (value) => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[
 export function normalizeAgenda(data) {
   if (!record(data) || !record(data.settings) || !Array.isArray(data.things)
       || !Array.isArray(data.subjects) || (data.version != null && data.version !== 1)) {
-    throw new Error('La copia no tiene un formato de Entrehora compatible.');
+    throw new Error('La copia no tiene un formato de Kora compatible.');
   }
   const { dayStart = 480, dayEnd = 1440 } = data.settings;
   if (!Number.isInteger(dayStart) || !Number.isInteger(dayEnd) || dayStart < 0
