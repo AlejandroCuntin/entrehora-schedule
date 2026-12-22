@@ -88,7 +88,7 @@ En una comparación alternada de cinco consultas sobre 20.000 elementos, la bús
 - El editor de un bloque distingue un borrador realmente editado del valor del modelo, así que deshacer fuera de la ficha no vuelve a guardar el nombre anterior.
 - La captura visual opcional depende del compositor de Windows; la prueba funcional no depende de ella. Si se usa `--screenshots`, se revisan de manera independiente.
 
-La aplicación principal que ya estaba abierta puede conservar código antiguo en la bandeja. Después de actualizar, usa «Salir de Entrehora» desde la bandeja y vuelve a abrirla; la agenda permanece en disco.
+La aplicación principal que ya estaba abierta puede conservar código antiguo en la bandeja. Después de actualizar, usa «Salir de Kora» desde la bandeja y vuelve a abrirla; la agenda permanece en disco.
 
 ## Comandos
 
@@ -100,4 +100,4 @@ npm run test:ui -- --quick --screenshots
 npm run benchmark -- --items=10000
 ```
 
-La prueba completa espera la liberación real de la ventana oculta; `--quick` omite esa espera. Los informes y capturas se guardan en subcarpetas temporales `entrehora-verify-*` dentro de `%LOCALAPPDATA%\Temp\opencode`.
+La prueba completa espera la liberación real de la ventana oculta; `--quick` omite esa espera. Los informes y capturas se guardan en subcarpetas temporales `kora-verify-*` dentro de `%LOCALAPPDATA%\Temp\opencode`.

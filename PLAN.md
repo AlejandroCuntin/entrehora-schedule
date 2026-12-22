@@ -1,4 +1,4 @@
-# Entrehora
+# Kora
 
 Agenda semanal de escritorio para Windows. La interfaz usa HTML, CSS y JavaScript en Electron. La agenda se guarda localmente, sin cuenta ni sincronización.
 
@@ -16,7 +16,7 @@ Agenda semanal de escritorio para Windows. La interfaz usa HTML, CSS y JavaScrip
 
 ## Avisos y bandeja
 
-Por defecto, cerrar la ventana deja Entrehora en la bandeja para que sigan llegando avisos. En Ajustes puedes elegir salir completamente al cerrar. También puedes usar «Salir de Entrehora» en la bandeja. El cierre espera a que se guarden los cambios; si falla, la ventana permanece abierta para reintentar. `F11` activa o desactiva la pantalla completa.
+Por defecto, cerrar la ventana deja Kora en la bandeja para que sigan llegando avisos. En Ajustes puedes elegir salir completamente al cerrar. También puedes usar «Salir de Kora» en la bandeja. El cierre espera a que se guarden los cambios; si falla, la ventana permanece abierta para reintentar. `F11` activa o desactiva la pantalla completa.
 
 En Ajustes puedes configurar antelación, sonido, horario de silencio y hora del resumen diario, además del inicio con Windows. Los avisos de bloques correspondientes al horario de silencio se descartan; el resumen espera al final del silencio. El resumen al abrir la ventana es independiente: muestra entregas, exámenes y devoluciones pendientes dentro de la aplicación.
 

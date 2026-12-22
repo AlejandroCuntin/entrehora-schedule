@@ -1,4 +1,4 @@
-# Capturas de Entrehora
+# Capturas de Kora
 
 Once capturas de la app para montar un vídeo.
 Todas son **PNG de 1920 × 1080** (16:9, sRGB), generadas con datos de demostración.

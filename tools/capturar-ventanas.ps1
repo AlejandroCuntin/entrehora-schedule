@@ -1,4 +1,4 @@
-# Genera las capturas de demo de Entrehora en capturas/.
+﻿# Genera las capturas de demo de Kora en capturas/.
 # Uso:  npm run capturas    (o)    powershell -ExecutionPolicy Bypass -File tools\capturar-ventanas.ps1
 $ErrorActionPreference = 'Stop'
 
@@ -10,8 +10,8 @@ $harness = Join-Path $root 'tools\capturar-ventanas.mjs'
 $resources = Join-Path $root 'node_modules\electron\dist\resources'
 $appDir = Join-Path $resources 'app'
 $bridgeDir = Join-Path $resources 'app.__bridge'
-$outLog = Join-Path $env:TEMP 'entrehora-capturas-out.txt'
-$errLog = Join-Path $env:TEMP 'entrehora-capturas-err.txt'
+$outLog = Join-Path $env:TEMP 'kora-capturas-out.txt'
+$errLog = Join-Path $env:TEMP 'kora-capturas-err.txt'
 
 if (-not (Test-Path $electron)) { throw "No se encontró Electron en $electron" }
 

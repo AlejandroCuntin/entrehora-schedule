@@ -4420,7 +4420,7 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   color: var(--graphite);
 }
 
-/* 11. Selector de fecha personalizado al estilo Entrehora */
+/* 11. Selector de fecha personalizado al estilo Kora */
 .eh-date-btn {
   display: inline-flex;
   align-items: center;

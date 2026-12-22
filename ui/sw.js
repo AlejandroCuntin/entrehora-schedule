@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kora-pwa-v87';
+const CACHE_NAME = 'kora-pwa-v88';
 const ASSETS = [
   './',
   './index.html',
@@ -34,6 +34,7 @@ const ASSETS = [
   '../assets/identidad/kora/marca-oscura.svg',
   '../assets/identidad/kora/marca-clara.svg',
   '../assets/identidad/kora/icono.svg',
+  '../assets/identidad/kora/kora.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,4 +1,4 @@
-# Brief para HyperFrames · vídeo de Entrehora
+# Brief para HyperFrames · vídeo de Kora
 
 Pega este mensaje completo en Claude Code, dentro de este repositorio. Trabaja solo con lo que hay en `capturas/`; no modifiques `ui/`, `main/` ni los datos de la app.
 
@@ -6,7 +6,7 @@ Pega este mensaje completo en Claude Code, dentro de este repositorio. Trabaja s
 
 ## Encargo
 
-Monta un vídeo de presentación de **Entrehora**, una agenda de escritorio para organizar el horario universitario, las tareas y las entregas.
+Monta un vídeo de presentación de **Kora**, una agenda de escritorio para organizar el horario universitario, las tareas y las entregas.
 
 - **Formato:** 1920 × 1080, 16:9, 30 fps, H.264 (`yuv420p`, CRF 18, `+faststart`).
 - **Duración:** 43,5 s (puede variar ±2 s si una escena lo pide).
@@ -71,7 +71,7 @@ En las escenas con diálogo (08, 09, 10, 11) el texto va **arriba a la izquierda
 | 10 | 31.0–34.5 | `10-resumen-del-dia.png` | Al abrir el PC | Un resumen al empezar | Lo que vence pronto, apenas enciendes el ordenador. |
 | 11 | 34.5–37.5 | `11-buscar.png` | Buscar | Encuentra cualquier cosa | Por nombre, nota o actividad. |
 | 12 | 37.5–40.5 | `07-ajustes.png` | Ajustes | A tu manera | Tema, tamaño de texto y avisos. |
-| 13 | 40.5–43.5 | — | Entrehora | Tu semana, en orden | Hecho para estudiar mejor. |
+| 13 | 40.5–43.5 | — | Kora | Tu semana, en orden | Hecho para estudiar mejor. |
 
 ### Escena 1 · entrada
 
@@ -97,8 +97,8 @@ Mismo fondo. El logotipo y «Tu semana, en orden» se quedan fijos 2 s; el víde
 ## Entrega
 
 1. Proyecto HyperFrames editable dentro de la carpeta del repo (por ejemplo `video/`), con las capturas referenciadas desde `capturas/`.
-2. Render final: `video/entrehora-demo.mp4` — 1920 × 1080, 30 fps, H.264, `yuv420p`, `+faststart`, ~43,5 s.
-3. Fotograma de portada: `video/entrehora-poster.png` (1920 × 1080), tomado del inicio de la escena 2.
+2. Render final: `video/kora-demo.mp4` — 1920 × 1080, 30 fps, H.264, `yuv420p`, `+faststart`, ~43,5 s.
+3. Fotograma de portada: `video/kora-poster.png` (1920 × 1080), tomado del inicio de la escena 2.
 
 ## Comprobación antes de dar por terminado
 

@@ -3,7 +3,7 @@ import { DEFAULT_NOTIFICATION_SETTINGS } from './scheduler.js';
 
 const LEAD_TIMES = [0, 5, 10, 15, 30, 60];
 
-export function createEntrehoraTray({ icon, open, quit, getSettings, updateSettings, loginAvailable }) {
+export function createKoraTray({ icon, open, quit, getSettings, updateSettings, loginAvailable }) {
   const tray = new Tray(icon);
   tray.setToolTip('Kora');
   tray.on('click', open);

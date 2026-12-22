@@ -43,7 +43,7 @@ test('signIn conecta con Supabase, fusiona datos remotos y sube cambios locales'
         user: { id: 'user-abc' },
       });
     }
-    if (url.includes('/rest/v1/entrehora_sync?user_id=eq.user-abc') && opts.method === 'GET') {
+    if (url.includes('/rest/v1/kora_sync?user_id=eq.user-abc') && opts.method === 'GET') {
       return mockResponse(200, [{
         payload: {
           version: 1,
@@ -55,7 +55,7 @@ test('signIn conecta con Supabase, fusiona datos remotos y sube cambios locales'
         },
       }]);
     }
-    if (url.endsWith('/rest/v1/entrehora_sync') && opts.method === 'POST') {
+    if (url.endsWith('/rest/v1/kora_sync') && opts.method === 'POST') {
       pushedBody = JSON.parse(opts.body);
       return mockResponse(201, '');
     }
@@ -118,7 +118,7 @@ test('syncNow maneja errores de red sin romper ni perder sesión', async () => {
   assert.equal(client.getState().status, 'offline');
 });
 
-test('syncNow muestra error claro si falta crear la tabla entrehora_sync', async () => {
+test('syncNow muestra error claro si falta crear la tabla kora_sync', async () => {
   const storage = createMemoryStorage();
   storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({
     url: 'https://demo.supabase.co',
@@ -140,8 +140,47 @@ test('syncNow muestra error claro si falta crear la tabla entrehora_sync', async
 
   const res = await client.syncNow();
   assert.equal(res.ok, false);
-  assert.match(res.error, /entrehora_sync/);
+  assert.match(res.error, /kora_sync/);
   assert.equal(client.getState().status, 'error');
+});
+
+test('syncNow mantiene compatibilidad automática si solo existe la tabla heredada entrehora_sync', async () => {
+  const storage = createMemoryStorage();
+  storage.setItem('entrehora:sync:config:v1', JSON.stringify({
+    url: 'https://demo.supabase.co',
+    anonKey: 'anon-key',
+    email: 'a@b.com',
+    accessToken: 'tok-1',
+    refreshToken: 'ref-1',
+    userId: 'user-1',
+    expiresAt: Date.now() + 3600_000,
+    lastSyncedAt: '',
+  }));
+
+  let pushedLegacy = false;
+  const client = createSyncClient({
+    fetchImpl: async (url, opts = {}) => {
+      if (url.includes('/rest/v1/kora_sync')) {
+        return mockResponse(404, { code: 'PGRST205', message: 'Not found' });
+      }
+      if (url.includes('/rest/v1/entrehora_sync?user_id=eq.user-1') && opts.method === 'GET') {
+        return mockResponse(200, []);
+      }
+      if (url.endsWith('/rest/v1/entrehora_sync') && opts.method === 'POST') {
+        pushedLegacy = true;
+        return mockResponse(201, '');
+      }
+      throw new Error(`Unexpected fetch: ${opts.method} ${url}`);
+    },
+    storage,
+    pollIntervalMs: 0,
+    getData: () => ({ things: [], subjects: [], notes: [], settings: {} }),
+  });
+
+  const res = await client.syncNow();
+  assert.equal(res.ok, true);
+  assert.equal(pushedLegacy, true);
+  assert.ok(storage.getItem(SYNC_CONFIG_KEY));
 });
 
 test('syncNow renueva automáticamente el token caducado usando refresh_token', async () => {
@@ -171,11 +210,11 @@ test('syncNow renueva automáticamente el token caducado usando refresh_token', 
           user: { id: 'user-1' },
         });
       }
-      if (url.includes('/rest/v1/entrehora_sync?user_id=eq.user-1') && opts.method === 'GET') {
+      if (url.includes('/rest/v1/kora_sync?user_id=eq.user-1') && opts.method === 'GET') {
         seenAuth = opts.headers.Authorization;
         return mockResponse(200, []);
       }
-      if (url.endsWith('/rest/v1/entrehora_sync') && opts.method === 'POST') {
+      if (url.endsWith('/rest/v1/kora_sync') && opts.method === 'POST') {
         return mockResponse(201, '');
       }
       throw new Error(`Unexpected fetch: ${opts.method} ${url}`);

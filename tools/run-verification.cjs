@@ -4,7 +4,7 @@ const { spawnSync } = require('node:child_process');
 
 const original = path.dirname(require('electron'));
 const version = require('electron/package.json').version;
-const runtime = path.join(process.env.LOCALAPPDATA || require('node:os').tmpdir(), 'Temp', 'opencode', `entrehora-electron-${version}`);
+const runtime = path.join(process.env.LOCALAPPDATA || require('node:os').tmpdir(), 'Temp', 'opencode', `kora-electron-${version}`);
 // El runtime de desarrollo puede llevar resources/app y omitir el script de prueba.
 // La copia aislada usa default_app, sin modificar la instalación que usa el usuario.
 if (!fs.existsSync(path.join(runtime, 'electron.exe'))) {

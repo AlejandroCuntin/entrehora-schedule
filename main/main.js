@@ -6,7 +6,7 @@ import { Store } from './store.js';
 import { normalizeAgenda } from './agenda-data.js';
 import { createNotifier } from './notifications.js';
 import { createScheduler } from './scheduler.js';
-import { createEntrehoraTray } from './tray.js';
+import { createKoraTray } from './tray.js';
 import { ymd } from '../ui/dates.js';
 import { normalizeSettings, normalizeNotifications, isQuietTime } from '../ui/settings.js';
 import { fitWindow } from './window-state.js';
@@ -36,6 +36,7 @@ const LOGIN_AVAILABLE = process.platform === 'win32' && !process.env.RENGLON_DAT
 const HIDDEN_RELEASE_MS = 60_000;
 
 app.setPath('userData', process.env.RENGLON_DATA_DIR || path.join(app.getPath('appData'), 'Renglón'));
+app.setName('Kora');
 
 let win = null;
 let store = null;
@@ -332,7 +333,7 @@ if (!app.requestSingleInstanceLock()) {
       }
     }
 
-    tray = createEntrehoraTray({
+    tray = createKoraTray({
       icon: process.platform === 'win32' ? WINDOWS_ICON : ICON,
       open: showWindow,
       quit: () => app.quit(),

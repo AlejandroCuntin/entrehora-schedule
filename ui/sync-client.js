@@ -1,19 +1,22 @@
 // Cliente de sincronización bidireccional con Supabase REST (sin SDK ni bundler).
 import { mergeAgenda } from './sync-merge.js';
 
-export const SYNC_CONFIG_KEY = 'entrehora:sync:config:v1';
+export const SYNC_CONFIG_KEY = 'kora:sync:config:v1';
+const LEGACY_SYNC_CONFIG_KEY = 'entrehora:sync:config:v1';
+const PRIMARY_SYNC_TABLE = 'kora_sync';
+const LEGACY_SYNC_TABLE = 'entrehora_sync';
 
-export const SUPABASE_SETUP_SQL = `create table if not exists public.entrehora_sync (
+export const SUPABASE_SETUP_SQL = `create table if not exists public.kora_sync (
   user_id uuid primary key references auth.users(id) on delete cascade,
   payload jsonb not null,
   updated_at timestamptz not null default now()
 );
 
-alter table public.entrehora_sync enable row level security;
+alter table public.kora_sync enable row level security;
 
-grant select, insert, update, delete on public.entrehora_sync to authenticated;
+grant select, insert, update, delete on public.kora_sync to authenticated;
 
-create policy "own_data" on public.entrehora_sync
+create policy "own_data" on public.kora_sync
   for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id);`;
 
@@ -34,7 +37,7 @@ function agendaFingerprint(data) {
 
 function readStoredConfig(storage) {
   try {
-    const raw = storage?.getItem?.(SYNC_CONFIG_KEY);
+    const raw = storage?.getItem?.(SYNC_CONFIG_KEY) ?? storage?.getItem?.(LEGACY_SYNC_CONFIG_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : null;
@@ -48,9 +51,11 @@ function writeStoredConfig(storage, cfg) {
     if (!storage?.setItem) return;
     if (!cfg) {
       storage.removeItem?.(SYNC_CONFIG_KEY);
+      storage.removeItem?.(LEGACY_SYNC_CONFIG_KEY);
       return;
     }
     storage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+    storage.removeItem?.(LEGACY_SYNC_CONFIG_KEY);
   } catch {
     // Ignorar cuotas o entornos sin storage
   }
@@ -66,11 +71,15 @@ function translateAuthError(status, payload) {
   return payload?.error_description || payload?.msg || payload?.message || `Error de autenticación (${status}).`;
 }
 
-function translateRestError(status, payload) {
+function isMissingTableResponse(status, payload) {
   const code = String(payload?.code || '');
+  return status === 404 || code === '42P01' || code === 'PGRST205';
+}
+
+function translateRestError(status, payload) {
   const msg = String(payload?.message || '');
-  if (status === 404 || code === '42P01' || code === 'PGRST205') {
-    return 'Falta crear la tabla entrehora_sync en Supabase (abre "Cómo configurarlo").';
+  if (isMissingTableResponse(status, payload)) {
+    return 'Falta crear la tabla kora_sync en Supabase (abre "Cómo configurarlo").';
   }
   if (status === 401 || status === 403) return 'Sesión caducada o sin permiso RLS. Vuelve a conectar.';
   return msg || `Error de sincronización (${status}).`;
@@ -288,14 +297,25 @@ export function createSyncClient({
         'Content-Type': 'application/json',
       };
 
-      const pullUrl = `${config.url}/rest/v1/entrehora_sync?user_id=eq.${encodeURIComponent(config.userId)}&select=payload,updated_at`;
-      let pullRes = await requestJson(pullUrl, { method: 'GET', headers: authHeaders });
+      let syncTable = config.syncTable || PRIMARY_SYNC_TABLE;
+      const makePullUrl = (table) => `${config.url}/rest/v1/${table}?user_id=eq.${encodeURIComponent(config.userId)}&select=payload,updated_at`;
+      let pullRes = await requestJson(makePullUrl(syncTable), { method: 'GET', headers: authHeaders });
 
       if (pullRes.status === 401 && config.refreshToken) {
         const refreshed = await refreshSession();
         if (refreshed) {
           authHeaders.Authorization = `Bearer ${config.accessToken}`;
-          pullRes = await requestJson(pullUrl, { method: 'GET', headers: authHeaders });
+          pullRes = await requestJson(makePullUrl(syncTable), { method: 'GET', headers: authHeaders });
+        }
+      }
+
+      // Compatibilidad automática sin corte si el usuario creó previamente la tabla heredada.
+      if (!pullRes.ok && syncTable === PRIMARY_SYNC_TABLE && isMissingTableResponse(pullRes.status, pullRes.json)) {
+        const legacyRes = await requestJson(makePullUrl(LEGACY_SYNC_TABLE), { method: 'GET', headers: authHeaders });
+        if (legacyRes.ok) {
+          syncTable = LEGACY_SYNC_TABLE;
+          config.syncTable = LEGACY_SYNC_TABLE;
+          pullRes = legacyRes;
         }
       }
 
@@ -323,7 +343,7 @@ export function createSyncClient({
       }
 
       if (remoteNeedsPush) {
-        const pushRes = await requestJson(`${config.url}/rest/v1/entrehora_sync`, {
+        const pushRes = await requestJson(`${config.url}/rest/v1/${syncTable}`, {
           method: 'POST',
           headers: {
             ...authHeaders,

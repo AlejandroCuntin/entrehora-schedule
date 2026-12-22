@@ -1,8 +1,8 @@
-# Entrehora: ajustes y optimización
+# Kora: ajustes y optimización
 
 ## Objetivo
 
-Mantener Entrehora como una agenda local de Windows sencilla y entendible. Mejorar los ajustes, la fiabilidad y el rendimiento sin ampliar las funciones de planificación.
+Mantener Kora como una agenda local de Windows sencilla y entendible. Mejorar los ajustes, la fiabilidad y el rendimiento sin ampliar las funciones de planificación.
 
 Los ajustes esenciales, las copias y la optimización del calendario están implementados. El estado de las comprobaciones y sus mediciones figura en `VALIDACION-AJUSTES.md`. Las opciones de la sección 3 siguen fuera de esta entrega.
 
@@ -42,7 +42,7 @@ Organizar Ajustes en secciones reconocibles. Mantener las opciones actuales que 
 
 ### General
 
-- **Al cerrar:** mantener Entrehora en la bandeja o salir completamente.
+- **Al cerrar:** mantener Kora en la bandeja o salir completamente.
   - Explicar que los avisos necesitan que la aplicación siga funcionando.
 - **Iniciar con Windows:** mantener el control actual y comprobar el resultado real.
 - **Abrir en pantalla completa:** mantener el control actual.
@@ -93,7 +93,7 @@ Las copias en el mismo disco ayudan a recuperar archivos dañados, pero no prote
 
 ### Ayuda
 
-- Versión de Entrehora.
+- Versión de Kora.
 - Lista breve de atajos existentes.
 - Ubicación de los datos.
 - Exportación de diagnóstico técnico sin nombres, notas ni contenido de la agenda.

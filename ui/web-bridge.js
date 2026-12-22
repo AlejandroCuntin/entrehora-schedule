@@ -1,7 +1,8 @@
 import { normalizeNotifications, normalizeSettings } from './settings.js';
 import { normalizeSyncMeta } from './sync-merge.js';
 
-export const WEB_DATA_KEY = 'entrehora:web:data:v1';
+export const WEB_DATA_KEY = 'kora:web:data:v1';
+const LEGACY_WEB_DATA_KEY = 'entrehora:web:data:v1';
 
 export function defaultWebData(isPhone = false) {
   return {
@@ -23,7 +24,7 @@ export function defaultWebData(isPhone = false) {
 export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
   const readLocal = () => {
     try {
-      const raw = storage?.getItem?.(WEB_DATA_KEY);
+      const raw = storage?.getItem?.(WEB_DATA_KEY) ?? storage?.getItem?.(LEGACY_WEB_DATA_KEY);
       if (!raw) return defaultWebData(isPhone);
       const parsed = JSON.parse(raw);
       return {
@@ -44,6 +45,7 @@ export function createWebRenglonBridge(storage, { isPhone = false } = {}) {
   const writeLocal = (data) => {
     try {
       storage?.setItem?.(WEB_DATA_KEY, JSON.stringify(data));
+      storage?.removeItem?.(LEGACY_WEB_DATA_KEY);
       return true;
     } catch {
       return false;

@@ -81,17 +81,17 @@ Si quieres que los cambios del móvil aparezcan automáticamente en el ordenador
 1. Crea un proyecto gratuito en **Supabase** y ejecuta este SQL en **SQL Editor**:
 
 ```sql
-create table if not exists public.entrehora_sync (
+create table if not exists public.kora_sync (
   user_id uuid primary key references auth.users(id) on delete cascade,
   payload jsonb not null,
   updated_at timestamptz not null default now()
 );
 
-alter table public.entrehora_sync enable row level security;
+alter table public.kora_sync enable row level security;
 
-grant select, insert, update, delete on public.entrehora_sync to authenticated;
+grant select, insert, update, delete on public.kora_sync to authenticated;
 
-create policy "own_data" on public.entrehora_sync
+create policy "own_data" on public.kora_sync
   for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 ```

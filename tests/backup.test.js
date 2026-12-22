@@ -6,7 +6,7 @@ import path from 'node:path';
 import { Store } from '../main/store.js';
 
 test('guardados en cola conservan cambios independientes y una copia diaria reciente', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'entrehora-queue-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kora-queue-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = new Store(dir);
   store.load();
@@ -24,7 +24,7 @@ test('guardados en cola conservan cambios independientes y una copia diaria reci
 });
 
 test('una escritura fallida no bloquea la cola ni reemplaza la agenda anterior', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'entrehora-failure-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kora-failure-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = new Store(dir);
   store.load();

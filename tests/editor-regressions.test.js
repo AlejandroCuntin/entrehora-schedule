@@ -146,7 +146,7 @@ if (process.versions.electron) {
     const original = path.dirname(executable);
     if (fs.existsSync(path.join(original, 'resources', 'app'))) {
       const runtime = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'Temp', 'opencode',
-        `entrehora-electron-${require('electron/package.json').version}`);
+        `kora-electron-${require('electron/package.json').version}`);
       executable = path.join(runtime, path.basename(executable));
       if (!fs.existsSync(executable)) fs.cpSync(original, runtime, {
         recursive: true,

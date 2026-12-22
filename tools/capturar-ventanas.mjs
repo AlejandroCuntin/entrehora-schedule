@@ -1,4 +1,4 @@
-// Captura cada ventana de Entrehora en PNG a 2x para montar un vídeo.
+// Captura cada ventana de Kora en PNG a 2x para montar un vídeo.
 // Uso: node tools/capturar-ventanas.mjs   (lanza Electron con un perfil de demo aislado)
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'capturas');
-const PROFILE = path.join(app.getPath('temp'), 'entrehora-capturas-perfil');
+const PROFILE = path.join(app.getPath('temp'), 'kora-capturas-perfil');
 const SHOT = {
   width: 1536,
   height: 864,

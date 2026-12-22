@@ -2208,12 +2208,16 @@ function playLaunchSplash() {
 }
 playLaunchSplash();
 
-const OPENING_SHOWN_KEY = 'entrehora.opening.lastDay';
+const OPENING_SHOWN_KEY = 'kora.opening.lastDay';
+const LEGACY_OPENING_SHOWN_KEY = 'entrehora.opening.lastDay';
 function getLastOpeningShownDay() {
-  try { return localStorage.getItem(OPENING_SHOWN_KEY); } catch { return null; }
+  try { return localStorage.getItem(OPENING_SHOWN_KEY) ?? localStorage.getItem(LEGACY_OPENING_SHOWN_KEY); } catch { return null; }
 }
 function markOpeningShownDay(day) {
-  try { localStorage.setItem(OPENING_SHOWN_KEY, day); } catch {}
+  try {
+    localStorage.setItem(OPENING_SHOWN_KEY, day);
+    localStorage.removeItem(LEGACY_OPENING_SHOWN_KEY);
+  } catch {}
 }
 
 function showOpeningReminder() {

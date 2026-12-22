@@ -9,7 +9,7 @@ import { normalizeAgenda } from '../main/agenda-data.js';
 import { collectNotifications, createScheduler } from '../main/scheduler.js';
 
 function makeStore(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'entrehora-reliability-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kora-reliability-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = new Store(dir);
   store.load();
