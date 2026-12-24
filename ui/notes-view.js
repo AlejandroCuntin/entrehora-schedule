@@ -233,9 +233,17 @@ function normalizeImageW(entry) {
   return 0;
 }
 
+function normalizeImageH(entry) {
+  if (typeof entry?.h === 'number' && Number.isFinite(entry.h)) {
+    return Math.max(40, Math.min(2000, Math.round(entry.h)));
+  }
+  return 0;
+}
+
 function withImageWidth(base, entry) {
   const w = normalizeImageW(entry);
-  return w ? { ...base, w } : base;
+  const h = normalizeImageH(entry);
+  return { ...base, ...(w ? { w } : {}), ...(w && h ? { h } : {}) };
 }
 
 function normalizeImageY(entry) {
@@ -1278,7 +1286,7 @@ export function renderNotesView(container, ctx) {
       window.addEventListener('keydown', onEsc, true);
     };
 
-    const startImageResize = (ev, imageId, blockEl, imgEl) => {
+    const startImageResize = (ev, imageId, blockEl, imgEl, mode = 'corner') => {
       ev.preventDefault();
       ev.stopPropagation();
       const att = attachments[imageId];
@@ -1287,19 +1295,38 @@ export function renderNotesView(container, ctx) {
       const startX = ev.clientX;
       const stageRect = linesStage.getBoundingClientRect();
       const zoomScale = linesStage.offsetWidth > 0 ? (stageRect.width / linesStage.offsetWidth) : 1;
-      const startW = imgEl.getBoundingClientRect().width / zoomScale;
+      const startY = ev.clientY;
+      const imgRect = imgEl.getBoundingClientRect();
+      const startW = imgRect.width / zoomScale;
+      const startH = imgRect.height / zoomScale;
+      const ratio = startH > 0 ? startW / startH : 1;
       const prevW = normalizeImageW(att);
+      const prevH = normalizeImageH(att);
       const maxW = Math.max(80, Math.min(2000, linesStage.offsetWidth || 800));
       let nextW = Math.round(startW);
+      let nextH = prevH ? Math.round(startH) : 0;
+      if (mode !== 'corner' && !prevH) nextH = Math.round(startH);
       blockEl.classList.add('is-resizing');
       blockEl.style.setProperty('--img-w', `${nextW}px`);
+      if (nextH) blockEl.style.setProperty('--img-h', `${nextH}px`);
+      blockEl.classList.toggle('has-height', Boolean(nextH));
       blockEl.classList.add('has-width');
 
       const onMove = (m) => {
         if (m.pointerId !== pointerId) return;
         m.preventDefault();
-        nextW = Math.round(Math.max(60, Math.min(maxW, startW + (m.clientX - startX) / zoomScale)));
+        const dx = (m.clientX - startX) / zoomScale;
+        const dy = (m.clientY - startY) / zoomScale;
+        if (mode === 'x') {
+          nextW = Math.round(Math.max(60, Math.min(maxW, startW + dx)));
+        } else if (mode === 'y') {
+          nextH = Math.round(Math.max(40, Math.min(2000, startH + dy)));
+        } else {
+          nextW = Math.round(Math.max(60, Math.min(maxW, startW + dx)));
+          if (prevH) nextH = Math.round(Math.max(40, nextW / ratio));
+        }
         blockEl.style.setProperty('--img-w', `${nextW}px`);
+        if (nextH) blockEl.style.setProperty('--img-h', `${nextH}px`);
         updateStageMinHeight();
       };
       const finish = (commit) => {
@@ -1311,17 +1338,25 @@ export function renderNotesView(container, ctx) {
         setTimeout(() => { delete blockEl.dataset.justDragged; }, 150);
         if (commit) {
           att.w = nextW;
+          if (nextH) att.h = nextH;
+          else delete att.h;
           updateStageMinHeight();
           persistLines(true);
           saveStatus.textContent = 'Tamaño cambiado';
           setTimeout(() => {
             if (saveStatus.textContent === 'Tamaño cambiado') saveStatus.textContent = 'Guardado automáticamente';
           }, 1300);
-        } else if (prevW) {
-          blockEl.style.setProperty('--img-w', `${prevW}px`);
         } else {
-          blockEl.classList.remove('has-width');
-          blockEl.style.removeProperty('--img-w');
+          if (prevW) blockEl.style.setProperty('--img-w', `${prevW}px`);
+          else {
+            blockEl.classList.remove('has-width');
+            blockEl.style.removeProperty('--img-w');
+          }
+          if (prevH) blockEl.style.setProperty('--img-h', `${prevH}px`);
+          else {
+            blockEl.classList.remove('has-height');
+            blockEl.style.removeProperty('--img-h');
+          }
         }
       };
       const onUp = (u) => { if (u.pointerId === pointerId) finish(true); };
@@ -1432,6 +1467,11 @@ export function renderNotesView(container, ctx) {
           if (savedW) {
             block.classList.add('has-width');
             block.style.setProperty('--img-w', `${savedW}px`);
+            const savedH = normalizeImageH(att);
+            if (savedH) {
+              block.classList.add('has-height');
+              block.style.setProperty('--img-h', `${savedH}px`);
+            }
           }
 
           if (att?.dataUrl) {
@@ -1444,7 +1484,15 @@ export function renderNotesView(container, ctx) {
             const handle = el('span', 'note-image-resize');
             handle.title = 'Arrastra para cambiar el tamaño';
             handle.setAttribute('aria-label', 'Cambiar tamaño de la imagen');
-            handle.addEventListener('pointerdown', (hev) => startImageResize(hev, line.id, block, img));
+            handle.addEventListener('pointerdown', (hev) => startImageResize(hev, line.id, block, img, 'corner'));
+            const handleX = el('span', 'note-image-resize note-image-resize-x');
+            handleX.title = 'Arrastra para hacerla más ancha o más fina';
+            handleX.setAttribute('aria-label', 'Cambiar ancho de la imagen');
+            handleX.addEventListener('pointerdown', (hev) => startImageResize(hev, line.id, block, img, 'x'));
+            const handleY = el('span', 'note-image-resize note-image-resize-y');
+            handleY.title = 'Arrastra para hacerla más alta o más baja';
+            handleY.setAttribute('aria-label', 'Cambiar alto de la imagen');
+            handleY.addEventListener('pointerdown', (hev) => startImageResize(hev, line.id, block, img, 'y'));
             img.addEventListener('pointerdown', (ev) => {
               if (ev.pointerType === 'mouse' && ev.button !== 0) return;
               ev.stopPropagation();
@@ -1465,7 +1513,7 @@ export function renderNotesView(container, ctx) {
               if (block.dataset.justDragged) return;
               setSelectedImage(line.id);
             };
-            block.append(img, handle);
+            block.append(img, handle, handleX, handleY);
           } else {
             const missing = el('div', 'note-image-missing', 'Imagen no disponible');
             missing.onclick = (ev) => {

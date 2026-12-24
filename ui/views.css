@@ -8282,6 +8282,11 @@ select.settings-select:not(.block-category-select)::picker-icon {
   max-height: none;
 }
 
+.note-image-block.has-height .note-image-img {
+  height: var(--img-h);
+  object-fit: fill;
+}
+
 .note-image-resize {
   display: none;
   position: absolute;
@@ -8297,6 +8302,28 @@ select.settings-select:not(.block-category-select)::picker-icon {
   pointer-events: auto;
   touch-action: none;
 }
+.note-image-resize-x,
+.note-image-resize-y {
+  border-radius: 6px;
+}
+.note-image-resize-x {
+  right: -7px;
+  bottom: auto;
+  top: 50%;
+  width: 12px;
+  height: 34px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+.note-image-resize-y {
+  right: auto;
+  left: 50%;
+  bottom: -7px;
+  width: 34px;
+  height: 12px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
 .note-image-block.is-selected .note-image-resize {
   display: block;
 }
@@ -8310,6 +8337,18 @@ select.settings-select:not(.block-category-select)::picker-icon {
     height: 26px;
     right: -13px;
     bottom: -13px;
+  }
+  .note-image-resize-x {
+    width: 18px;
+    height: 44px;
+    right: -9px;
+    bottom: auto;
+  }
+  .note-image-resize-y {
+    width: 44px;
+    height: 18px;
+    bottom: -9px;
+    right: auto;
   }
 }
 
