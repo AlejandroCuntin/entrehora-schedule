@@ -228,7 +228,7 @@ function normalizeImageX(entry) {
 
 function normalizeImageY(entry) {
   if (typeof entry?.y === 'number' && Number.isFinite(entry.y)) {
-    return Math.max(0, Math.min(1200, Math.round(entry.y)));
+    return Math.max(0, Math.min(10000, Math.round(entry.y)));
   }
   return 0;
 }
@@ -813,13 +813,27 @@ export function renderNotesView(container, ctx) {
 
     let lines = parseNoteLines(activeNote.content);
     let attachments = cloneAttachments(activeNote.attachments);
+    const linesStage = el('div', 'note-lines-stage');
     const linesHost = el('div', 'note-lines');
-    const dropIndicator = el('div', 'note-drop-indicator');
-    dropIndicator.hidden = true;
+    const imagesHost = el('div', 'note-images-layer');
+    linesStage.append(linesHost, imagesHost);
     let focusedIndex = -1;
     let dragAnchorIdx = null;
     let selectedImageId = null;
     const selectedLines = new Set();
+
+    const getLineElement = (lineIdx) => linesHost.querySelector(`[data-line-idx="${lineIdx}"]`);
+
+    const updateStageMinHeight = () => {
+      let maxBottom = 420;
+      for (const block of imagesHost.children) {
+        const att = attachments[block.dataset.imageId];
+        const y = normalizeImageY(att);
+        const h = block.offsetHeight || 180;
+        maxBottom = Math.max(maxBottom, y + h + 48);
+      }
+      linesStage.style.minHeight = `${Math.ceil(maxBottom)}px`;
+    };
 
     const syncImageSelectionUi = () => {
       if (selectedImageId && !lines.some((l) => l.type === 'image' && l.id === selectedImageId)) {
@@ -831,21 +845,16 @@ export function renderNotesView(container, ctx) {
       const label = hasImg ? 'Eliminar imagen seleccionada' : 'Eliminar nota';
       delBtn.title = label;
       delBtn.setAttribute('aria-label', label);
-      for (const child of linesHost.children) {
-        if (child.classList.contains('note-image-block')) {
-          child.classList.toggle('is-selected', child.dataset.imageId === selectedImageId);
-        }
+      for (const child of imagesHost.children) {
+        child.classList.toggle('is-selected', child.dataset.imageId === selectedImageId);
       }
     };
 
     const syncSelectedClasses = () => {
-      [...linesHost.children].forEach((child, i) => {
-        if (child.classList.contains('note-image-block')) {
-          child.classList.toggle('is-selected', selectedLines.has(i) || child.dataset.imageId === selectedImageId);
-        } else {
-          child.classList.toggle('is-selected', selectedLines.has(i));
-        }
-      });
+      for (const child of linesHost.children) {
+        const li = Number(child.dataset.lineIdx);
+        child.classList.toggle('is-selected', Number.isInteger(li) && selectedLines.has(li));
+      }
     };
 
     const clearMultiSelection = () => {
@@ -1092,49 +1101,36 @@ export function renderNotesView(container, ctx) {
 
     const focusLine = (index, caret = 'end') => {
       let targetIdx = index;
+      const dir = index < focusedIndex ? -1 : 1;
       while (targetIdx >= 0 && targetIdx < lines.length
         && (lines[targetIdx].type === 'divider' || lines[targetIdx].type === 'table' || lines[targetIdx].type === 'image')) {
-        targetIdx += index < focusedIndex ? -1 : 1;
+        targetIdx += dir;
       }
-      const target = linesHost.children[targetIdx]?.querySelector('.note-line-input');
+      if (targetIdx < 0 || targetIdx >= lines.length) {
+        targetIdx = lines.findIndex((l) => l.type !== 'divider' && l.type !== 'table' && l.type !== 'image');
+      }
+      const target = getLineElement(targetIdx)?.querySelector('.note-line-input');
       if (!target) return;
       target.focus();
       const pos = caret === 'end' ? target.value.length : Math.min(caret, target.value.length);
       target.setSelectionRange(pos, pos);
     };
 
-    const computeDropSlot = (clientY) => {
-      const children = [...linesHost.children];
-      if (!children.length) return { slot: 0, y: 0 };
-      const hostRect = linesHost.getBoundingClientRect();
-      for (let i = 0; i < children.length; i += 1) {
-        const rect = children[i].getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        if (clientY < mid) {
-          return { slot: i, y: rect.top - hostRect.top - 2 };
-        }
-      }
-      const lastRect = children[children.length - 1].getBoundingClientRect();
-      return { slot: children.length, y: lastRect.bottom - hostRect.top + 2 };
-    };
-
-    const startImageDrag = (ev, fromIdx, blockEl, imgEl, { requireThreshold = true } = {}) => {
+    const startImageDrag = (ev, imageId, blockEl, { requireThreshold = true } = {}) => {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
       const startX = ev.clientX;
       const startY = ev.clientY;
       const pointerId = ev.pointerId;
-      const hostRectStart = linesHost.getBoundingClientRect();
-      const imgRectStart = imgEl.getBoundingClientRect();
-      const zoomScale = linesHost.offsetWidth > 0 ? (hostRectStart.width / linesHost.offsetWidth) : 1;
-      const initialLeft = Math.max(0, imgRectStart.left - hostRectStart.left);
-      const initialTop = imgRectStart.top - hostRectStart.top;
-      const slack = Math.max(0, hostRectStart.width - imgRectStart.width);
-      const att = attachments[lines[fromIdx]?.id];
+      const stageRectStart = linesStage.getBoundingClientRect();
+      const blockRectStart = blockEl.getBoundingClientRect();
+      const zoomScale = linesStage.offsetWidth > 0 ? (stageRectStart.width / linesStage.offsetWidth) : 1;
+      const initialLeft = Math.max(0, blockRectStart.left - stageRectStart.left);
+      const initialTop = Math.max(0, blockRectStart.top - stageRectStart.top);
+      const att = attachments[imageId];
       const prevX = normalizeImageX(att);
       const prevY = normalizeImageY(att);
       let nextX = prevX;
       let nextY = prevY;
-      let targetSlot = fromIdx;
 
       let dragging = !requireThreshold;
       let didDrag = false;
@@ -1151,92 +1147,25 @@ export function renderNotesView(container, ctx) {
         }
         return wrap.closest('#organizeView') || wrap.closest('.view-pane') || document.scrollingElement || container;
       };
-      const scrollHost = findScrollParent(linesHost);
-
-      const computeVerticalPlacement = (desiredTop, rawDy) => {
-        const curHostRect = linesHost.getBoundingClientRect();
-        const hostCs = getComputedStyle(linesHost);
-        const gap = (parseFloat(hostCs.rowGap) || parseFloat(hostCs.gap) || 6) * zoomScale;
-        const padTop = (parseFloat(hostCs.paddingTop) || 4) * zoomScale;
-        const blockRect = blockEl.getBoundingClientRect();
-        const blockCs = getComputedStyle(blockEl);
-        const blockOccupied = blockRect.height
-          + ((parseFloat(blockCs.marginTop) || 0) + (parseFloat(blockCs.marginBottom) || 0)) * zoomScale
-          + gap;
-
-        const children = [...linesHost.children];
-        const others = [];
-        for (let i = 0; i < children.length; i += 1) {
-          if (i === fromIdx) continue;
-          const r = children[i].getBoundingClientRect();
-          const cs = getComputedStyle(children[i]);
-          const mBottom = (parseFloat(cs.marginBottom) || 0) * zoomScale;
-          const rawTop = r.top - curHostRect.top;
-          const trueTop = i > fromIdx ? rawTop - blockOccupied : rawTop;
-          const lineObj = lines[i];
-          const isEmptyText = Boolean(lineObj && lineObj.type === 'text' && !String(lineObj.text || '').trim());
-          others.push({
-            origIdx: i,
-            rawTop,
-            rawBottom: r.bottom - curHostRect.top,
-            trueTop,
-            trueMid: trueTop + r.height / 2,
-            trueBottom: trueTop + r.height + mBottom,
-            isEmptyText,
-          });
-        }
-
-        if (Math.abs(rawDy) < 12 * zoomScale) {
-          return { slot: fromIdx, y: prevY, indicatorY: null };
-        }
-
-        let slot = 0;
-        for (let k = 0; k < others.length; k += 1) {
-          if (desiredTop > others[k].trueMid) slot = k + 1;
-          else break;
-        }
-
-        const naturalTop = slot === 0
-          ? padTop + 8 * zoomScale
-          : others[slot - 1].trueBottom + gap + 8 * zoomScale;
-        const rawOffsetCss = (desiredTop - naturalTop) / zoomScale;
-        const hasRealLineBelow = slot < others.length && !others[slot].isEmptyText;
-        const snapDeadband = hasRealLineBelow ? 12 : 4;
-        const computedY = rawOffsetCss <= snapDeadband
-          ? 0
-          : Math.max(0, Math.min(1200, Math.round(rawOffsetCss)));
-
-        let indicatorY = null;
-        if (hasRealLineBelow && computedY === 0 && slot !== fromIdx) {
-          indicatorY = slot === 0
-            ? others[0].rawTop - 3
-            : others[slot - 1].rawBottom + 3;
-        }
-        return { slot, y: computedY, indicatorY };
-      };
+      const scrollHost = findScrollParent(linesStage);
 
       const updateDragVisuals = (clientX, clientY) => {
-        const curHostRect = linesHost.getBoundingClientRect();
-        const scrollDelta = hostRectStart.top - curHostRect.top;
-        const rawDx = clientX - startX;
-        const clampedLeft = Math.max(0, Math.min(slack, initialLeft + rawDx));
-        const dxCss = (clampedLeft - initialLeft) / zoomScale;
+        const curStageRect = linesStage.getBoundingClientRect();
+        const curBlockRect = blockEl.getBoundingClientRect();
+        const scrollDelta = stageRectStart.top - curStageRect.top;
+        const slack = Math.max(0, curStageRect.width - curBlockRect.width);
+        const clampedLeft = Math.max(0, Math.min(slack, initialLeft + (clientX - startX)));
+        const clampedTop = Math.max(0, initialTop + (clientY - startY) + scrollDelta);
+
         nextX = slack > 1 ? Math.round((clampedLeft / slack) * 1000) / 10 : prevX;
+        nextY = Math.max(0, Math.min(10000, Math.round(clampedTop / zoomScale)));
 
-        const rawDy = (clientY - startY) + scrollDelta;
-        const minTop = 4 * zoomScale;
-        const clampedTop = Math.max(minTop, initialTop + rawDy);
-        const dyCss = (clampedTop - initialTop) / zoomScale;
-        imgEl.style.transform = `translate3d(${dxCss}px, ${dyCss}px, 0)`;
+        blockEl.style.setProperty('--img-x', String(nextX));
+        blockEl.style.setProperty('--img-y', `${nextY}px`);
 
-        const placement = computeVerticalPlacement(clampedTop, rawDy);
-        targetSlot = placement.slot;
-        nextY = placement.y;
-        if (placement.indicatorY != null) {
-          dropIndicator.hidden = false;
-          dropIndicator.style.top = `${Math.max(-2, placement.indicatorY / zoomScale)}px`;
-        } else {
-          dropIndicator.hidden = true;
+        const needed = Math.max(420, nextY + (blockEl.offsetHeight || 180) + 48);
+        if (needed > (parseFloat(linesStage.style.minHeight) || 0)) {
+          linesStage.style.minHeight = `${Math.ceil(needed)}px`;
         }
       };
 
@@ -1260,7 +1189,7 @@ export function renderNotesView(container, ctx) {
         dragging = true;
         didDrag = true;
         blockEl.classList.add('is-dragging');
-        linesHost.classList.add('is-reordering-image');
+        linesStage.classList.add('is-reordering-image');
         window.getSelection()?.removeAllRanges();
         updateDragVisuals(lastClientX, lastClientY);
         scrollRaf = requestAnimationFrame(stepAutoScroll);
@@ -1289,27 +1218,22 @@ export function renderNotesView(container, ctx) {
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onCancel);
         window.removeEventListener('keydown', onEsc, true);
-        imgEl.style.transform = '';
         blockEl.classList.remove('is-dragging');
-        linesHost.classList.remove('is-reordering-image');
-        dropIndicator.hidden = true;
-        if (commit && dragging) {
-          const targetIdx = Math.max(0, Math.min(lines.length - 1, targetSlot));
-          const movedSlot = targetIdx !== fromIdx;
-          const movedX = Math.abs(nextX - prevX) >= 0.2;
+        linesStage.classList.remove('is-reordering-image');
+        if (!commit) {
+          blockEl.style.setProperty('--img-x', String(prevX));
+          blockEl.style.setProperty('--img-y', `${prevY}px`);
+          updateStageMinHeight();
+        } else if (dragging) {
+          const movedX = Math.abs(nextX - prevX) >= 0.1;
           const movedY = Math.abs(nextY - prevY) >= 1;
-
           if (att) {
             att.x = nextX;
             att.y = nextY;
           }
-          if (movedSlot) {
-            moveNoteLine(lines, fromIdx, targetIdx);
-          }
-
-          if (movedSlot || movedX || movedY) {
+          updateStageMinHeight();
+          if (movedX || movedY) {
             persistLines(true);
-            renderLines(null);
             saveStatus.textContent = 'Imagen movida';
             setTimeout(() => {
               if (saveStatus.textContent === 'Imagen movida') saveStatus.textContent = 'Guardado automáticamente';
@@ -1342,45 +1266,91 @@ export function renderNotesView(container, ctx) {
       window.addEventListener('keydown', onEsc, true);
     };
 
-    async function insertImageFiles(fileList, explicitIndex = null) {
+    async function insertImageFiles(fileList, dropCoords = null) {
       const files = [...(fileList || [])].filter((f) => f && (f.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')));
       if (!files.length) return;
       saveStatus.textContent = files.length > 1 ? 'Procesando imágenes…' : 'Procesando imagen…';
+
+      const stageRect = linesStage.getBoundingClientRect();
+      const zoomScale = linesStage.offsetWidth > 0 ? (stageRect.width / linesStage.offsetWidth) : 1;
+
+      let baseY = 12;
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        const l = lines[i];
+        if (!l || l.type === 'image') continue;
+        const hasContent = l.type !== 'text' || Boolean(String(l.text || '').trim());
+        if (hasContent) {
+          const node = getLineElement(i);
+          if (node) {
+            baseY = Math.max(12, Math.round((node.getBoundingClientRect().bottom - stageRect.top) / zoomScale + 16));
+          }
+          break;
+        }
+      }
+
+      const existingPlacements = [...imagesHost.children].map((node) => {
+        const entry = attachments[node.dataset.imageId];
+        return {
+          x: normalizeImageX(entry),
+          y: normalizeImageY(entry),
+          h: node.offsetHeight || 180,
+        };
+      });
+
+      const pickNextSlot = (idxInBatch) => {
+        if (dropCoords && stageRect.width > 1) {
+          const rawX = Math.max(0, Math.min(100, Math.round(((dropCoords.clientX - stageRect.left) / stageRect.width) * 100)));
+          const rawY = Math.max(8, Math.min(10000, Math.round((dropCoords.clientY - stageRect.top) / zoomScale)));
+          if (files.length === 1) return { x: rawX, y: rawY };
+          return {
+            x: idxInBatch % 2 === 0 ? Math.min(44, rawX) : Math.max(56, rawX),
+            y: rawY + Math.floor(idxInBatch / 2) * 210,
+          };
+        }
+        if (existingPlacements.length) {
+          const lowest = existingPlacements.reduce((best, cur) => (cur.y > best.y ? cur : best), existingPlacements[0]);
+          const hasRightNeighbor = existingPlacements.some((p) => Math.abs(p.y - lowest.y) < 60 && p.x >= 45);
+          if (lowest.x < 45 && !hasRightNeighbor) {
+            return { x: 56, y: lowest.y };
+          }
+          const maxBottom = Math.max(...existingPlacements.map((p) => p.y + p.h));
+          return { x: 0, y: Math.max(baseY, Math.round(maxBottom + 16)) };
+        }
+        return { x: 0, y: baseY };
+      };
+
       const newBlocks = [];
-      for (const file of files) {
+      for (let fIdx = 0; fIdx < files.length; fIdx += 1) {
         try {
-          const dataUrl = await compressImageFile(file);
+          const dataUrl = await compressImageFile(files[fIdx]);
           const id = makeImageId();
-          attachments[id] = { dataUrl, x: 0, y: 0 };
+          const slot = pickNextSlot(fIdx);
+          attachments[id] = { dataUrl, x: slot.x, y: slot.y };
+          existingPlacements.push({ x: slot.x, y: slot.y, h: 190 });
           newBlocks.push({ type: 'image', id, caption: '' });
         } catch {
           saveStatus.textContent = 'No se pudo procesar una imagen';
         }
       }
       if (!newBlocks.length) return;
-      let insertAt = explicitIndex != null
-        ? Math.max(0, Math.min(lines.length, explicitIndex))
-        : (focusedIndex >= 0 && focusedIndex < lines.length ? focusedIndex + 1 : lines.length);
-      const cur = explicitIndex == null ? lines[focusedIndex] : null;
-      if (cur && cur.type === 'text' && !cur.text.trim()) {
-        lines.splice(focusedIndex, 1, ...newBlocks, { type: 'text', checked: false, text: '' });
-        insertAt = focusedIndex;
-      } else {
-        lines.splice(insertAt, 0, ...newBlocks, { type: 'text', checked: false, text: '' });
-      }
+      lines.push(...newBlocks);
       topBar.classList.remove('is-tools-open');
       mobileOptsBtn.setAttribute('aria-expanded', 'false');
       setSelectedImage(null);
       persistLines(true);
       renderLines(null);
       requestAnimationFrame(() => {
-        linesHost.children[insertAt]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const lastImg = imagesHost.lastElementChild;
+        lastImg?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       });
     }
 
     const renderLines = (focusIdx = null, caret = 'end', focusTableCell = null) => {
-      if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
+      if (!lines.some((l) => l.type !== 'image')) {
+        lines.unshift({ type: 'text', checked: false, text: '' });
+      }
       linesHost.replaceChildren();
+      imagesHost.replaceChildren();
 
       lines.forEach((line, idx) => {
         if (line.type === 'image') {
@@ -1400,6 +1370,7 @@ export function renderNotesView(container, ctx) {
             img.alt = line.caption || 'Imagen de la nota';
             img.loading = 'lazy';
             img.draggable = false;
+            img.onload = () => updateStageMinHeight();
             img.addEventListener('pointerdown', (ev) => {
               if (ev.pointerType === 'mouse' && ev.button !== 0) return;
               ev.stopPropagation();
@@ -1408,12 +1379,12 @@ export function renderNotesView(container, ctx) {
               }
               if (ev.pointerType === 'touch') {
                 if (selectedImageId === line.id) {
-                  startImageDrag(ev, idx, block, img, { requireThreshold: true });
+                  startImageDrag(ev, line.id, block, { requireThreshold: true });
                 }
                 return;
               }
               setSelectedImage(line.id);
-              startImageDrag(ev, idx, block, img, { requireThreshold: true });
+              startImageDrag(ev, line.id, block, { requireThreshold: true });
             });
             img.onclick = (ev) => {
               ev.stopPropagation();
@@ -1430,12 +1401,13 @@ export function renderNotesView(container, ctx) {
             block.append(missing);
           }
 
-          linesHost.append(block);
+          imagesHost.append(block);
           return;
         }
 
         if (line.type === 'table') {
           const tableCard = el('div', 'note-table-wrap');
+          tableCard.dataset.lineIdx = String(idx);
           const tableEl = el('table', 'note-table');
           const tbody = el('tbody');
 
@@ -1520,6 +1492,7 @@ export function renderNotesView(container, ctx) {
 
         if (line.type === 'divider') {
           const divRow = el('div', 'note-line note-line-divider');
+          divRow.dataset.lineIdx = String(idx);
           const hr = el('hr', 'note-divider-rule');
           const rmBtn = el('button', 'note-divider-rm');
           rmBtn.type = 'button';
@@ -1544,6 +1517,7 @@ export function renderNotesView(container, ctx) {
           line.checked ? 'is-checked' : '',
         ].filter(Boolean).join(' ');
         const row = el('div', cls);
+        row.dataset.lineIdx = String(idx);
 
         row.onmousedown = (ev) => {
           if (ev.button !== 0 || ev.target.closest('button')) return;
@@ -1560,7 +1534,9 @@ export function renderNotesView(container, ctx) {
           selectedLines.clear();
           const from = Math.min(dragAnchorIdx, idx);
           const to = Math.max(dragAnchorIdx, idx);
-          for (let k = from; k <= to; k += 1) selectedLines.add(k);
+          for (let k = from; k <= to; k += 1) {
+            if (lines[k]?.type !== 'image') selectedLines.add(k);
+          }
           syncSelectedClasses();
         };
 
@@ -1696,33 +1672,30 @@ export function renderNotesView(container, ctx) {
               renderLines(idx, 0);
               return;
             }
-            if (idx > 0) {
+            let prevIdx = idx - 1;
+            while (prevIdx >= 0 && lines[prevIdx].type === 'image') prevIdx -= 1;
+            if (prevIdx >= 0) {
               ev.preventDefault();
-              if (lines[idx - 1].type === 'divider') {
-                lines.splice(idx - 1, 1);
+              if (lines[prevIdx].type === 'divider') {
+                lines.splice(prevIdx, 1);
                 persistLines(true);
-                renderLines(idx - 1, 0);
+                renderLines(Math.max(0, idx - 1), 0);
                 return;
               }
-              if (lines[idx - 1].type === 'image') {
-                input.blur();
-                setSelectedImage(lines[idx - 1].id);
-                return;
-              }
-              if (lines[idx - 1].type === 'table') {
-                const prevTable = lines[idx - 1];
+              if (lines[prevIdx].type === 'table') {
+                const prevTable = lines[prevIdx];
                 const lastR = prevTable.rows.length - 1;
                 const lastC = (prevTable.rows[lastR]?.length || 1) - 1;
-                const cellEl = linesHost.children[idx - 1]?.querySelector(`textarea[data-tr="${lastR}"][data-tc="${lastC}"]`);
+                const cellEl = getLineElement(prevIdx)?.querySelector(`textarea[data-tr="${lastR}"][data-tc="${lastC}"]`);
                 cellEl?.focus();
                 return;
               }
-              const prev = lines[idx - 1];
+              const prev = lines[prevIdx];
               const caretPos = prev.text.length;
               prev.text += line.text;
               lines.splice(idx, 1);
               persistLines(true);
-              renderLines(idx - 1, caretPos);
+              renderLines(prevIdx, caretPos);
               return;
             }
           }
@@ -1743,8 +1716,9 @@ export function renderNotesView(container, ctx) {
 
       requestAnimationFrame(() => {
         for (const ta of linesHost.querySelectorAll('.note-line-input, .note-table-cell-input')) autoResizeLine(ta);
+        updateStageMinHeight();
         if (focusTableCell) {
-          const cellEl = linesHost.children[focusTableCell.lineIdx]?.querySelector(`textarea[data-tr="${focusTableCell.r}"][data-tc="${focusTableCell.c}"]`);
+          const cellEl = getLineElement(focusTableCell.lineIdx)?.querySelector(`textarea[data-tr="${focusTableCell.r}"][data-tc="${focusTableCell.c}"]`);
           cellEl?.focus();
         } else if (focusIdx != null) {
           focusLine(focusIdx, caret);
@@ -1855,16 +1829,12 @@ export function renderNotesView(container, ctx) {
       if (!hasDraggedFiles(ev)) return;
       ev.preventDefault();
       if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
-      const { y } = computeDropSlot(ev.clientY);
-      dropIndicator.hidden = false;
-      dropIndicator.style.top = `${Math.max(-2, y)}px`;
     });
     canvas.addEventListener('dragleave', (ev) => {
       if (!hasDraggedFiles(ev)) return;
       fileDragDepth = Math.max(0, fileDragDepth - 1);
       if (fileDragDepth === 0) {
         canvas.classList.remove('is-file-drop');
-        dropIndicator.hidden = true;
       }
     });
     canvas.addEventListener('drop', (ev) => {
@@ -1872,16 +1842,11 @@ export function renderNotesView(container, ctx) {
       ev.preventDefault();
       fileDragDepth = 0;
       canvas.classList.remove('is-file-drop');
-      dropIndicator.hidden = true;
       const droppedFiles = ev.dataTransfer?.files;
       if (droppedFiles?.length) {
-        const { slot } = computeDropSlot(ev.clientY);
-        void insertImageFiles(droppedFiles, slot);
+        void insertImageFiles(droppedFiles, { clientX: ev.clientX, clientY: ev.clientY });
       }
     });
-
-    const linesStage = el('div', 'note-lines-stage');
-    linesStage.append(linesHost, dropIndicator);
 
     let canvasMouseDownEmpty = false;
     canvas.onmousedown = (ev) => {
@@ -1890,13 +1855,16 @@ export function renderNotesView(container, ctx) {
     };
     canvas.onclick = (ev) => {
       if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost || ev.target === linesStage)) {
-        const tail = lines[lines.length - 1];
-        if (tail && (tail.type === 'image' || tail.type === 'table' || tail.type === 'divider')) {
-          lines.push({ type: 'text', checked: false, text: '' });
+        let lastFlowIdx = lines.length - 1;
+        while (lastFlowIdx >= 0 && lines[lastFlowIdx].type === 'image') lastFlowIdx -= 1;
+        const tail = lastFlowIdx >= 0 ? lines[lastFlowIdx] : null;
+        if (!tail || tail.type === 'table' || tail.type === 'divider') {
+          const insertPos = lastFlowIdx + 1;
+          lines.splice(insertPos, 0, { type: 'text', checked: false, text: '' });
           persistLines(true);
-          renderLines(lines.length - 1, 0);
+          renderLines(insertPos, 0);
         } else {
-          focusLine(lines.length - 1, 'end');
+          focusLine(lastFlowIdx, 'end');
         }
       }
       canvasMouseDownEmpty = false;

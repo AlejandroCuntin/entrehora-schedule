@@ -8217,25 +8217,21 @@ select.settings-select:not(.block-category-select)::picker-icon {
 }
 
 /* ======================================================================
-   Imágenes en Notas: imagen limpia sin marco, seleccionable y movible libremente
+   Imágenes en Notas: lienzo 2D libre (permite colocar fotos lado a lado en cualquier sitio)
    ====================================================================== */
 .note-lines-stage {
   position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 420px;
 }
 
-.note-drop-indicator {
+.note-images-layer {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent);
+  inset: 0;
   pointer-events: none;
-  z-index: 25;
+  z-index: 6;
 }
 
 .note-editor-canvas.is-file-drop {
@@ -8244,7 +8240,7 @@ select.settings-select:not(.block-category-select)::picker-icon {
   background: color-mix(in srgb, var(--accent) 4%, var(--paper));
 }
 
-.note-lines.is-reordering-image {
+.note-lines-stage.is-reordering-image {
   user-select: none;
   cursor: grabbing;
 }
@@ -8261,28 +8257,26 @@ select.settings-select:not(.block-category-select)::picker-icon {
 }
 
 .note-image-block {
-  margin: calc(8px + var(--img-y, 0px)) 0 8px;
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
+  position: absolute;
+  top: var(--img-y, 0px);
+  left: calc(var(--img-x, 0) * 1%);
+  transform: translateX(calc(var(--img-x, 0) * -1%));
+  margin: 0;
+  max-width: min(47%, 360px);
   outline: none;
   pointer-events: none;
+  z-index: 8;
 }
-.note-image-block::before {
-  content: '';
-  flex: var(--img-x, 0) 0 0px;
-}
-.note-image-block::after {
-  content: '';
-  flex: calc(100 - var(--img-x, 0)) 0 0px;
+
+.note-image-block.is-selected {
+  z-index: 14;
 }
 
 .note-image-img {
   pointer-events: auto;
   display: block;
-  flex: 0 0 auto;
-  max-width: min(100%, 420px);
-  max-height: 360px;
+  max-width: 100%;
+  max-height: 320px;
   width: auto;
   height: auto;
   border-radius: 8px;
@@ -8301,8 +8295,7 @@ select.settings-select:not(.block-category-select)::picker-icon {
 }
 
 .note-image-block.is-dragging {
-  position: relative;
-  z-index: 30;
+  z-index: 25;
 }
 .note-image-block.is-dragging .note-image-img {
   cursor: grabbing;
@@ -8324,8 +8317,10 @@ select.settings-select:not(.block-category-select)::picker-icon {
 }
 
 @media (max-width: 768px) {
+  .note-image-block {
+    max-width: min(47%, 220px);
+  }
   .note-image-img {
-    max-width: min(100%, 260px);
-    max-height: 280px;
+    max-height: 240px;
   }
 }
