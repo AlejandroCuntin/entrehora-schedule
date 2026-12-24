@@ -80,9 +80,11 @@ export function normalizeAgenda(data) {
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(attId) || !record(att)) continue;
         const dataUrl = typeof att.dataUrl === 'string' ? att.dataUrl.trim() : '';
         if (!/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 3_000_000) continue;
-        const align = ['left', 'center', 'right'].includes(att.align) ? att.align : 'center';
-        const width = ['sm', 'md', 'lg'].includes(att.width) ? att.width : 'lg';
-        cleanAttachments[attId] = { dataUrl, align, width };
+        const fallbackX = att.align === 'right' ? 100 : (att.align === 'center' ? 50 : 0);
+        const x = typeof att.x === 'number' && Number.isFinite(att.x)
+          ? Math.max(0, Math.min(100, Math.round(att.x * 10) / 10))
+          : fallbackX;
+        cleanAttachments[attId] = { dataUrl, x };
       }
       if (Object.keys(cleanAttachments).length) normalizedNote.attachments = cleanAttachments;
     }

@@ -172,15 +172,16 @@ test('parseNoteLines, serializeNoteLines, moveNoteLine y formatNotePlainText ges
   assert.equal(plain.includes('kora-img://'), false);
   assert.match(plain, /\[Imagen: Esquema de red\]/);
 
-  // Limpiar adjuntos huérfanos conserva solo los referenciados
+  // Limpiar adjuntos huérfanos conserva solo los referenciados y su posición horizontal libre x (0..100)
   const sampleData = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
   const pruned = pruneUnusedAttachments(parsed, {
-    img_abc123: { dataUrl: sampleData, align: 'left', width: 'md' },
-    img_orphan: { dataUrl: sampleData, align: 'center', width: 'lg' },
+    img_abc123: { dataUrl: sampleData, x: 64.5 },
+    img_def456: { dataUrl: sampleData, align: 'right' },
+    img_orphan: { dataUrl: sampleData, x: 20 },
   });
-  assert.deepEqual(Object.keys(pruned), ['img_abc123']);
-  assert.equal(pruned.img_abc123.align, 'left');
-  assert.equal(pruned.img_abc123.width, 'md');
+  assert.deepEqual(Object.keys(pruned).sort(), ['img_abc123', 'img_def456']);
+  assert.equal(pruned.img_abc123.x, 64.5);
+  assert.equal(pruned.img_def456.x, 100);
   assert.equal(pruneUnusedAttachments([{ type: 'text', checked: false, text: 'hola' }], pruned), undefined);
 });
 
@@ -197,15 +198,14 @@ test('normalizeAgenda, searchAgenda y mergeAgenda validan, buscan y sincronizan 
         icon: 'study',
         updatedAt: '2026-12-24T18:00:00.000Z',
         attachments: {
-          img_1: { dataUrl: validImg, align: 'right', width: 'sm' },
-          img_bad: { dataUrl: 'javascript:alert(1)', align: 'center', width: 'lg' },
+          img_1: { dataUrl: validImg, x: 37.5 },
+          img_bad: { dataUrl: 'javascript:alert(1)', x: 50 },
         },
       },
     ],
   });
   assert.equal(Object.keys(normalized.notes[0].attachments).length, 1);
-  assert.equal(normalized.notes[0].attachments.img_1.align, 'right');
-  assert.equal(normalized.notes[0].attachments.img_1.width, 'sm');
+  assert.equal(normalized.notes[0].attachments.img_1.x, 37.5);
 
   // El buscador indexa el pie de foto y nunca expone kora-img://
   const found = searchAgenda(normalized, { query: 'diagrama', type: 'note', status: 'all' }, '2026-12-24');
