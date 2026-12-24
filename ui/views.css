@@ -8273,6 +8273,46 @@ select.settings-select:not(.block-category-select)::picker-icon {
   z-index: 14;
 }
 
+.note-image-block.has-width {
+  width: var(--img-w);
+  max-width: none;
+}
+.note-image-block.has-width .note-image-img {
+  width: 100%;
+  max-height: none;
+}
+
+.note-image-resize {
+  display: none;
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--note-accent, var(--accent));
+  border: 2px solid var(--paper-2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.note-image-block.is-selected .note-image-resize {
+  display: block;
+}
+.note-image-block.is-resizing .note-image-img {
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .note-image-resize {
+    width: 26px;
+    height: 26px;
+    right: -13px;
+    bottom: -13px;
+  }
+}
+
 .note-image-img {
   pointer-events: auto;
   display: block;

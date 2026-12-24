@@ -226,6 +226,18 @@ function normalizeImageX(entry) {
   return 0;
 }
 
+function normalizeImageW(entry) {
+  if (typeof entry?.w === 'number' && Number.isFinite(entry.w)) {
+    return Math.max(60, Math.min(2000, Math.round(entry.w)));
+  }
+  return 0;
+}
+
+function withImageWidth(base, entry) {
+  const w = normalizeImageW(entry);
+  return w ? { ...base, w } : base;
+}
+
 function normalizeImageY(entry) {
   if (typeof entry?.y === 'number' && Number.isFinite(entry.y)) {
     return Math.max(0, Math.min(10000, Math.round(entry.y)));
@@ -243,11 +255,11 @@ export function pruneUnusedAttachments(lines, attachments) {
   for (const id of used) {
     const entry = attachments[id];
     if (entry && typeof entry.dataUrl === 'string') {
-      out[id] = {
+      out[id] = withImageWidth({
         dataUrl: entry.dataUrl,
         x: normalizeImageX(entry),
         y: normalizeImageY(entry),
-      };
+      }, entry);
     }
   }
   return Object.keys(out).length ? out : undefined;
@@ -271,11 +283,11 @@ function cloneAttachments(raw) {
   const copy = {};
   for (const [id, entry] of Object.entries(raw)) {
     if (entry && typeof entry.dataUrl === 'string') {
-      copy[id] = {
+      copy[id] = withImageWidth({
         dataUrl: entry.dataUrl,
         x: normalizeImageX(entry),
         y: normalizeImageY(entry),
-      };
+      }, entry);
     }
   }
   return copy;
@@ -1266,6 +1278,59 @@ export function renderNotesView(container, ctx) {
       window.addEventListener('keydown', onEsc, true);
     };
 
+    const startImageResize = (ev, imageId, blockEl, imgEl) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const att = attachments[imageId];
+      if (!att) return;
+      const pointerId = ev.pointerId;
+      const startX = ev.clientX;
+      const stageRect = linesStage.getBoundingClientRect();
+      const zoomScale = linesStage.offsetWidth > 0 ? (stageRect.width / linesStage.offsetWidth) : 1;
+      const startW = imgEl.getBoundingClientRect().width / zoomScale;
+      const prevW = normalizeImageW(att);
+      const maxW = Math.max(80, Math.min(2000, linesStage.offsetWidth || 800));
+      let nextW = Math.round(startW);
+      blockEl.classList.add('is-resizing');
+      blockEl.style.setProperty('--img-w', `${nextW}px`);
+      blockEl.classList.add('has-width');
+
+      const onMove = (m) => {
+        if (m.pointerId !== pointerId) return;
+        m.preventDefault();
+        nextW = Math.round(Math.max(60, Math.min(maxW, startW + (m.clientX - startX) / zoomScale)));
+        blockEl.style.setProperty('--img-w', `${nextW}px`);
+        updateStageMinHeight();
+      };
+      const finish = (commit) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        blockEl.classList.remove('is-resizing');
+        blockEl.dataset.justDragged = '1';
+        setTimeout(() => { delete blockEl.dataset.justDragged; }, 150);
+        if (commit) {
+          att.w = nextW;
+          updateStageMinHeight();
+          persistLines(true);
+          saveStatus.textContent = 'Tamaño cambiado';
+          setTimeout(() => {
+            if (saveStatus.textContent === 'Tamaño cambiado') saveStatus.textContent = 'Guardado automáticamente';
+          }, 1300);
+        } else if (prevW) {
+          blockEl.style.setProperty('--img-w', `${prevW}px`);
+        } else {
+          blockEl.classList.remove('has-width');
+          blockEl.style.removeProperty('--img-w');
+        }
+      };
+      const onUp = (u) => { if (u.pointerId === pointerId) finish(true); };
+      const onCancel = (c) => { if (c.pointerId === pointerId) finish(false); };
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+    };
+
     async function insertImageFiles(fileList, dropCoords = null) {
       const files = [...(fileList || [])].filter((f) => f && (f.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')));
       if (!files.length) return;
@@ -1363,6 +1428,11 @@ export function renderNotesView(container, ctx) {
           block.style.setProperty('--img-x', String(x));
           block.style.setProperty('--img-y', `${y}px`);
           block.dataset.imageId = line.id;
+          const savedW = normalizeImageW(att);
+          if (savedW) {
+            block.classList.add('has-width');
+            block.style.setProperty('--img-w', `${savedW}px`);
+          }
 
           if (att?.dataUrl) {
             const img = el('img', 'note-image-img');
@@ -1371,6 +1441,10 @@ export function renderNotesView(container, ctx) {
             img.loading = 'lazy';
             img.draggable = false;
             img.onload = () => updateStageMinHeight();
+            const handle = el('span', 'note-image-resize');
+            handle.title = 'Arrastra para cambiar el tamaño';
+            handle.setAttribute('aria-label', 'Cambiar tamaño de la imagen');
+            handle.addEventListener('pointerdown', (hev) => startImageResize(hev, line.id, block, img));
             img.addEventListener('pointerdown', (ev) => {
               if (ev.pointerType === 'mouse' && ev.button !== 0) return;
               ev.stopPropagation();
@@ -1391,7 +1465,7 @@ export function renderNotesView(container, ctx) {
               if (block.dataset.justDragged) return;
               setSelectedImage(line.id);
             };
-            block.append(img);
+            block.append(img, handle);
           } else {
             const missing = el('div', 'note-image-missing', 'Imagen no disponible');
             missing.onclick = (ev) => {
