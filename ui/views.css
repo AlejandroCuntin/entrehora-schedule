@@ -8262,6 +8262,7 @@ select.settings-select:not(.block-category-select)::picker-icon {
   left: calc(var(--img-x, 0) * 1%);
   transform: translateX(calc(var(--img-x, 0) * -1%));
   margin: 0;
+  width: max-content;
   max-width: min(47%, 360px);
   outline: none;
   pointer-events: none;
