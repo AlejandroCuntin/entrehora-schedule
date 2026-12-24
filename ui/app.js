@@ -1314,6 +1314,9 @@ function renderNotes() {
       const target = (data.notes || []).find((n) => n.id === id);
       if (!target) return;
       Object.assign(target, patch, { updatedAt: new Date().toISOString() });
+      if ('attachments' in patch && (!patch.attachments || !Object.keys(patch.attachments).length)) {
+        delete target.attachments;
+      }
       clearTimeout(noteSaveTimer);
       if (opts.immediate) {
         noteSaveTimer = null;

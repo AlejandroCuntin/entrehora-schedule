@@ -65,7 +65,7 @@ export function normalizeAgenda(data) {
     const icon = typeof note.icon === 'string' && /^[a-z0-9_-]{1,24}$/.test(note.icon.trim())
       ? note.icon.trim()
       : 'doc';
-    notes.push({
+    const normalizedNote = {
       id: note.id,
       title: note.title,
       content: note.content ?? '',
@@ -73,7 +73,20 @@ export function normalizeAgenda(data) {
       icon,
       createdAt: typeof note.createdAt === 'string' ? note.createdAt : '',
       updatedAt: typeof note.updatedAt === 'string' ? note.updatedAt : '',
-    });
+    };
+    if (record(note.attachments)) {
+      const cleanAttachments = {};
+      for (const [attId, att] of Object.entries(note.attachments)) {
+        if (!/^[a-zA-Z0-9_-]{1,64}$/.test(attId) || !record(att)) continue;
+        const dataUrl = typeof att.dataUrl === 'string' ? att.dataUrl.trim() : '';
+        if (!/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 3_000_000) continue;
+        const align = ['left', 'center', 'right'].includes(att.align) ? att.align : 'center';
+        const width = ['sm', 'md', 'lg'].includes(att.width) ? att.width : 'lg';
+        cleanAttachments[attId] = { dataUrl, align, width };
+      }
+      if (Object.keys(cleanAttachments).length) normalizedNote.attachments = cleanAttachments;
+    }
+    notes.push(normalizedNote);
   }
   const parents = new Set(data.things.filter((item) => !item.blockId && (item.day || item.repeat)).map((item) => item.id));
   const settings = normalizeSettings({ ...data.settings, dayStart, dayEnd });

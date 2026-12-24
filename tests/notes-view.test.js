@@ -2,7 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizeAgenda } from '../main/agenda-data.js';
 import { searchAgenda } from '../ui/agenda-overview.js';
-import { createNoteRecord, getNoteType, normalizeNoteColor, NOTE_COLORS, NOTE_TYPES, parseNoteLines, serializeNoteLines } from '../ui/notes-view.js';
+import {
+  createNoteRecord,
+  formatNotePlainText,
+  getNoteType,
+  moveNoteLine,
+  normalizeNoteColor,
+  NOTE_COLORS,
+  NOTE_TYPES,
+  parseNoteLines,
+  pruneUnusedAttachments,
+  serializeNoteLines,
+} from '../ui/notes-view.js';
+import { mergeAgenda } from '../ui/sync-merge.js';
 
 const baseData = () => ({
   version: 1,
@@ -133,4 +145,75 @@ test('parseNoteLines y serializeNoteLines conservan tablas Markdown junto con te
     { type: 'todo', checked: false, text: 'Estirar al terminar' },
   ]);
   assert.equal(serializeNoteLines(parsed), raw);
+});
+
+test('parseNoteLines, serializeNoteLines, moveNoteLine y formatNotePlainText gestionan imágenes movibles', () => {
+  const raw = [
+    '## Apuntes',
+    '![Esquema de red](kora-img://img_abc123)',
+    '- [ ] Repasar tema 3',
+    '![](kora-img://img_def456)',
+  ].join('\n');
+  const parsed = parseNoteLines(raw);
+  assert.deepEqual(parsed, [
+    { type: 'heading', checked: false, text: 'Apuntes' },
+    { type: 'image', id: 'img_abc123', caption: 'Esquema de red' },
+    { type: 'todo', checked: false, text: 'Repasar tema 3' },
+    { type: 'image', id: 'img_def456', caption: '' },
+  ]);
+  assert.equal(serializeNoteLines(parsed), raw);
+
+  // Mover imagen desde el índice 1 al final (índice 3)
+  moveNoteLine(parsed, 1, 3);
+  assert.deepEqual(parsed.map((l) => l.type === 'image' ? l.id : l.type), ['heading', 'todo', 'img_def456', 'img_abc123']);
+
+  // Copiar texto plano omite tokens internos y conserva pies de foto legibles
+  const plain = formatNotePlainText('Redes', parsed);
+  assert.equal(plain.includes('kora-img://'), false);
+  assert.match(plain, /\[Imagen: Esquema de red\]/);
+
+  // Limpiar adjuntos huérfanos conserva solo los referenciados
+  const sampleData = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+  const pruned = pruneUnusedAttachments(parsed, {
+    img_abc123: { dataUrl: sampleData, align: 'left', width: 'md' },
+    img_orphan: { dataUrl: sampleData, align: 'center', width: 'lg' },
+  });
+  assert.deepEqual(Object.keys(pruned), ['img_abc123']);
+  assert.equal(pruned.img_abc123.align, 'left');
+  assert.equal(pruned.img_abc123.width, 'md');
+  assert.equal(pruneUnusedAttachments([{ type: 'text', checked: false, text: 'hola' }], pruned), undefined);
+});
+
+test('normalizeAgenda, searchAgenda y mergeAgenda validan, buscan y sincronizan imágenes de notas', () => {
+  const validImg = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b0AAAAASUVORK5CYII=';
+  const normalized = normalizeAgenda({
+    ...baseData(),
+    notes: [
+      {
+        id: 'n-img',
+        title: 'Pizarra',
+        content: '![Diagrama ER](kora-img://img_1)\nResumen clase',
+        color: '#4e8f74',
+        icon: 'study',
+        updatedAt: '2026-12-24T18:00:00.000Z',
+        attachments: {
+          img_1: { dataUrl: validImg, align: 'right', width: 'sm' },
+          img_bad: { dataUrl: 'javascript:alert(1)', align: 'center', width: 'lg' },
+        },
+      },
+    ],
+  });
+  assert.equal(Object.keys(normalized.notes[0].attachments).length, 1);
+  assert.equal(normalized.notes[0].attachments.img_1.align, 'right');
+  assert.equal(normalized.notes[0].attachments.img_1.width, 'sm');
+
+  // El buscador indexa el pie de foto y nunca expone kora-img://
+  const found = searchAgenda(normalized, { query: 'diagrama', type: 'note', status: 'all' }, '2026-12-24');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].notes, 'Diagrama ER');
+
+  // La fusión PC ↔ móvil conserva las imágenes de la nota más reciente
+  const merged = mergeAgenda(baseData(), normalized);
+  assert.equal(merged.notes.length, 1);
+  assert.equal(merged.notes[0].attachments.img_1.dataUrl, validImg);
 });

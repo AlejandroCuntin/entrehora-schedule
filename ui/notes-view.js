@@ -5,6 +5,13 @@ const HEADING_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
 const BULLET_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"></line><line x1="9" y1="12" x2="20" y2="12"></line><line x1="9" y1="18" x2="20" y2="18"></line><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"></circle></svg>';
 const DIVIDER_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line></svg>';
 const TABLE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="4" x2="9" y2="20"></line><line x1="15" y1="4" x2="15" y2="20"></line></svg>';
+const IMAGE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="8.5" cy="9.5" r="1.5"></circle><polyline points="21 15 16 10 5 20"></polyline></svg>';
+const GRIP_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"></circle><circle cx="15" cy="6" r="1.7"></circle><circle cx="9" cy="12" r="1.7"></circle><circle cx="15" cy="12" r="1.7"></circle><circle cx="9" cy="18" r="1.7"></circle><circle cx="15" cy="18" r="1.7"></circle></svg>';
+const ARROW_UP_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+const ARROW_DOWN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+const ALIGN_LEFT_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="15" y2="12"></line><line x1="3" y1="18" x2="18" y2="18"></line></svg>';
+const ALIGN_CENTER_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="6" y1="12" x2="18" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>';
+const ALIGN_RIGHT_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="9" y1="12" x2="21" y2="12"></line><line x1="6" y1="18" x2="21" y2="18"></line></svg>';
 const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
 const TICK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
@@ -108,6 +115,7 @@ const TODO_LINE_RE = /^-\s*\[([ xX])\]\s?(.*)$/;
 const HEADING_LINE_RE = /^#{1,3}\s+(.*)$/;
 const BULLET_LINE_RE = /^[-*]\s+(.*)$/;
 const DIVIDER_LINE_RE = /^-{3,}$/;
+const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(kora-img:\/\/([a-zA-Z0-9_-]{1,64})\)$/;
 const TABLE_ROW_RE = /^\|.*\|$/;
 const TABLE_SEP_RE = /^\|(?:\s*:?-{2,}:?\s*\|)+$/;
 
@@ -169,6 +177,8 @@ export function parseNoteLines(content) {
     }
     const todo = TODO_LINE_RE.exec(line);
     if (todo) { result.push({ type: 'todo', checked: todo[1].toLowerCase() === 'x', text: todo[2] }); continue; }
+    const imgMatch = IMAGE_LINE_RE.exec(line.trim());
+    if (imgMatch) { result.push({ type: 'image', id: imgMatch[2], caption: imgMatch[1] }); continue; }
     if (DIVIDER_LINE_RE.test(line.trim())) { result.push({ type: 'divider', checked: false, text: '' }); continue; }
     const heading = HEADING_LINE_RE.exec(line);
     if (heading) { result.push({ type: 'heading', checked: false, text: heading[1] }); continue; }
@@ -182,6 +192,10 @@ export function parseNoteLines(content) {
 export function serializeNoteLines(lines) {
   if (!Array.isArray(lines) || !lines.length) return '';
   return lines.map((line) => {
+    if (line.type === 'image') {
+      const safeCaption = String(line.caption ?? '').replace(/[\r\n]+/g, ' ').replace(/\]/g, ')').trim();
+      return `![${safeCaption}](kora-img://${line.id})`;
+    }
     if (line.type === 'table') {
       const rows = Array.isArray(line.rows) && line.rows.length ? line.rows : [['', '']];
       const cols = Math.max(1, ...rows.map((r) => r.length));
@@ -197,6 +211,161 @@ export function serializeNoteLines(lines) {
     if (line.type === 'divider') return '---';
     return String(line.text ?? '');
   }).join('\n');
+}
+
+export function moveNoteLine(lines, fromIndex, toIndex) {
+  if (!Array.isArray(lines) || lines.length < 2) return lines;
+  const from = Math.max(0, Math.min(lines.length - 1, fromIndex));
+  const to = Math.max(0, Math.min(lines.length - 1, toIndex));
+  if (from === to) return lines;
+  const [item] = lines.splice(from, 1);
+  lines.splice(to, 0, item);
+  return lines;
+}
+
+export function pruneUnusedAttachments(lines, attachments) {
+  if (!attachments || typeof attachments !== 'object') return undefined;
+  const used = new Set();
+  for (const line of lines || []) {
+    if (line?.type === 'image' && line.id) used.add(line.id);
+  }
+  const out = {};
+  for (const id of used) {
+    const entry = attachments[id];
+    if (entry && typeof entry.dataUrl === 'string') {
+      out[id] = {
+        dataUrl: entry.dataUrl,
+        align: ['left', 'center', 'right'].includes(entry.align) ? entry.align : 'center',
+        width: ['sm', 'md', 'lg'].includes(entry.width) ? entry.width : 'lg',
+      };
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+export function formatNotePlainText(title, lines) {
+  const body = (lines || [])
+    .map((item) => {
+      if (!item) return '';
+      if (item.type === 'image') return item.caption ? `[Imagen: ${item.caption}]` : '';
+      return serializeNoteLines([item]);
+    })
+    .filter((chunk, idx, arr) => chunk !== '' || (idx > 0 && idx < arr.length - 1 && arr[idx - 1] !== ''))
+    .join('\n')
+    .trim();
+  return [String(title || '').trim(), body].filter(Boolean).join('\n\n');
+}
+
+function cloneAttachments(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const copy = {};
+  for (const [id, entry] of Object.entries(raw)) {
+    if (entry && typeof entry.dataUrl === 'string') {
+      copy[id] = {
+        dataUrl: entry.dataUrl,
+        align: ['left', 'center', 'right'].includes(entry.align) ? entry.align : 'center',
+        width: ['sm', 'md', 'lg'].includes(entry.width) ? entry.width : 'lg',
+      };
+    }
+  }
+  return copy;
+}
+
+function makeImageId() {
+  return `img_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+async function decodeImageSource(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        width: bitmap.width,
+        height: bitmap.height,
+        draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+        cleanup: () => bitmap.close?.(),
+      };
+    } catch {
+      // Fallback a HTMLImageElement
+    }
+  }
+  const objectUrl = URL.createObjectURL(file);
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height,
+      draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+      cleanup: () => URL.revokeObjectURL(objectUrl),
+    });
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('No se pudo leer la imagen.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function compressImageFile(file) {
+  const source = await decodeImageSource(file);
+  try {
+    const encodePass = (maxDim, quality) => {
+      const scale = Math.min(1, maxDim / Math.max(1, source.width, source.height));
+      const w = Math.max(1, Math.round(source.width * scale));
+      const h = Math.max(1, Math.round(source.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      source.draw(ctx, w, h);
+      let dataUrl = canvas.toDataURL('image/webp', quality);
+      if (!dataUrl.startsWith('data:image/webp')) {
+        dataUrl = canvas.toDataURL('image/jpeg', quality);
+      }
+      return dataUrl;
+    };
+
+    let dataUrl = encodePass(1280, 0.82);
+    if (dataUrl.length > 420_000) {
+      dataUrl = encodePass(960, 0.72);
+    }
+    return dataUrl;
+  } finally {
+    source.cleanup();
+  }
+}
+
+function openImageLightbox(dataUrl, caption) {
+  if (!dataUrl || typeof document === 'undefined') return;
+  let dialog = document.getElementById('noteImageLightbox');
+  if (!dialog) {
+    dialog = el('dialog', 'note-lightbox-dialog');
+    dialog.id = 'noteImageLightbox';
+    dialog.setAttribute('aria-label', 'Vista ampliada de imagen');
+    const inner = el('div', 'note-lightbox-inner');
+    const closeBtn = el('button', 'note-lightbox-close', '×');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Cerrar (Escape)';
+    closeBtn.setAttribute('aria-label', 'Cerrar vista ampliada');
+    const imgEl = el('img', 'note-lightbox-img');
+    const capEl = el('p', 'note-lightbox-caption');
+    inner.append(closeBtn, imgEl, capEl);
+    dialog.append(inner);
+    closeBtn.onclick = () => dialog.close();
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) dialog.close();
+    });
+    document.body.append(dialog);
+  }
+  const imgEl = dialog.querySelector('.note-lightbox-img');
+  const capEl = dialog.querySelector('.note-lightbox-caption');
+  imgEl.src = dataUrl;
+  imgEl.alt = caption || 'Imagen de la nota';
+  capEl.textContent = caption || '';
+  capEl.hidden = !caption;
+  if (!dialog.open) dialog.showModal();
 }
 
 const el = (tag, cls, text) => {
@@ -438,7 +607,13 @@ export function renderNotesView(container, ctx) {
     const headingBtn = makeFormatBtn(HEADING_SVG, 'Sección', 'Título de sección (también ## + espacio)');
     const bulletBtn = makeFormatBtn(BULLET_SVG, 'Lista', 'Lista con viñetas (también - + espacio)');
     const checkBtnTool = makeFormatBtn(CHECK_BOX_SVG, 'Casilla', 'Casilla de verificación (también [] + espacio)');
+    const imageBtn = makeFormatBtn(IMAGE_SVG, 'Imagen', 'Insertar imagen (también puedes pegar con Ctrl+V o arrastrar)');
     const dividerBtn = makeFormatBtn(DIVIDER_SVG, 'Separador', 'Insertar línea separadora');
+    const imageFileInput = el('input', 'note-image-file-input');
+    imageFileInput.type = 'file';
+    imageFileInput.accept = 'image/*';
+    imageFileInput.multiple = true;
+    imageFileInput.hidden = true;
 
     const tableWrapBtn = el('div', 'note-table-picker-wrap');
     const tableBtn = makeFormatBtn(TABLE_SVG, 'Tabla', 'Insertar tabla (arrastra para elegir filas y columnas)');
@@ -526,7 +701,7 @@ export function renderNotesView(container, ctx) {
     };
     tableWrapBtn.append(tableBtn, tablePicker);
 
-    formatGroup.append(headingBtn, bulletBtn, checkBtnTool, tableWrapBtn, dividerBtn);
+    formatGroup.append(headingBtn, bulletBtn, checkBtnTool, imageBtn, tableWrapBtn, dividerBtn, imageFileInput);
 
     const tools = el('div', 'note-editor-tools');
 
@@ -659,7 +834,10 @@ export function renderNotesView(container, ctx) {
     titleWrap.append(titleInput, saveStatus);
 
     let lines = parseNoteLines(activeNote.content);
+    let attachments = cloneAttachments(activeNote.attachments);
     const linesHost = el('div', 'note-lines');
+    const dropIndicator = el('div', 'note-drop-indicator');
+    dropIndicator.hidden = true;
     let focusedIndex = -1;
     let dragAnchorIdx = null;
     const selectedLines = new Set();
@@ -683,14 +861,24 @@ export function renderNotesView(container, ctx) {
     };
     window.addEventListener('mouseup', onGlobalMouseUp);
 
+    const makeSnapshot = () => ({
+      title: titleInput.value,
+      content: serializeNoteLines(lines),
+      attachments: cloneAttachments(pruneUnusedAttachments(lines, attachments)),
+    });
+
+    const sameSnapshot = (a, b) => a.title === b.title
+      && a.content === b.content
+      && JSON.stringify(a.attachments || {}) === JSON.stringify(b.attachments || {});
+
     const noteUndo = [];
     const noteRedo = [];
-    let lastCommitted = { title: titleInput.value, content: serializeNoteLines(lines) };
+    let lastCommitted = makeSnapshot();
     let lastTypingPush = 0;
 
     const recordUndoSnapshot = ({ typing = false } = {}) => {
-      const current = { title: titleInput.value, content: serializeNoteLines(lines) };
-      if (current.title === lastCommitted.title && current.content === lastCommitted.content) return;
+      const current = makeSnapshot();
+      if (sameSnapshot(current, lastCommitted)) return;
       const nowMs = Date.now();
       if (!typing || nowMs - lastTypingPush > 600) {
         noteUndo.push(lastCommitted);
@@ -706,7 +894,11 @@ export function renderNotesView(container, ctx) {
     const persistLines = (immediate = false) => {
       recordUndoSnapshot({ typing: !immediate });
       saveStatus.textContent = 'Guardando…';
-      onUpdateNote?.(activeNote.id, { content: serializeNoteLines(lines) }, {
+      const cleanedAttachments = pruneUnusedAttachments(lines, attachments);
+      onUpdateNote?.(activeNote.id, {
+        content: serializeNoteLines(lines),
+        attachments: cleanedAttachments,
+      }, {
         immediate,
         onSaved: () => { saveStatus.textContent = 'Guardado automáticamente'; },
       });
@@ -715,9 +907,19 @@ export function renderNotesView(container, ctx) {
     const applyHistorySnapshot = (snap, label) => {
       titleInput.value = snap.title;
       lines = parseNoteLines(snap.content);
-      lastCommitted = { ...snap };
+      attachments = cloneAttachments(snap.attachments);
+      lastCommitted = {
+        title: snap.title,
+        content: snap.content,
+        attachments: cloneAttachments(snap.attachments),
+      };
       lastTypingPush = 0;
-      onUpdateNote?.(activeNote.id, { title: snap.title, content: snap.content }, { immediate: true });
+      const cleanedAttachments = pruneUnusedAttachments(lines, attachments);
+      onUpdateNote?.(activeNote.id, {
+        title: snap.title,
+        content: snap.content,
+        attachments: cleanedAttachments,
+      }, { immediate: true });
       renderLines(Math.min(Math.max(0, focusedIndex), Math.max(0, lines.length - 1)), 'end');
       saveStatus.textContent = label;
       setTimeout(() => {
@@ -754,6 +956,7 @@ export function renderNotesView(container, ctx) {
               const item = lines[i];
               if (!item) return '';
               if (item.type === 'table') return serializeNoteLines([item]);
+              if (item.type === 'image') return item.caption ? `[Imagen: ${item.caption}]` : '';
               if (item.type === 'divider') return '---';
               return item.text ?? '';
             }).join('\n');
@@ -784,7 +987,7 @@ export function renderNotesView(container, ctx) {
         ev.stopPropagation();
         clearMultiSelection();
         const prev = noteUndo.pop();
-        noteRedo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
+        noteRedo.push(makeSnapshot());
         applyHistorySnapshot(prev, 'Deshecho');
       } else if (key === 'y' || (key === 'z' && ev.shiftKey)) {
         if (!noteRedo.length) return;
@@ -792,18 +995,31 @@ export function renderNotesView(container, ctx) {
         ev.stopPropagation();
         clearMultiSelection();
         const next = noteRedo.pop();
-        noteUndo.push({ title: titleInput.value, content: serializeNoteLines(lines) });
+        noteUndo.push(makeSnapshot());
         applyHistorySnapshot(next, 'Rehecho');
       }
     };
+    const onGlobalPaste = (ev) => {
+      if (container.hidden || !wrap.isConnected || document.querySelector('dialog[open]')) return;
+      const items = [...(ev.clipboardData?.items || [])];
+      const imageFiles = items
+        .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+        .map((item) => item.getAsFile())
+        .filter(Boolean);
+      if (!imageFiles.length) return;
+      ev.preventDefault();
+      void insertImageFiles(imageFiles);
+    };
     window.addEventListener('keydown', onNoteKeydown, true);
+    window.addEventListener('paste', onGlobalPaste);
     container._noteUndoCleanup = () => {
       window.removeEventListener('keydown', onNoteKeydown, true);
+      window.removeEventListener('paste', onGlobalPaste);
       window.removeEventListener('mouseup', onGlobalMouseUp);
     };
 
     copyBtn.onclick = async () => {
-      const textToCopy = [titleInput.value.trim(), serializeNoteLines(lines)].filter(Boolean).join('\n\n');
+      const textToCopy = formatNotePlainText(titleInput.value, lines);
       try {
         await navigator.clipboard.writeText(textToCopy);
         copyBtn.innerHTML = TICK_SVG;
@@ -819,7 +1035,8 @@ export function renderNotesView(container, ctx) {
 
     const focusLine = (index, caret = 'end') => {
       let targetIdx = index;
-      while (targetIdx >= 0 && targetIdx < lines.length && (lines[targetIdx].type === 'divider' || lines[targetIdx].type === 'table')) {
+      while (targetIdx >= 0 && targetIdx < lines.length
+        && (lines[targetIdx].type === 'divider' || lines[targetIdx].type === 'table' || lines[targetIdx].type === 'image')) {
         targetIdx += index < focusedIndex ? -1 : 1;
       }
       const target = linesHost.children[targetIdx]?.querySelector('.note-line-input');
@@ -829,11 +1046,328 @@ export function renderNotesView(container, ctx) {
       target.setSelectionRange(pos, pos);
     };
 
+    const computeDropSlot = (clientY) => {
+      const children = [...linesHost.children];
+      if (!children.length) return { slot: 0, y: 0 };
+      const hostRect = linesHost.getBoundingClientRect();
+      for (let i = 0; i < children.length; i += 1) {
+        const rect = children[i].getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        if (clientY < mid) {
+          return { slot: i, y: rect.top - hostRect.top - 2 };
+        }
+      }
+      const lastRect = children[children.length - 1].getBoundingClientRect();
+      return { slot: children.length, y: lastRect.bottom - hostRect.top + 2 };
+    };
+
+    const startImageDrag = (ev, fromIdx, blockEl, { requireThreshold = false } = {}) => {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const pointerId = ev.pointerId;
+      let dragging = !requireThreshold;
+      let currentSlot = fromIdx;
+      let didDrag = false;
+      let scrollRaf = 0;
+      let lastClientY = startY;
+
+      const scrollHost = wrap.closest('.view-pane') || container;
+
+      const updateIndicator = (clientY) => {
+        const { slot, y } = computeDropSlot(clientY);
+        currentSlot = slot;
+        dropIndicator.hidden = false;
+        dropIndicator.style.top = `${Math.max(-2, y)}px`;
+      };
+
+      const stepAutoScroll = () => {
+        if (!dragging) return;
+        const rect = scrollHost.getBoundingClientRect();
+        const edge = 64;
+        if (lastClientY < rect.top + edge) {
+          scrollHost.scrollTop -= Math.max(4, Math.round((rect.top + edge - lastClientY) / 4));
+          updateIndicator(lastClientY);
+        } else if (lastClientY > rect.bottom - edge) {
+          scrollHost.scrollTop += Math.max(4, Math.round((lastClientY - (rect.bottom - edge)) / 4));
+          updateIndicator(lastClientY);
+        }
+        scrollRaf = requestAnimationFrame(stepAutoScroll);
+      };
+
+      const beginDrag = () => {
+        dragging = true;
+        didDrag = true;
+        blockEl.classList.add('is-dragging');
+        linesHost.classList.add('is-reordering-image');
+        window.getSelection()?.removeAllRanges();
+        updateIndicator(lastClientY);
+        scrollRaf = requestAnimationFrame(stepAutoScroll);
+      };
+
+      if (dragging) {
+        ev.preventDefault();
+        beginDrag();
+      }
+
+      const onMove = (moveEv) => {
+        if (moveEv.pointerId !== pointerId) return;
+        lastClientY = moveEv.clientY;
+        if (!dragging) {
+          if (Math.hypot(moveEv.clientX - startX, moveEv.clientY - startY) < 7) return;
+          beginDrag();
+        }
+        moveEv.preventDefault();
+        updateIndicator(moveEv.clientY);
+      };
+
+      const cleanup = (commit) => {
+        cancelAnimationFrame(scrollRaf);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        window.removeEventListener('keydown', onEsc, true);
+        blockEl.classList.remove('is-dragging');
+        linesHost.classList.remove('is-reordering-image');
+        dropIndicator.hidden = true;
+        if (commit && dragging) {
+          let targetIdx = currentSlot;
+          if (targetIdx > fromIdx) targetIdx -= 1;
+          targetIdx = Math.max(0, Math.min(lines.length - 1, targetIdx));
+          if (targetIdx !== fromIdx) {
+            moveNoteLine(lines, fromIdx, targetIdx);
+            persistLines(true);
+            renderLines(null);
+            saveStatus.textContent = 'Imagen movida';
+            setTimeout(() => {
+              if (saveStatus.textContent === 'Imagen movida') saveStatus.textContent = 'Guardado automáticamente';
+            }, 1300);
+          }
+        }
+        if (didDrag) {
+          blockEl.dataset.justDragged = '1';
+          setTimeout(() => { delete blockEl.dataset.justDragged; }, 120);
+        }
+      };
+
+      const onUp = (upEv) => {
+        if (upEv.pointerId !== pointerId) return;
+        cleanup(true);
+      };
+      const onCancel = (cEv) => {
+        if (cEv.pointerId !== pointerId) return;
+        cleanup(false);
+      };
+      const onEsc = (kEv) => {
+        if (kEv.key !== 'Escape') return;
+        kEv.preventDefault();
+        cleanup(false);
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+      window.addEventListener('keydown', onEsc, true);
+    };
+
+    async function insertImageFiles(fileList, explicitIndex = null) {
+      const files = [...(fileList || [])].filter((f) => f && (f.type?.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')));
+      if (!files.length) return;
+      saveStatus.textContent = files.length > 1 ? 'Procesando imágenes…' : 'Procesando imagen…';
+      const newBlocks = [];
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageFile(file);
+          const id = makeImageId();
+          attachments[id] = { dataUrl, align: 'center', width: 'lg' };
+          newBlocks.push({ type: 'image', id, caption: '' });
+        } catch {
+          saveStatus.textContent = 'No se pudo procesar una imagen';
+        }
+      }
+      if (!newBlocks.length) return;
+      let insertAt = explicitIndex != null
+        ? Math.max(0, Math.min(lines.length, explicitIndex))
+        : (focusedIndex >= 0 && focusedIndex < lines.length ? focusedIndex + 1 : lines.length);
+      const cur = explicitIndex == null ? lines[focusedIndex] : null;
+      if (cur && cur.type === 'text' && !cur.text.trim()) {
+        lines.splice(focusedIndex, 1, ...newBlocks, { type: 'text', checked: false, text: '' });
+        insertAt = focusedIndex;
+      } else {
+        lines.splice(insertAt, 0, ...newBlocks, { type: 'text', checked: false, text: '' });
+      }
+      topBar.classList.remove('is-tools-open');
+      mobileOptsBtn.setAttribute('aria-expanded', 'false');
+      persistLines(true);
+      renderLines(null);
+      requestAnimationFrame(() => {
+        linesHost.children[insertAt]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+    }
+
     const renderLines = (focusIdx = null, caret = 'end', focusTableCell = null) => {
       if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
       linesHost.replaceChildren();
 
       lines.forEach((line, idx) => {
+        if (line.type === 'image') {
+          const att = attachments[line.id];
+          const align = ['left', 'center', 'right'].includes(att?.align) ? att.align : 'center';
+          const width = ['sm', 'md', 'lg'].includes(att?.width) ? att.width : 'lg';
+
+          const block = el('figure', `note-image-block is-align-${align} is-width-${width}`);
+          block.tabIndex = -1;
+          block.dataset.imageId = line.id;
+
+          const card = el('div', 'note-image-card');
+
+          const bar = el('div', 'note-image-bar');
+          const gripBtn = el('button', 'note-image-drag-handle');
+          gripBtn.type = 'button';
+          gripBtn.title = 'Arrastra para mover la imagen a cualquier parte de la nota';
+          gripBtn.setAttribute('aria-label', 'Arrastrar para mover la imagen');
+          gripBtn.innerHTML = `${GRIP_SVG}<span>Mover</span>`;
+          gripBtn.addEventListener('pointerdown', (ev) => {
+            ev.stopPropagation();
+            startImageDrag(ev, idx, block, { requireThreshold: false });
+          });
+
+          const moveGroup = el('div', 'note-image-ctrl-group');
+          const upBtn = el('button', 'note-image-ctrl-btn');
+          upBtn.type = 'button';
+          upBtn.title = 'Subir imagen';
+          upBtn.setAttribute('aria-label', 'Subir imagen');
+          upBtn.innerHTML = ARROW_UP_SVG;
+          upBtn.disabled = idx === 0;
+          upBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            if (idx <= 0) return;
+            moveNoteLine(lines, idx, idx - 1);
+            persistLines(true);
+            renderLines(null);
+          };
+
+          const downBtn = el('button', 'note-image-ctrl-btn');
+          downBtn.type = 'button';
+          downBtn.title = 'Bajar imagen';
+          downBtn.setAttribute('aria-label', 'Bajar imagen');
+          downBtn.innerHTML = ARROW_DOWN_SVG;
+          downBtn.disabled = idx >= lines.length - 1;
+          downBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            if (idx >= lines.length - 1) return;
+            moveNoteLine(lines, idx, idx + 1);
+            persistLines(true);
+            renderLines(null);
+          };
+          moveGroup.append(upBtn, downBtn);
+
+          const alignGroup = el('div', 'note-image-ctrl-group');
+          for (const [val, svg, lbl] of [
+            ['left', ALIGN_LEFT_SVG, 'Alinear a la izquierda'],
+            ['center', ALIGN_CENTER_SVG, 'Centrar imagen'],
+            ['right', ALIGN_RIGHT_SVG, 'Alinear a la derecha'],
+          ]) {
+            const btn = el('button', `note-image-ctrl-btn${align === val ? ' is-active' : ''}`);
+            btn.type = 'button';
+            btn.title = lbl;
+            btn.setAttribute('aria-label', lbl);
+            btn.setAttribute('aria-pressed', String(align === val));
+            btn.innerHTML = svg;
+            btn.onclick = (ev) => {
+              ev.stopPropagation();
+              if (!att || att.align === val) return;
+              att.align = val;
+              persistLines(true);
+              renderLines(null);
+            };
+            alignGroup.append(btn);
+          }
+
+          const sizeGroup = el('div', 'note-image-ctrl-group');
+          for (const [val, text, lbl] of [
+            ['sm', 'P', 'Tamaño pequeño'],
+            ['md', 'M', 'Tamaño mediano'],
+            ['lg', 'G', 'Tamaño grande'],
+          ]) {
+            const btn = el('button', `note-image-ctrl-btn note-image-size-btn${width === val ? ' is-active' : ''}`, text);
+            btn.type = 'button';
+            btn.title = lbl;
+            btn.setAttribute('aria-label', lbl);
+            btn.setAttribute('aria-pressed', String(width === val));
+            btn.onclick = (ev) => {
+              ev.stopPropagation();
+              if (!att || att.width === val) return;
+              att.width = val;
+              persistLines(true);
+              renderLines(null);
+            };
+            sizeGroup.append(btn);
+          }
+
+          const rmBtn = el('button', 'note-image-ctrl-btn note-image-rm-btn');
+          rmBtn.type = 'button';
+          rmBtn.title = 'Eliminar imagen';
+          rmBtn.setAttribute('aria-label', 'Eliminar imagen');
+          rmBtn.innerHTML = TRASH_SVG;
+          rmBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            lines.splice(idx, 1);
+            if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
+            persistLines(true);
+            renderLines(Math.max(0, idx - 1), 'end');
+          };
+
+          bar.append(gripBtn, moveGroup, alignGroup, sizeGroup, rmBtn);
+
+          const mediaWrap = el('div', 'note-image-media');
+          if (att?.dataUrl) {
+            const img = el('img', 'note-image-img');
+            img.src = att.dataUrl;
+            img.alt = line.caption || 'Imagen de la nota';
+            img.loading = 'lazy';
+            img.draggable = false;
+            img.addEventListener('pointerdown', (ev) => {
+              if (ev.pointerType === 'mouse' && ev.button === 0) {
+                startImageDrag(ev, idx, block, { requireThreshold: true });
+              }
+            });
+            img.onclick = (ev) => {
+              ev.stopPropagation();
+              if (block.dataset.justDragged) return;
+              openImageLightbox(att.dataUrl, line.caption);
+            };
+            mediaWrap.append(img);
+          } else {
+            mediaWrap.append(el('div', 'note-image-missing', 'Imagen no disponible'));
+          }
+
+          const capInput = el('input', 'note-image-caption');
+          capInput.type = 'text';
+          capInput.value = line.caption || '';
+          capInput.placeholder = 'Añadir pie de foto…';
+          capInput.setAttribute('aria-label', 'Pie de foto');
+          capInput.onfocus = () => { focusedIndex = idx; };
+          capInput.oninput = () => {
+            line.caption = capInput.value;
+            persistLines(false);
+          };
+          capInput.onblur = () => persistLines(true);
+          capInput.onkeydown = (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              lines.splice(idx + 1, 0, { type: 'text', checked: false, text: '' });
+              persistLines(true);
+              renderLines(idx + 1, 0);
+            }
+          };
+
+          card.append(bar, mediaWrap, capInput);
+          block.append(card);
+          linesHost.append(block);
+          return;
+        }
+
         if (line.type === 'table') {
           const tableCard = el('div', 'note-table-wrap');
           const tableEl = el('table', 'note-table');
@@ -1055,7 +1589,7 @@ export function renderNotesView(container, ctx) {
           const middle = parsed.slice(1);
           if (middle.length) {
             const lastAdded = middle[middle.length - 1];
-            if (lastAdded.type !== 'divider') lastAdded.text += after;
+            if (lastAdded.type !== 'divider' && lastAdded.type !== 'table' && lastAdded.type !== 'image') lastAdded.text += after;
             else if (after) middle.push({ type: 'text', checked: false, text: after });
             lines.splice(idx + 1, 0, ...middle);
           } else {
@@ -1102,6 +1636,10 @@ export function renderNotesView(container, ctx) {
                 lines.splice(idx - 1, 1);
                 persistLines(true);
                 renderLines(idx - 1, 0);
+                return;
+              }
+              if (lines[idx - 1].type === 'image') {
+                linesHost.children[idx - 1]?.focus();
                 return;
               }
               if (lines[idx - 1].type === 'table') {
@@ -1171,7 +1709,7 @@ export function renderNotesView(container, ctx) {
         let changed = false;
         for (const i of idxs) {
           const item = lines[i];
-          if (!item || item.type === 'divider' || item.type === 'table') continue;
+          if (!item || item.type === 'divider' || item.type === 'table' || item.type === 'image') continue;
           item.type = targetType;
           item.checked = false;
           changed = true;
@@ -1183,7 +1721,7 @@ export function renderNotesView(container, ctx) {
         }
         return;
       }
-      if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider' && lines[focusedIndex].type !== 'table') {
+      if (focusedIndex >= 0 && focusedIndex < lines.length && lines[focusedIndex].type !== 'divider' && lines[focusedIndex].type !== 'table' && lines[focusedIndex].type !== 'image') {
         const cur = lines[focusedIndex];
         if (cur.type === targetType) {
           if (targetType === 'heading') {
@@ -1219,6 +1757,16 @@ export function renderNotesView(container, ctx) {
     headingBtn.onclick = () => applyLineType('heading');
     bulletBtn.onclick = () => applyLineType('bullet');
     checkBtnTool.onclick = () => applyLineType('todo');
+    imageBtn.onclick = () => {
+      imageFileInput.value = '';
+      imageFileInput.click();
+    };
+    imageFileInput.onchange = () => {
+      if (imageFileInput.files?.length) {
+        void insertImageFiles(imageFileInput.files);
+      }
+      imageFileInput.value = '';
+    };
     dividerBtn.onclick = () => {
       const insertAt = focusedIndex >= 0 && focusedIndex < lines.length ? focusedIndex + 1 : lines.length;
       lines.splice(insertAt, 0, { type: 'divider', checked: false, text: '' }, { type: 'text', checked: false, text: '' });
@@ -1226,19 +1774,66 @@ export function renderNotesView(container, ctx) {
       renderLines(insertAt + 1, 0);
     };
 
+    let fileDragDepth = 0;
+    const hasDraggedFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes('Files');
+    canvas.addEventListener('dragenter', (ev) => {
+      if (!hasDraggedFiles(ev)) return;
+      ev.preventDefault();
+      fileDragDepth += 1;
+      canvas.classList.add('is-file-drop');
+    });
+    canvas.addEventListener('dragover', (ev) => {
+      if (!hasDraggedFiles(ev)) return;
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
+      const { y } = computeDropSlot(ev.clientY);
+      dropIndicator.hidden = false;
+      dropIndicator.style.top = `${Math.max(-2, y)}px`;
+    });
+    canvas.addEventListener('dragleave', (ev) => {
+      if (!hasDraggedFiles(ev)) return;
+      fileDragDepth = Math.max(0, fileDragDepth - 1);
+      if (fileDragDepth === 0) {
+        canvas.classList.remove('is-file-drop');
+        dropIndicator.hidden = true;
+      }
+    });
+    canvas.addEventListener('drop', (ev) => {
+      if (!hasDraggedFiles(ev)) return;
+      ev.preventDefault();
+      fileDragDepth = 0;
+      canvas.classList.remove('is-file-drop');
+      dropIndicator.hidden = true;
+      const droppedFiles = ev.dataTransfer?.files;
+      if (droppedFiles?.length) {
+        const { slot } = computeDropSlot(ev.clientY);
+        void insertImageFiles(droppedFiles, slot);
+      }
+    });
+
+    const linesStage = el('div', 'note-lines-stage');
+    linesStage.append(linesHost, dropIndicator);
+
     let canvasMouseDownEmpty = false;
     canvas.onmousedown = (ev) => {
-      canvasMouseDownEmpty = ev.target === canvas || ev.target === linesHost;
+      canvasMouseDownEmpty = ev.target === canvas || ev.target === linesHost || ev.target === linesStage;
       if (canvasMouseDownEmpty) clearMultiSelection();
     };
     canvas.onclick = (ev) => {
-      if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost)) {
-        focusLine(lines.length - 1, 'end');
+      if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost || ev.target === linesStage)) {
+        const tail = lines[lines.length - 1];
+        if (tail && (tail.type === 'image' || tail.type === 'table' || tail.type === 'divider')) {
+          lines.push({ type: 'text', checked: false, text: '' });
+          persistLines(true);
+          renderLines(lines.length - 1, 0);
+        } else {
+          focusLine(lines.length - 1, 'end');
+        }
       }
       canvasMouseDownEmpty = false;
     };
 
-    canvas.append(titleWrap, linesHost);
+    canvas.append(titleWrap, linesStage);
     wrap.append(topBar, canvas);
     container.replaceChildren(wrap);
 
