@@ -84,7 +84,10 @@ export function normalizeAgenda(data) {
         const x = typeof att.x === 'number' && Number.isFinite(att.x)
           ? Math.max(0, Math.min(100, Math.round(att.x * 10) / 10))
           : fallbackX;
-        cleanAttachments[attId] = { dataUrl, x };
+        const y = typeof att.y === 'number' && Number.isFinite(att.y)
+          ? Math.max(0, Math.min(1200, Math.round(att.y)))
+          : 0;
+        cleanAttachments[attId] = { dataUrl, x, y };
       }
       if (Object.keys(cleanAttachments).length) normalizedNote.attachments = cleanAttachments;
     }

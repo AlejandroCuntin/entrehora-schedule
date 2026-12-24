@@ -8261,7 +8261,7 @@ select.settings-select:not(.block-category-select)::picker-icon {
 }
 
 .note-image-block {
-  margin: 8px 0;
+  margin: calc(8px + var(--img-y, 0px)) 0 8px;
   display: flex;
   align-items: flex-start;
   width: 100%;

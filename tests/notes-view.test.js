@@ -172,16 +172,18 @@ test('parseNoteLines, serializeNoteLines, moveNoteLine y formatNotePlainText ges
   assert.equal(plain.includes('kora-img://'), false);
   assert.match(plain, /\[Imagen: Esquema de red\]/);
 
-  // Limpiar adjuntos huérfanos conserva solo los referenciados y su posición horizontal libre x (0..100)
+  // Limpiar adjuntos huérfanos conserva solo los referenciados y su posición libre 2D (x, y)
   const sampleData = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
   const pruned = pruneUnusedAttachments(parsed, {
-    img_abc123: { dataUrl: sampleData, x: 64.5 },
+    img_abc123: { dataUrl: sampleData, x: 64.5, y: 128 },
     img_def456: { dataUrl: sampleData, align: 'right' },
-    img_orphan: { dataUrl: sampleData, x: 20 },
+    img_orphan: { dataUrl: sampleData, x: 20, y: 40 },
   });
   assert.deepEqual(Object.keys(pruned).sort(), ['img_abc123', 'img_def456']);
   assert.equal(pruned.img_abc123.x, 64.5);
+  assert.equal(pruned.img_abc123.y, 128);
   assert.equal(pruned.img_def456.x, 100);
+  assert.equal(pruned.img_def456.y, 0);
   assert.equal(pruneUnusedAttachments([{ type: 'text', checked: false, text: 'hola' }], pruned), undefined);
 });
 
@@ -198,7 +200,7 @@ test('normalizeAgenda, searchAgenda y mergeAgenda validan, buscan y sincronizan 
         icon: 'study',
         updatedAt: '2026-12-24T18:00:00.000Z',
         attachments: {
-          img_1: { dataUrl: validImg, x: 37.5 },
+          img_1: { dataUrl: validImg, x: 37.5, y: 96 },
           img_bad: { dataUrl: 'javascript:alert(1)', x: 50 },
         },
       },
@@ -206,6 +208,7 @@ test('normalizeAgenda, searchAgenda y mergeAgenda validan, buscan y sincronizan 
   });
   assert.equal(Object.keys(normalized.notes[0].attachments).length, 1);
   assert.equal(normalized.notes[0].attachments.img_1.x, 37.5);
+  assert.equal(normalized.notes[0].attachments.img_1.y, 96);
 
   // El buscador indexa el pie de foto y nunca expone kora-img://
   const found = searchAgenda(normalized, { query: 'diagrama', type: 'note', status: 'all' }, '2026-12-24');

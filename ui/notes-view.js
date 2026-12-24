@@ -226,6 +226,13 @@ function normalizeImageX(entry) {
   return 0;
 }
 
+function normalizeImageY(entry) {
+  if (typeof entry?.y === 'number' && Number.isFinite(entry.y)) {
+    return Math.max(0, Math.min(1200, Math.round(entry.y)));
+  }
+  return 0;
+}
+
 export function pruneUnusedAttachments(lines, attachments) {
   if (!attachments || typeof attachments !== 'object') return undefined;
   const used = new Set();
@@ -239,6 +246,7 @@ export function pruneUnusedAttachments(lines, attachments) {
       out[id] = {
         dataUrl: entry.dataUrl,
         x: normalizeImageX(entry),
+        y: normalizeImageY(entry),
       };
     }
   }
@@ -266,6 +274,7 @@ function cloneAttachments(raw) {
       copy[id] = {
         dataUrl: entry.dataUrl,
         x: normalizeImageX(entry),
+        y: normalizeImageY(entry),
       };
     }
   }
@@ -1114,54 +1123,134 @@ export function renderNotesView(container, ctx) {
       const startX = ev.clientX;
       const startY = ev.clientY;
       const pointerId = ev.pointerId;
-      const hostRect = linesHost.getBoundingClientRect();
-      const imgRect = imgEl.getBoundingClientRect();
-      const initialLeft = Math.max(0, imgRect.left - hostRect.left);
-      const slack = Math.max(0, hostRect.width - imgRect.width);
+      const hostRectStart = linesHost.getBoundingClientRect();
+      const imgRectStart = imgEl.getBoundingClientRect();
+      const zoomScale = linesHost.offsetWidth > 0 ? (hostRectStart.width / linesHost.offsetWidth) : 1;
+      const initialLeft = Math.max(0, imgRectStart.left - hostRectStart.left);
+      const initialTop = imgRectStart.top - hostRectStart.top;
+      const slack = Math.max(0, hostRectStart.width - imgRectStart.width);
       const att = attachments[lines[fromIdx]?.id];
       const prevX = normalizeImageX(att);
+      const prevY = normalizeImageY(att);
       let nextX = prevX;
+      let nextY = prevY;
+      let targetSlot = fromIdx;
 
       let dragging = !requireThreshold;
-      let currentSlot = fromIdx;
       let didDrag = false;
       let scrollRaf = 0;
       let lastClientX = startX;
       let lastClientY = startY;
 
-      const scrollHost = wrap.closest('.view-pane') || container;
-      const startScrollTop = scrollHost.scrollTop || 0;
+      const findScrollParent = (node) => {
+        let cur = node?.parentElement;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const oy = getComputedStyle(cur).overflowY;
+          if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight) return cur;
+          cur = cur.parentElement;
+        }
+        return wrap.closest('#organizeView') || wrap.closest('.view-pane') || document.scrollingElement || container;
+      };
+      const scrollHost = findScrollParent(linesHost);
+
+      const computeVerticalPlacement = (desiredTop, rawDy) => {
+        const curHostRect = linesHost.getBoundingClientRect();
+        const hostCs = getComputedStyle(linesHost);
+        const gap = (parseFloat(hostCs.rowGap) || parseFloat(hostCs.gap) || 6) * zoomScale;
+        const padTop = (parseFloat(hostCs.paddingTop) || 4) * zoomScale;
+        const blockRect = blockEl.getBoundingClientRect();
+        const blockCs = getComputedStyle(blockEl);
+        const blockOccupied = blockRect.height
+          + ((parseFloat(blockCs.marginTop) || 0) + (parseFloat(blockCs.marginBottom) || 0)) * zoomScale
+          + gap;
+
+        const children = [...linesHost.children];
+        const others = [];
+        for (let i = 0; i < children.length; i += 1) {
+          if (i === fromIdx) continue;
+          const r = children[i].getBoundingClientRect();
+          const cs = getComputedStyle(children[i]);
+          const mBottom = (parseFloat(cs.marginBottom) || 0) * zoomScale;
+          const rawTop = r.top - curHostRect.top;
+          const trueTop = i > fromIdx ? rawTop - blockOccupied : rawTop;
+          const lineObj = lines[i];
+          const isEmptyText = Boolean(lineObj && lineObj.type === 'text' && !String(lineObj.text || '').trim());
+          others.push({
+            origIdx: i,
+            rawTop,
+            rawBottom: r.bottom - curHostRect.top,
+            trueTop,
+            trueMid: trueTop + r.height / 2,
+            trueBottom: trueTop + r.height + mBottom,
+            isEmptyText,
+          });
+        }
+
+        if (Math.abs(rawDy) < 12 * zoomScale) {
+          return { slot: fromIdx, y: prevY, indicatorY: null };
+        }
+
+        let slot = 0;
+        for (let k = 0; k < others.length; k += 1) {
+          if (desiredTop > others[k].trueMid) slot = k + 1;
+          else break;
+        }
+
+        const naturalTop = slot === 0
+          ? padTop + 8 * zoomScale
+          : others[slot - 1].trueBottom + gap + 8 * zoomScale;
+        const rawOffsetCss = (desiredTop - naturalTop) / zoomScale;
+        const hasRealLineBelow = slot < others.length && !others[slot].isEmptyText;
+        const snapDeadband = hasRealLineBelow ? 12 : 4;
+        const computedY = rawOffsetCss <= snapDeadband
+          ? 0
+          : Math.max(0, Math.min(1200, Math.round(rawOffsetCss)));
+
+        let indicatorY = null;
+        if (hasRealLineBelow && computedY === 0 && slot !== fromIdx) {
+          indicatorY = slot === 0
+            ? others[0].rawTop - 3
+            : others[slot - 1].rawBottom + 3;
+        }
+        return { slot, y: computedY, indicatorY };
+      };
 
       const updateDragVisuals = (clientX, clientY) => {
+        const curHostRect = linesHost.getBoundingClientRect();
+        const scrollDelta = hostRectStart.top - curHostRect.top;
         const rawDx = clientX - startX;
         const clampedLeft = Math.max(0, Math.min(slack, initialLeft + rawDx));
-        const dx = clampedLeft - initialLeft;
+        const dxCss = (clampedLeft - initialLeft) / zoomScale;
         nextX = slack > 1 ? Math.round((clampedLeft / slack) * 1000) / 10 : prevX;
-        const dy = (clientY - startY) + ((scrollHost.scrollTop || 0) - startScrollTop);
-        imgEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
 
-        const { slot, y } = computeDropSlot(clientY);
-        currentSlot = slot;
-        const children = [...linesHost.children];
-        const lastRect = children.length ? children[children.length - 1].getBoundingClientRect() : null;
-        const curHostRect = linesHost.getBoundingClientRect();
-        dropIndicator.hidden = false;
-        if (lastRect && clientY > lastRect.bottom + 36) {
-          dropIndicator.style.top = `${Math.max(-2, clientY - curHostRect.top)}px`;
+        const rawDy = (clientY - startY) + scrollDelta;
+        const minTop = 4 * zoomScale;
+        const clampedTop = Math.max(minTop, initialTop + rawDy);
+        const dyCss = (clampedTop - initialTop) / zoomScale;
+        imgEl.style.transform = `translate3d(${dxCss}px, ${dyCss}px, 0)`;
+
+        const placement = computeVerticalPlacement(clampedTop, rawDy);
+        targetSlot = placement.slot;
+        nextY = placement.y;
+        if (placement.indicatorY != null) {
+          dropIndicator.hidden = false;
+          dropIndicator.style.top = `${Math.max(-2, placement.indicatorY / zoomScale)}px`;
         } else {
-          dropIndicator.style.top = `${Math.max(-2, y)}px`;
+          dropIndicator.hidden = true;
         }
       };
 
       const stepAutoScroll = () => {
         if (!dragging) return;
-        const rect = scrollHost.getBoundingClientRect();
+        const isDocScroll = scrollHost === document.scrollingElement || scrollHost === document.documentElement || scrollHost === document.body;
+        const topBound = isDocScroll ? 0 : scrollHost.getBoundingClientRect().top;
+        const bottomBound = isDocScroll ? window.innerHeight : scrollHost.getBoundingClientRect().bottom;
         const edge = 64;
-        if (lastClientY < rect.top + edge) {
-          scrollHost.scrollTop -= Math.max(4, Math.round((rect.top + edge - lastClientY) / 4));
+        if (lastClientY < topBound + edge) {
+          scrollHost.scrollTop -= Math.max(4, Math.round((topBound + edge - lastClientY) / 4));
           updateDragVisuals(lastClientX, lastClientY);
-        } else if (lastClientY > rect.bottom - edge) {
-          scrollHost.scrollTop += Math.max(4, Math.round((lastClientY - (rect.bottom - edge)) / 4));
+        } else if (lastClientY > bottomBound - edge) {
+          scrollHost.scrollTop += Math.max(4, Math.round((lastClientY - (bottomBound - edge)) / 4));
           updateDragVisuals(lastClientX, lastClientY);
         }
         scrollRaf = requestAnimationFrame(stepAutoScroll);
@@ -1187,7 +1276,7 @@ export function renderNotesView(container, ctx) {
         lastClientX = moveEv.clientX;
         lastClientY = moveEv.clientY;
         if (!dragging) {
-          if (Math.hypot(moveEv.clientX - startX, moveEv.clientY - startY) < 5) return;
+          if (Math.hypot(moveEv.clientX - startX, moveEv.clientY - startY) < 4) return;
           beginDrag();
         }
         moveEv.preventDefault();
@@ -1205,38 +1294,20 @@ export function renderNotesView(container, ctx) {
         linesHost.classList.remove('is-reordering-image');
         dropIndicator.hidden = true;
         if (commit && dragging) {
-          const children = [...linesHost.children];
-          const lastRect = children.length ? children[children.length - 1].getBoundingClientRect() : null;
-          const extraBlankLines = (lastRect && lastClientY > lastRect.bottom + 36)
-            ? Math.min(12, Math.max(0, Math.round((lastClientY - lastRect.bottom) / 30)))
-            : 0;
+          const targetIdx = Math.max(0, Math.min(lines.length - 1, targetSlot));
+          const movedSlot = targetIdx !== fromIdx;
+          const movedX = Math.abs(nextX - prevX) >= 0.2;
+          const movedY = Math.abs(nextY - prevY) >= 1;
 
-          if (att) att.x = nextX;
-          let verticalChanged = false;
-
-          if (extraBlankLines > 0) {
-            const [moved] = lines.splice(fromIdx, 1);
-            for (let k = 0; k < extraBlankLines; k += 1) {
-              lines.push({ type: 'text', checked: false, text: '' });
-            }
-            lines.push(moved, { type: 'text', checked: false, text: '' });
-            verticalChanged = true;
-          } else {
-            let targetIdx = currentSlot;
-            if (targetIdx > fromIdx) targetIdx -= 1;
-            targetIdx = Math.max(0, Math.min(lines.length - 1, targetIdx));
-            if (targetIdx !== fromIdx) {
-              moveNoteLine(lines, fromIdx, targetIdx);
-              while (lines.length > 2
-                && lines[lines.length - 1].type === 'text' && !lines[lines.length - 1].text.trim()
-                && lines[lines.length - 2].type === 'text' && !lines[lines.length - 2].text.trim()) {
-                lines.pop();
-              }
-              verticalChanged = true;
-            }
+          if (att) {
+            att.x = nextX;
+            att.y = nextY;
+          }
+          if (movedSlot) {
+            moveNoteLine(lines, fromIdx, targetIdx);
           }
 
-          if (verticalChanged || Math.abs(nextX - prevX) >= 0.2) {
+          if (movedSlot || movedX || movedY) {
             persistLines(true);
             renderLines(null);
             saveStatus.textContent = 'Imagen movida';
@@ -1280,7 +1351,7 @@ export function renderNotesView(container, ctx) {
         try {
           const dataUrl = await compressImageFile(file);
           const id = makeImageId();
-          attachments[id] = { dataUrl, x: 0 };
+          attachments[id] = { dataUrl, x: 0, y: 0 };
           newBlocks.push({ type: 'image', id, caption: '' });
         } catch {
           saveStatus.textContent = 'No se pudo procesar una imagen';
@@ -1315,10 +1386,12 @@ export function renderNotesView(container, ctx) {
         if (line.type === 'image') {
           const att = attachments[line.id];
           const x = normalizeImageX(att);
+          const y = normalizeImageY(att);
           const isSelected = selectedImageId === line.id;
 
           const block = el('figure', `note-image-block${isSelected ? ' is-selected' : ''}`);
           block.style.setProperty('--img-x', String(x));
+          block.style.setProperty('--img-y', `${y}px`);
           block.dataset.imageId = line.id;
 
           if (att?.dataUrl) {
