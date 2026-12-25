@@ -179,10 +179,11 @@ function renderTheme() {
   else document.documentElement.style.removeProperty('--normal-color');
 
   if (document.documentElement.dataset.env === 'web') {
-    const maxPx = window.innerWidth <= 768 ? 19 : 22;
+    const isMobileViewport = window.innerWidth <= 768;
+    const maxPx = isMobileViewport ? 19 : 22;
     const px = Math.max(11, Math.min(maxPx, Number(data.settings.fontPx) || 17));
     document.documentElement.style.zoom = '';
-    document.documentElement.style.setProperty('--ui-zoom', String(px / 14));
+    document.documentElement.style.setProperty('--ui-zoom', String(px / (isMobileViewport ? 16 : 14)));
     const fontInp = $('#setFontPx');
     if (fontInp) fontInp.max = String(maxPx);
   }

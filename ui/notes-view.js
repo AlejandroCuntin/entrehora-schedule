@@ -1878,15 +1878,22 @@ export function renderNotesView(container, ctx) {
 
       syncImageSelectionUi();
 
-      requestAnimationFrame(() => {
+      const resizeAllLines = () => {
         for (const ta of linesHost.querySelectorAll('.note-line-input, .note-table-cell-input')) autoResizeLine(ta);
         updateStageMinHeight();
+      };
+      resizeAllLines();
+      requestAnimationFrame(() => {
+        resizeAllLines();
         if (focusTableCell) {
           const cellEl = getLineElement(focusTableCell.lineIdx)?.querySelector(`textarea[data-tr="${focusTableCell.r}"][data-tc="${focusTableCell.c}"]`);
           cellEl?.focus();
         } else if (focusIdx != null) {
           focusLine(focusIdx, caret);
         }
+      });
+      document.fonts?.ready?.then(() => {
+        if (linesHost.isConnected) resizeAllLines();
       });
     };
 

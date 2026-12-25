@@ -5321,6 +5321,7 @@ select.settings-select:not(.block-category-select) {
 .note-row-open {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -5348,6 +5349,7 @@ select.settings-select:not(.block-category-select) {
 }
 
 .note-row-title {
+  flex: 1 1 auto;
   min-width: 0;
   font-family: var(--sans);
   font-size: 14.5px;
@@ -7228,8 +7230,36 @@ select.settings-select:not(.block-category-select) {
     min-height: calc(100dvh - 170px);
   }
 
+  .note-editor-title-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
   .note-editor-title {
-    font-size: 22px;
+    font-size: 21px;
+    width: 100%;
+  }
+
+  .note-act-card {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .note-act-card .note-row-open {
+    flex: 1 1 100%;
+    width: 100%;
+    gap: 9px;
+  }
+
+  .note-act-card .act-meta-right {
+    margin-right: auto;
+    font-size: 12px;
+  }
+
+  .note-act-card .act-actions {
+    margin-left: auto;
   }
 
   .note-line-input {
@@ -7726,9 +7756,9 @@ select.settings-select:not(.block-category-select) {
 
   .settings-page .settings-item.settings-hours {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    gap: 8px 10px;
     width: 100%;
   }
 
@@ -7757,23 +7787,27 @@ select.settings-select:not(.block-category-select) {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    height: auto;
     box-sizing: border-box;
   }
 
   .settings-page .range-tabs .range-btn {
     justify-content: center;
-    min-height: 34px;
-    padding-inline: 8px;
+    min-height: 36px;
+    height: auto;
+    padding: 6px 5px;
     font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   .settings-page .palette-btn {
     gap: 5px;
-    padding-inline: 8px;
-    font-size: 11.5px;
+    padding: 6px 8px;
+    font-size: 12px;
   }
 
   .settings-page .palette-swatch {
@@ -7789,15 +7823,33 @@ select.settings-select:not(.block-category-select) {
   .settings-page .settings-days-pills {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
+    gap: 3px;
     width: 100%;
   }
 
   .settings-page .settings-day-pill {
     justify-content: center;
-    padding: 6px 2px;
-    font-size: 11.5px;
+    padding: 6px 1px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
     min-width: 0;
+  }
+
+  .settings-page .settings-item-info {
+    overflow-wrap: break-word;
+  }
+
+  .settings-page .settings-item.settings-toggle-item .toggle-switch {
+    flex: none;
+  }
+
+  .settings-page .sync-actions button,
+  .settings-page .sync-connected-actions button {
+    white-space: normal;
+    text-align: center;
+    height: auto;
+    padding: 8px 12px;
+    line-height: 1.25;
   }
 
   .settings-page .settings-backup-row {
