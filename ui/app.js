@@ -11,7 +11,7 @@ import { createBlockView } from './block-view.js';
 import { renderSubjectsSection } from './subjects-view.js';
 import { renderTodayView } from './overview-view.js';
 import { agendaContext, isInboxItem, isSubjectHiddenOn, searchAgenda } from './agenda-overview.js';
-import { applySeriesChange, describeSeriesOptions } from './series-edit.js';
+import { applySeriesChange, describeSeriesOptions, pinRecurringBlockTasks } from './series-edit.js';
 import { createDatePicker } from './date-picker.js';
 import { setBlockOptions } from './category-select.js';
 import { recordChanges, undoRecordChanges } from './undo.js';
@@ -410,6 +410,14 @@ async function init() {
             delete existing.exceptDates;
             delete existing.skippedDates;
           }
+          if (!existing.repeat && changes.repeat && existing.day) {
+            for (const sub of data.things) {
+              if (sub.blockId === existing.id && (!sub.day || sub.repeat)) {
+                sub.day = existing.day;
+                sub.repeat = null;
+              }
+            }
+          }
           Object.assign(existing, changes);
         });
         return;
@@ -445,12 +453,8 @@ async function init() {
     onDeleteBlock: requestBlockRemoval,
     onManageSkippedDates: openSkippedDates,
     onEditSchedule: (block) => addModal.open(block),
-    onAddSubtask: (block, text, day, scope = 'day') => performUndoable(`Tarea añadida: ${text}`, () => {
-      const isSeries = Boolean(block.repeat || block.seriesId);
-      const taskDay = isSeries && scope === 'day' ? day : null;
-      const taskRepeat = isSeries && scope === 'weekday' && day
-        ? { unit: 'weekdays', days: [D.fromYmd(day).getDay()] }
-        : null;
+    onAddSubtask: (block, text, day) => performUndoable(`Tarea añadida: ${text}`, () => {
+      const taskDay = day || block.day || todayStr();
       data.things.push({
         id: uid(),
         text,
@@ -459,7 +463,7 @@ async function init() {
         day: taskDay,
         start: null,
         minutes: 0,
-        repeat: taskRepeat,
+        repeat: null,
         remindAt: null,
         blockId: block.seriesId || block.id,
         subject: block.subject || null,
@@ -484,7 +488,9 @@ async function init() {
     btn.classList.toggle('active', btn.dataset.range === viewMode);
   }
   syncMobileRangeUI(viewMode);
-  if (autoCompletePassedBlocks(data)) void save();
+  const migratedTasks = pinRecurringBlockTasks(data, todayStr());
+  const autoCompleted = autoCompletePassedBlocks(data);
+  if (migratedTasks || autoCompleted) void save();
   switchTab('schedule');
   render();
   scrollToCurrentHour();
@@ -1016,11 +1022,7 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
   const block = $('#taskBlock');
   const field = $('#taskBlockField');
   const scopeField = $('#taskScopeField');
-  const scopeBtns = [...document.querySelectorAll('#taskScopeGroup [data-task-scope]')];
-  const scopeWeekdayBtn = $('#taskScopeWeekdayBtn');
-  const scopeAllBtn = $('#taskScopeAllBtn');
   const scopeDayWrap = $('#taskScopeDayWrap');
-  const scopeDowWrap = $('#taskScopeDowWrap');
 
   if (!taskScopeDatePicker) {
     taskScopeDatePicker = createDatePicker({
@@ -1072,97 +1074,16 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
     return p.seriesId ? (thing(p.seriesId) || p) : p;
   };
 
-  let selectedScope = 'all';
-  let selectedDow = D.fromYmd(todayStr()).getDay();
-
-  const initScopeForParent = (parent) => {
-    if (!parent?.repeat) return;
-    const rep = parent.repeat;
-    const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
-    const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
-    const defaultDay = task?.day || D.nextOccurrence(parent, todayStr()) || parent.day || todayStr();
-    taskScopeDatePicker.value = defaultDay;
-
-    if (task?.repeat?.unit === 'weekdays' && task.repeat.days?.length) {
-      selectedScope = 'weekday';
-      selectedDow = task.repeat.days[0];
-    } else if (task?.day) {
-      selectedScope = 'day';
-      selectedDow = D.fromYmd(task.day).getDay();
-    } else if (task) {
-      selectedScope = isSingle ? 'weekday' : 'all';
-      selectedDow = isSingle
-        ? (rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay())
-        : D.fromYmd(defaultDay).getDay();
-    } else {
-      selectedScope = 'day';
-      selectedDow = isMulti
-        ? (rep.days.includes(D.fromYmd(defaultDay).getDay()) ? D.fromYmd(defaultDay).getDay() : rep.days[0])
-        : isSingle
-          ? (rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay())
-          : D.fromYmd(defaultDay).getDay();
-    }
-    if (isMulti && !rep.days.includes(selectedDow)) selectedDow = rep.days[0];
-  };
-
   const syncTaskScope = () => {
     const parent = resolveParent();
     const isRecurring = Boolean(parent?.repeat);
     scopeField.hidden = !isRecurring;
     if (!isRecurring) return;
-
-    const rep = parent.repeat;
-    const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
-    const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
-
-    scopeWeekdayBtn.hidden = !(isMulti || isSingle);
-    scopeAllBtn.hidden = !(isMulti || rep.unit === 'day');
-    if (isSingle) {
-      const singleDow = rep.unit === 'weekdays' ? rep.days[0] : D.fromYmd(parent.day || todayStr()).getDay();
-      selectedDow = singleDow;
-      scopeWeekdayBtn.textContent = `Todos los ${TASK_WEEKDAY_PLURAL[singleDow]}`;
-    } else {
-      scopeWeekdayBtn.textContent = 'Un día cada semana';
-    }
-
-    if (selectedScope === 'weekday' && scopeWeekdayBtn.hidden) selectedScope = 'all';
-    if (selectedScope === 'all' && scopeAllBtn.hidden) selectedScope = 'weekday';
-
-    for (const btn of scopeBtns) {
-      const active = btn.dataset.taskScope === selectedScope;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
-
-    scopeDayWrap.hidden = selectedScope !== 'day';
-    scopeDowWrap.hidden = !(selectedScope === 'weekday' && isMulti);
-    if (selectedScope === 'weekday' && isMulti) {
-      scopeDowWrap.replaceChildren();
-      for (const dow of rep.days) {
-        const btn = el('button', `block-subscope-chip${selectedDow === dow ? ' active' : ''}`, `Todos los ${TASK_WEEKDAY_PLURAL[dow]}`);
-        btn.type = 'button';
-        btn.setAttribute('aria-pressed', String(selectedDow === dow));
-        btn.title = TASK_WEEKDAY_CAP[dow];
-        btn.onclick = () => {
-          selectedDow = dow;
-          syncTaskScope();
-        };
-        scopeDowWrap.append(btn);
-      }
-    }
+    const defaultDay = task?.day || D.nextOccurrence(parent, todayStr()) || parent.day || todayStr();
+    taskScopeDatePicker.value = defaultDay;
   };
 
-  for (const btn of scopeBtns) {
-    btn.onclick = () => {
-      selectedScope = btn.dataset.taskScope;
-      syncTaskScope();
-    };
-  }
-  block.onchange = () => {
-    initScopeForParent(resolveParent());
-    syncTaskScope();
-  };
-  initScopeForParent(resolveParent());
+  block.onchange = () => syncTaskScope();
   syncTaskScope();
 
   $('#taskForm').onsubmit = (event) => {
@@ -1177,16 +1098,11 @@ function openTaskForm({ task, blocks = [], directFree = false }) {
     const parent = task ? (task.blockId ? thing(task.blockId) : null) : (block.value ? thing(block.value) : null);
     const seriesParent = parent?.seriesId ? (thing(parent.seriesId) || parent) : parent;
     if (seriesParent?.repeat) {
-      if (selectedScope === 'day') {
-        patch.day = taskScopeDatePicker.value || todayStr();
-        patch.repeat = null;
-      } else if (selectedScope === 'weekday') {
-        patch.day = null;
-        patch.repeat = { unit: 'weekdays', days: [selectedDow] };
-      } else {
-        patch.day = null;
-        patch.repeat = null;
-      }
+      patch.day = taskScopeDatePicker.value || task?.day || D.nextOccurrence(seriesParent, todayStr()) || todayStr();
+      patch.repeat = null;
+    } else if (parent?.day) {
+      patch.day = parent.day;
+      patch.repeat = null;
     }
     const id = task?.id ?? uid();
     dialog.close();
@@ -1814,7 +1730,7 @@ function thingEl(t, day, ctx) {
         box.addEventListener('pointerdown', (ev) => ev.stopPropagation());
         box.onclick = (ev) => {
           ev.stopPropagation();
-          changeCompletion(task);
+          changeCompletion(task, day);
         };
         line.append(box, el('span', 'thing-subtask-txt', task.text));
         sub.append(line);
@@ -2088,7 +2004,9 @@ function openReminder({ day, id }) {
       btn.classList.toggle('active', btn.dataset.range === viewMode);
     }
   }
-  if (autoCompletePassedBlocks(data)) void save();
+  const migratedTasks = pinRecurringBlockTasks(data, todayStr());
+  const autoCompleted = autoCompletePassedBlocks(data);
+  if (migratedTasks || autoCompleted) void save();
   switchTab('schedule');
   render();
   requestAnimationFrame(() => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applySeriesChange, describeSeriesOptions } from '../ui/series-edit.js';
+import { applySeriesChange, describeSeriesOptions, pinRecurringBlockTasks } from '../ui/series-edit.js';
 import { occursOn } from '../ui/dates.js';
 
 test('cambiar «Todos los lunes» en una serie L+J separa solo los lunes al nuevo horario y conserva los jueves', () => {
@@ -86,4 +86,63 @@ test('«Toda la serie» aplica la nueva hora y duración directamente a todos lo
   assert.deepEqual(ipo.repeat.days, [1, 4]);
   assert.equal(ipo.start, 660);
   assert.equal(ipo.minutes, 120);
+});
+
+test('pinRecurringBlockTasks fija cada tarea de un bloque repetido a un único día independiente', () => {
+  const gym = {
+    id: 'gym',
+    text: 'GYM',
+    day: '2026-12-21',
+    start: 1020,
+    minutes: 90,
+    repeat: { unit: 'weekdays', days: [1, 3, 5] },
+  };
+  const weeklyTask = {
+    id: 't1',
+    blockId: 'gym',
+    text: 'Pecho',
+    day: null,
+    repeat: { unit: 'weekdays', days: [1] },
+    createdAt: '2026-12-21T10:00:00.000Z',
+  };
+  const seriesTask = {
+    id: 't2',
+    blockId: 'gym',
+    text: 'Llevar toalla',
+    day: null,
+    repeat: null,
+    createdAt: '2026-12-23T09:00:00.000Z',
+  };
+  const singleTask = {
+    id: 't3',
+    blockId: 'gym',
+    text: 'Solo viernes 25',
+    day: '2026-12-25',
+    repeat: null,
+  };
+  const data = { things: [gym, weeklyTask, seriesTask, singleTask] };
+  assert.equal(pinRecurringBlockTasks(data, '2026-12-24'), true);
+  assert.equal(weeklyTask.day, '2026-12-21');
+  assert.equal(weeklyTask.repeat, null);
+  assert.equal(seriesTask.day, '2026-12-23');
+  assert.equal(seriesTask.repeat, null);
+  assert.equal(singleTask.day, '2026-12-25');
+  assert.equal(pinRecurringBlockTasks(data, '2026-12-24'), false);
+});
+
+test('mover solo un día de una serie traslada también las tareas propias de ese día', () => {
+  const clase = {
+    id: 'clase',
+    text: 'Clase',
+    day: '2026-12-21',
+    start: 600,
+    minutes: 60,
+    repeat: { unit: 'weekdays', days: [1] },
+  };
+  const tMon28 = { id: 't28', blockId: 'clase', day: '2026-12-28', repeat: null, text: 'Entrega 1' };
+  const tMon04 = { id: 't04', blockId: 'clase', day: '2027-01-04', repeat: null, text: 'Entrega 2' };
+  const data = { things: [clase, tMon28, tMon04] };
+  applySeriesChange(data, clase, '2026-12-28', { day: '2026-12-29', start: 720 }, 'one', () => 'moved_1');
+  assert.equal(tMon28.day, '2026-12-29');
+  assert.equal(tMon04.day, '2027-01-04');
 });

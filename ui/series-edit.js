@@ -97,6 +97,13 @@ export function applySeriesChange(data, t, day, changes, scope, makeId) {
       remindAt: null,
       createdAt: new Date().toISOString(),
     });
+    if (changes.day && changes.day !== day) {
+      for (const task of data.things) {
+        if (task.blockId === t.id && task.day === day && !task.repeat) {
+          task.day = changes.day;
+        }
+      }
+    }
     return true;
   }
 
@@ -164,4 +171,37 @@ export function applySeriesChange(data, t, day, changes, scope, makeId) {
   }
 
   return false;
+}
+
+export function pinRecurringBlockTasks(agenda, today) {
+  const things = Array.isArray(agenda?.things) ? agenda.things : [];
+  if (!things.length) return false;
+  const byId = new Map(things.map((item) => [item.id, item]));
+  let changed = false;
+  for (const item of things) {
+    if (!item?.blockId) continue;
+    const parent = byId.get(item.blockId);
+    if (!parent) continue;
+    const root = parent.seriesId ? (byId.get(parent.seriesId) || parent) : parent;
+    if (!root?.repeat) continue;
+    if (item.day && !item.repeat) continue;
+    const createdDay = typeof item.createdAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(item.createdAt)
+      ? item.createdAt.slice(0, 10)
+      : today;
+    let resolvedDay = null;
+    if (item.repeat?.unit === 'weekdays' && Array.isArray(item.repeat.days) && item.repeat.days.length) {
+      resolvedDay = D.nextOccurrence(item, createdDay) || D.nextOccurrence(item, today);
+    }
+    if (!resolvedDay) {
+      resolvedDay = D.nextOccurrence(root, createdDay) || D.nextOccurrence(root, today) || root.day || today;
+    }
+    item.day = resolvedDay;
+    item.repeat = null;
+    if (Array.isArray(item.doneDates)) {
+      if (item.doneDates.includes(resolvedDay)) item.struck = true;
+      delete item.doneDates;
+    }
+    changed = true;
+  }
+  return changed;
 }

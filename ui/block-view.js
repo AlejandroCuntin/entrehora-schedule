@@ -59,7 +59,6 @@ export function createBlockView({
   let titleInput = null;
   let titleBaseline = '';
   let subInput = null;
-  let subtaskScope = 'day';
 
   function closeAndCommit() {
     if (currentId && titleInput && !titleInput.readOnly && titleInput.value !== titleBaseline) {
@@ -187,20 +186,6 @@ export function createBlockView({
       tasksSec.append(el('p', 'block-task-empty', 'Todavía no hay tareas en este bloque.'));
     }
 
-    let scopeChoices = [];
-    if (isRecurring) {
-      const dow = D.fromYmd(dayKey).getDay();
-      const rep = seriesRoot.repeat;
-      const isMulti = rep.unit === 'weekdays' && Array.isArray(rep.days) && rep.days.length > 1;
-      const isSingle = rep.unit === 'week' || (rep.unit === 'weekdays' && rep.days?.length === 1);
-      scopeChoices.push({ id: 'day', label: 'Solo este día' });
-      if (isMulti || isSingle) scopeChoices.push({ id: 'weekday', label: `Todos los ${WEEKDAY_PLURAL[dow]}` });
-      if (isMulti || rep.unit === 'day') scopeChoices.push({ id: 'all', label: 'Toda la serie' });
-      if (!scopeChoices.some((c) => c.id === subtaskScope)) subtaskScope = 'day';
-    } else {
-      subtaskScope = 'day';
-    }
-
     const addForm = el('form', 'block-subadd');
     subInput = el('input');
     subInput.type = 'text';
@@ -215,33 +200,12 @@ export function createBlockView({
       ev.preventDefault();
       const text = subInput.value.trim();
       if (!text) return;
-      onAddSubtask(block, text, dayKey, isRecurring ? subtaskScope : 'day');
+      onAddSubtask(block, text, dayKey, 'day');
       subInput.value = '';
       renderContent();
       subInput.focus();
     };
     tasksSec.append(addForm);
-
-    if (scopeChoices.length > 1) {
-      const scopeRow = el('div', 'block-subscope-row');
-      scopeRow.setAttribute('role', 'group');
-      scopeRow.setAttribute('aria-label', 'Alcance de la nueva tarea');
-      for (const { id, label } of scopeChoices) {
-        const chip = el('button', `block-subscope-chip${subtaskScope === id ? ' active' : ''}`, label);
-        chip.type = 'button';
-        chip.setAttribute('aria-pressed', String(subtaskScope === id));
-        chip.onclick = () => {
-          subtaskScope = id;
-          for (const btn of scopeRow.children) {
-            const on = btn === chip;
-            btn.classList.toggle('active', on);
-            btn.setAttribute('aria-pressed', String(on));
-          }
-        };
-        scopeRow.append(chip);
-      }
-      tasksSec.append(scopeRow);
-    }
 
     body.append(tasksSec);
 
@@ -305,7 +269,6 @@ export function createBlockView({
       currentDay = day || block.day || null;
       titleInput = null;
       subInput = null;
-      subtaskScope = 'day';
       renderContent();
       if (!dialog.open) dialog.showModal();
       dialog.querySelector('#blockDetailTitle').focus({ preventScroll: true });
