@@ -412,7 +412,7 @@ button:disabled { cursor: not-allowed; }
 .smudge-opts { position: absolute; bottom: 100%; left: 0; display: none; gap: 6px; width: max-content; max-width: 250px; padding: 3px 6px; background: var(--paper-2); border: 1px solid var(--edge); z-index: 5; }
 .thing.smudged:hover, .thing.smudged:focus-within { z-index: 4; }
 .thing.smudged:hover .smudge-opts, .thing.smudged:focus-within .smudge-opts { display: flex; }
-.smudge-opts button { padding: 5px 2px; color: var(--accent); text-decoration: underline; }
+.smudge-opts button { padding: 5px 2px; color: var(--accent); text-decoration: none; }
 .habits { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .stamp { width: 32px; height: 32px; border: 1px dashed var(--edge); border-radius: 4px; font-family: "Segoe UI Emoji", var(--sans); }
 .stamp:hover { background: var(--hover); }
