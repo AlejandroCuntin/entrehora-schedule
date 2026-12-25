@@ -179,8 +179,8 @@ function renderTheme() {
   else document.documentElement.style.removeProperty('--normal-color');
 
   if (document.documentElement.dataset.env === 'web') {
-    const maxPx = window.innerWidth <= 768 ? 17 : 20;
-    const px = Math.max(11, Math.min(maxPx, Number(data.settings.fontPx) || 15));
+    const maxPx = window.innerWidth <= 768 ? 19 : 22;
+    const px = Math.max(11, Math.min(maxPx, Number(data.settings.fontPx) || 17));
     document.documentElement.style.zoom = '';
     document.documentElement.style.setProperty('--ui-zoom', String(px / 14));
     const fontInp = $('#setFontPx');
@@ -731,8 +731,8 @@ async function syncSettingsPage() {
     }
     select.value = String(value);
   }
-  const legacyMap = { normal: 14, large: 16, xlarge: 18 };
-  const curPx = Number(data.settings.fontPx) || legacyMap[data.settings.fontScale] || 15;
+  const legacyMap = { normal: 17, large: 19, xlarge: 21 };
+  const curPx = Number(data.settings.fontPx) || legacyMap[data.settings.fontScale] || 17;
   for (const b of document.querySelectorAll('[data-font-px]')) {
     b.classList.toggle('active', Number(b.dataset.fontPx) === curPx);
   }
@@ -2740,8 +2740,8 @@ function wire() {
   $('#paletteAmber').onclick = () => { data.settings.palette = 'amber'; renderTheme(); save(); };
   $('#paletteBlue').onclick = () => { data.settings.palette = 'blue'; renderTheme(); save(); };
   const applyFontPx = (px) => {
-    const maxPx = document.documentElement.dataset.env === 'web' && window.innerWidth <= 768 ? 17 : 20;
-    const clamped = Math.max(11, Math.min(maxPx, Math.round(Number(px) || 15)));
+    const maxPx = document.documentElement.dataset.env === 'web' && window.innerWidth <= 768 ? 19 : 22;
+    const clamped = Math.max(11, Math.min(maxPx, Math.round(Number(px) || 17)));
     data.settings.fontPx = clamped;
     delete data.settings.fontScale;
     for (const x of document.querySelectorAll('[data-font-px]')) {

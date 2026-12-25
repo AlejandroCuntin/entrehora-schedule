@@ -4,7 +4,11 @@ import { normalizeSettings, normalizeNotifications, isQuietTime, shouldShowOpeni
 
 test('migra tamaño antiguo y normaliza preferencias inválidas', () => {
   const s = normalizeSettings({ fontScale: 'large', visibleDays: [], theme: 'invalid', dayStart: 900, dayEnd: 600 });
-  assert.equal(s.fontPx, 17);
+  assert.equal(s.fontPx, 19);
+  assert.equal(normalizeSettings({}).fontPx, 17);
+  assert.equal(normalizeSettings({ fontScale: 'xlarge' }).fontPx, 21);
+  assert.equal(normalizeSettings({ fontPx: 22 }).fontPx, 22);
+  assert.equal(normalizeSettings({ fontPx: 23 }).fontPx, 17);
   assert.equal(s.theme, 'dark');
   assert.equal(s.dayEnd, 1440);
   assert.equal(s.visibleDays.length, 7);

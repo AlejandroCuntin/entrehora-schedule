@@ -7842,7 +7842,7 @@ select.settings-select:not(.block-category-select) {
     height: auto;
   }
 
-  .settings-page .settings-font-controls [data-font-px="19"] {
+  .settings-page .settings-font-controls [data-font-px="21"] {
     display: none;
   }
 
