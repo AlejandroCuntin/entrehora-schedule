@@ -6521,9 +6521,41 @@ select.settings-select:not(.block-category-select) {
   color: var(--ink);
 }
 
-.note-line.is-selected {
+.note-lines-stage.is-selecting-lines {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.note-selection-marquee {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--note-accent, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--note-accent, var(--accent)) 12%, transparent);
+}
+
+.note-line.is-selected,
+.note-table-wrap.is-selected {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  padding-block: 3px;
+  margin-block: -3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--note-accent, var(--accent)) 16%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--note-accent, var(--accent)) 65%, transparent);
+}
+
+.note-line.is-selected:has(+ .is-selected),
+.note-table-wrap.is-selected:has(+ .is-selected) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.is-selected + .note-line.is-selected,
+.is-selected + .note-table-wrap.is-selected {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 /* Ocultar controles exclusivos de escritorio Windows cuando corre en modo Web/PWA */

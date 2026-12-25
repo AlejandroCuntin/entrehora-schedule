@@ -756,9 +756,10 @@ export function renderNotesView(container, ctx) {
     const linesStage = el('div', 'note-lines-stage');
     const linesHost = el('div', 'note-lines');
     const imagesHost = el('div', 'note-images-layer');
-    linesStage.append(linesHost, imagesHost);
+    const selectionMarquee = el('div', 'note-selection-marquee');
+    selectionMarquee.hidden = true;
+    linesStage.append(linesHost, imagesHost, selectionMarquee);
     let focusedIndex = -1;
-    let dragAnchorIdx = null;
     let selectedImageId = null;
     const selectedLines = new Set();
 
@@ -846,10 +847,112 @@ export function renderNotesView(container, ctx) {
 
     const getSelectedIndices = () => [...selectedLines].sort((a, b) => a - b);
 
-    const onGlobalMouseUp = () => {
-      dragAnchorIdx = null;
+    let lineSelectCleanup = null;
+    let justFinishedMultiDrag = false;
+
+    const startLineSelectionDrag = (ev, anchorIdx, { fromEmptyCanvas = false } = {}) => {
+      if (ev.button !== 0) return;
+      if (ev.shiftKey && anchorIdx != null && focusedIndex >= 0 && focusedIndex < lines.length) {
+        ev.preventDefault();
+        window.getSelection()?.removeAllRanges();
+        if (document.activeElement && linesHost.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
+        selectedLines.clear();
+        const from = Math.min(focusedIndex, anchorIdx);
+        const to = Math.max(focusedIndex, anchorIdx);
+        for (let k = from; k <= to; k += 1) {
+          if (lines[k]?.type !== 'image') selectedLines.add(k);
+        }
+        syncSelectedClasses();
+        return;
+      }
+
+      if (lineSelectCleanup) {
+        lineSelectCleanup();
+        lineSelectCleanup = null;
+      }
+
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      let activeMulti = false;
+
+      const updateSelectionForPointer = (clientX, clientY) => {
+        const minY = Math.min(startY, clientY);
+        const maxY = Math.max(startY, clientY);
+        const hitIndices = [];
+        for (const child of linesHost.children) {
+          const li = Number(child.dataset.lineIdx);
+          if (!Number.isInteger(li) || lines[li]?.type === 'image') continue;
+          const r = child.getBoundingClientRect();
+          if (r.bottom >= minY && r.top <= maxY) hitIndices.push(li);
+        }
+
+        if (!activeMulti) {
+          if (fromEmptyCanvas) {
+            if (Math.hypot(clientX - startX, clientY - startY) < 6) return;
+            activeMulti = true;
+          } else {
+            const crossedOther = hitIndices.length > 1 || (hitIndices.length === 1 && anchorIdx != null && hitIndices[0] !== anchorIdx);
+            if (!crossedOther) return;
+            activeMulti = true;
+          }
+          window.getSelection()?.removeAllRanges();
+          if (document.activeElement && linesHost.contains(document.activeElement)) {
+            document.activeElement.blur();
+          }
+          linesStage.classList.add('is-selecting-lines');
+        }
+
+        if (fromEmptyCanvas) {
+          const stageRect = linesStage.getBoundingClientRect();
+          const zoomScale = linesStage.offsetWidth > 0 ? (stageRect.width / linesStage.offsetWidth) : 1;
+          const left = Math.max(0, (Math.min(startX, clientX) - stageRect.left) / zoomScale);
+          const top = Math.max(0, (minY - stageRect.top) / zoomScale);
+          const width = Math.max(0, Math.abs(clientX - startX) / zoomScale);
+          const height = Math.max(0, (maxY - minY) / zoomScale);
+          selectionMarquee.hidden = false;
+          selectionMarquee.style.left = `${left}px`;
+          selectionMarquee.style.top = `${top}px`;
+          selectionMarquee.style.width = `${width}px`;
+          selectionMarquee.style.height = `${height}px`;
+        }
+
+        selectedLines.clear();
+        if (hitIndices.length) {
+          const from = Math.min(...hitIndices);
+          const to = Math.max(...hitIndices);
+          for (let k = from; k <= to; k += 1) {
+            if (lines[k]?.type !== 'image') selectedLines.add(k);
+          }
+        }
+        syncSelectedClasses();
+      };
+
+      const onMove = (moveEv) => {
+        if (!(moveEv.buttons & 1)) {
+          stop();
+          return;
+        }
+        updateSelectionForPointer(moveEv.clientX, moveEv.clientY);
+      };
+
+      const stop = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', stop);
+        selectionMarquee.hidden = true;
+        linesStage.classList.remove('is-selecting-lines');
+        if (activeMulti) {
+          justFinishedMultiDrag = true;
+          setTimeout(() => { justFinishedMultiDrag = false; }, 120);
+        }
+        lineSelectCleanup = null;
+      };
+
+      lineSelectCleanup = stop;
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', stop);
     };
-    window.addEventListener('mouseup', onGlobalMouseUp);
 
     const makeSnapshot = () => ({
       title: titleInput.value,
@@ -933,11 +1036,45 @@ export function renderNotesView(container, ctx) {
           return;
         }
       }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'a') {
+        const activeEl = document.activeElement;
+        const inLineInput = activeEl?.classList?.contains('note-line-input');
+        const inTitle = activeEl === titleInput;
+        const inTableCell = activeEl?.classList?.contains('note-table-cell-input');
+        if (!inTitle && !inTableCell) {
+          const allTextSelected = !inLineInput || !activeEl.value.length
+            || (activeEl.selectionStart === 0 && activeEl.selectionEnd === activeEl.value.length);
+          if (allTextSelected) {
+            ev.preventDefault();
+            if (inLineInput) activeEl.blur();
+            window.getSelection()?.removeAllRanges();
+            selectedLines.clear();
+            for (let k = 0; k < lines.length; k += 1) {
+              if (lines[k]?.type !== 'image') selectedLines.add(k);
+            }
+            syncSelectedClasses();
+            return;
+          }
+        }
+      }
       if (selectedLines.size) {
         if (ev.key === 'Escape') {
           ev.preventDefault();
           clearMultiSelection();
           return;
+        }
+        if (ev.key === ' ') {
+          const idxs = getSelectedIndices();
+          const todos = idxs.map((i) => lines[i]).filter((item) => item?.type === 'todo');
+          if (todos.length) {
+            ev.preventDefault();
+            const nextChecked = !todos.every((t) => t.checked);
+            for (const t of todos) t.checked = nextChecked;
+            persistLines(true);
+            renderLines(null);
+            syncSelectedClasses();
+            return;
+          }
         }
         if (ev.key === 'Backspace' || ev.key === 'Delete') {
           ev.preventDefault();
@@ -958,11 +1095,8 @@ export function renderNotesView(container, ctx) {
             const idxs = getSelectedIndices();
             const copied = idxs.map((i) => {
               const item = lines[i];
-              if (!item) return '';
-              if (item.type === 'table') return serializeNoteLines([item]);
-              if (item.type === 'image') return item.caption ? `[Imagen: ${item.caption}]` : '';
-              if (item.type === 'divider') return '---';
-              return item.text ?? '';
+              if (!item || item.type === 'image') return '';
+              return serializeNoteLines([item]);
             }).join('\n');
             void navigator.clipboard.writeText(copied).catch(() => {});
             if (key === 'x') {
@@ -1021,7 +1155,10 @@ export function renderNotesView(container, ctx) {
     container._noteUndoCleanup = () => {
       window.removeEventListener('keydown', onNoteKeydown, true);
       window.removeEventListener('paste', onGlobalPaste);
-      window.removeEventListener('mouseup', onGlobalMouseUp);
+      if (lineSelectCleanup) {
+        lineSelectCleanup();
+        lineSelectCleanup = null;
+      }
     };
 
     copyBtn.onclick = async () => {
@@ -1563,23 +1700,8 @@ export function renderNotesView(container, ctx) {
 
         row.onmousedown = (ev) => {
           if (ev.button !== 0 || ev.target.closest('button')) return;
-          clearMultiSelection();
-          dragAnchorIdx = idx;
-        };
-        row.onmouseenter = (ev) => {
-          if (dragAnchorIdx == null || !(ev.buttons & 1)) return;
-          if (idx === dragAnchorIdx && !selectedLines.size) return;
-          window.getSelection()?.removeAllRanges();
-          if (document.activeElement && linesHost.contains(document.activeElement)) {
-            document.activeElement.blur();
-          }
-          selectedLines.clear();
-          const from = Math.min(dragAnchorIdx, idx);
-          const to = Math.max(dragAnchorIdx, idx);
-          for (let k = from; k <= to; k += 1) {
-            if (lines[k]?.type !== 'image') selectedLines.add(k);
-          }
-          syncSelectedClasses();
+          if (!ev.shiftKey) clearMultiSelection();
+          startLineSelectionDrag(ev, idx, { fromEmptyCanvas: false });
         };
 
         if (line.type === 'todo') {
@@ -1791,18 +1913,24 @@ export function renderNotesView(container, ctx) {
     const applyLineType = (targetType) => {
       if (selectedLines.size) {
         const idxs = getSelectedIndices();
+        const editable = idxs.map((i) => lines[i]).filter((item) => item && item.type !== 'divider' && item.type !== 'table' && item.type !== 'image');
+        const allSame = editable.length > 0 && editable.every((item) => item.type === targetType);
         let changed = false;
-        for (const i of idxs) {
-          const item = lines[i];
-          if (!item || item.type === 'divider' || item.type === 'table' || item.type === 'image') continue;
-          item.type = targetType;
-          item.checked = false;
+        for (const item of editable) {
+          if (allSame) {
+            item.type = 'text';
+            item.checked = false;
+          } else {
+            const keepChecked = targetType === 'todo' && item.type === 'todo' ? item.checked : false;
+            item.type = targetType;
+            item.checked = keepChecked;
+          }
           changed = true;
         }
-        clearMultiSelection();
         if (changed) {
           persistLines(true);
-          renderLines(idxs[0], 'end');
+          renderLines(null);
+          syncSelectedClasses();
         }
         return;
       }
@@ -1893,9 +2021,16 @@ export function renderNotesView(container, ctx) {
     let canvasMouseDownEmpty = false;
     canvas.onmousedown = (ev) => {
       canvasMouseDownEmpty = ev.target === canvas || ev.target === linesHost || ev.target === linesStage;
-      if (canvasMouseDownEmpty) clearMultiSelection();
+      if (canvasMouseDownEmpty) {
+        clearMultiSelection();
+        startLineSelectionDrag(ev, null, { fromEmptyCanvas: true });
+      }
     };
     canvas.onclick = (ev) => {
+      if (justFinishedMultiDrag) {
+        canvasMouseDownEmpty = false;
+        return;
+      }
       if (canvasMouseDownEmpty && (ev.target === canvas || ev.target === linesHost || ev.target === linesStage)) {
         let lastFlowIdx = lines.length - 1;
         while (lastFlowIdx >= 0 && lines[lastFlowIdx].type === 'image') lastFlowIdx -= 1;
