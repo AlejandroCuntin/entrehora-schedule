@@ -5384,14 +5384,14 @@ select.settings-select:not(.block-category-select) {
 .note-editor-bar {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: -10px;
-  padding: 10px 0 12px;
+  gap: 10px 12px;
+  margin-top: -12px;
+  padding: 12px 0;
   background: var(--paper);
   border-bottom: 1px solid var(--rule);
 }
@@ -5477,6 +5477,10 @@ select.settings-select:not(.block-category-select) {
 }
 
 .note-editor-canvas {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  overflow: hidden;
   background: var(--paper-2);
   border: 1px solid var(--rule);
   border-radius: 12px;
