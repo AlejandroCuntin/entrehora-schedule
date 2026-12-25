@@ -554,6 +554,7 @@ export function renderNotesView(container, ctx) {
     onOpenNote,
     onCloseNote,
     onCreateDialog,
+    onEditDialog,
     onUpdateNote,
     onDeleteNote,
   } = ctx;
@@ -710,77 +711,6 @@ export function renderNotesView(container, ctx) {
     copyBtn.setAttribute('aria-label', 'Copiar texto de la nota');
     copyBtn.innerHTML = COPY_SVG;
 
-    const typeWrap = el('div', 'note-type-dropdown-wrap');
-    const curType = getNoteType(activeNote.icon);
-    const typeBtn = el('button', 'note-type-picker');
-    typeBtn.type = 'button';
-    typeBtn.title = 'Cambiar tipo e icono de la nota';
-    typeBtn.setAttribute('aria-haspopup', 'listbox');
-    typeBtn.setAttribute('aria-expanded', 'false');
-    const typePreview = el('span', 'note-type-picker-icon');
-    typePreview.innerHTML = curType.svg;
-    const typeLabel = el('span', 'note-type-picker-label', curType.label);
-    const typeChevron = el('span', 'note-type-picker-chevron');
-    typeChevron.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-    typeBtn.append(typePreview, typeLabel, typeChevron);
-
-    const typeMenu = el('div', 'note-type-menu');
-    typeMenu.setAttribute('role', 'listbox');
-    typeMenu.hidden = true;
-
-    const closeTypeMenu = () => {
-      typeMenu.hidden = true;
-      typeBtn.setAttribute('aria-expanded', 'false');
-    };
-
-    const optionBtns = new Map();
-    const syncTypeMenu = (selectedId) => {
-      const next = getNoteType(selectedId);
-      typePreview.innerHTML = next.svg;
-      typeLabel.textContent = next.label;
-      for (const [id, btn] of optionBtns) {
-        const on = id === next.id;
-        btn.classList.toggle('is-active', on);
-        btn.setAttribute('aria-selected', String(on));
-      }
-    };
-
-    for (const t of NOTE_TYPES) {
-      const opt = el('button', 'note-type-menu-item');
-      opt.type = 'button';
-      opt.setAttribute('role', 'option');
-      const optIcon = el('span', 'note-type-menu-icon');
-      optIcon.innerHTML = t.svg;
-      opt.append(optIcon, el('span', '', t.label));
-      opt.onclick = (ev) => {
-        ev.stopPropagation();
-        syncTypeMenu(t.id);
-        closeTypeMenu();
-        onUpdateNote?.(activeNote.id, { icon: t.id }, { immediate: true });
-      };
-      optionBtns.set(t.id, opt);
-      typeMenu.append(opt);
-    }
-    syncTypeMenu(curType.id);
-
-    typeBtn.onclick = (ev) => {
-      ev.stopPropagation();
-      const willOpen = typeMenu.hidden;
-      typeMenu.hidden = !willOpen;
-      typeBtn.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) {
-        const onOutside = (e) => {
-          if (!typeWrap.contains(e.target)) {
-            closeTypeMenu();
-            document.removeEventListener('click', onOutside, true);
-          }
-        };
-        document.addEventListener('click', onOutside, true);
-      }
-    };
-
-    typeWrap.append(typeBtn, typeMenu);
-
     const canvas = el('div', 'note-editor-canvas');
     if (activeNote.color) canvas.style.setProperty('--note-accent', activeNote.color);
 
@@ -791,23 +721,13 @@ export function renderNotesView(container, ctx) {
     titleInput.setAttribute('aria-label', 'Título de la nota');
     if (activeNote.color) titleInput.style.color = activeNote.color;
 
-    const colorCapsule = buildNoteColorCapsule({
-      currentColor: activeNote.color,
-      onSelect: (hex) => {
-        titleInput.style.color = hex || '';
-        if (hex) canvas.style.setProperty('--note-accent', hex);
-        else canvas.style.removeProperty('--note-accent');
-        onUpdateNote?.(activeNote.id, { color: hex }, { immediate: true });
-      },
-    });
-
     const delBtn = el('button', 'note-editor-del');
     delBtn.type = 'button';
     delBtn.title = 'Eliminar nota';
     delBtn.setAttribute('aria-label', 'Eliminar nota');
     delBtn.innerHTML = TRASH_SVG;
 
-    tools.append(copyBtn, typeWrap, colorCapsule.element, delBtn);
+    tools.append(copyBtn, delBtn);
     topBar.append(backBtn, mobileOptsBtn, formatGroup, tools);
 
     const saveStatus = el('span', 'note-editor-status', 'Guardado automáticamente');
@@ -2046,6 +1966,14 @@ export function renderNotesView(container, ctx) {
       const meta = el('span', 'act-meta-right', updated);
 
       const actions = el('div', 'act-actions');
+      const editBtn = el('button', 'task-action act-edit-btn', 'Editar');
+      editBtn.type = 'button';
+      editBtn.setAttribute('aria-label', `Editar «${note.title || 'Sin título'}»`);
+      editBtn.setAttribute('aria-haspopup', 'dialog');
+      editBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        onEditDialog?.(note);
+      };
       const delBtn = el('button', 'trash-icon-btn');
       delBtn.type = 'button';
       delBtn.title = `Eliminar «${note.title || 'Sin título'}»`;
@@ -2055,7 +1983,7 @@ export function renderNotesView(container, ctx) {
         ev.stopPropagation();
         onDeleteNote?.(note);
       };
-      actions.append(delBtn);
+      actions.append(editBtn, delBtn);
 
       row.append(openBtn, meta, actions);
       list.append(row);
