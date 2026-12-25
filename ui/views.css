@@ -1500,6 +1500,12 @@ details[open] > .tasks-completed-summary::before {
   align-items: start;
   gap: 16px;
 }
+.settings-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
 @media (max-width: 820px) {
   .settings-grid { grid-template-columns: 1fr; }
 }
