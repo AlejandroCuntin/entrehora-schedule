@@ -47,13 +47,15 @@ button:hover { text-decoration: none; }
 .settings-page .range-tabs .range-btn {
   white-space: nowrap;
 }
-.settings-page .settings-hours input[type="time"] {
+:root[data-theme="light"] .settings-page .settings-hours input[type="time"] {
   color-scheme: light;
 }
 .settings-page .settings-hours input[type="time"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: .85;
   margin-left: 4px;
+  margin-right: 2px;
+  padding: 2px;
 }
 @media (max-width: 720px) {
   .settings-page .settings-item { align-items: flex-start; flex-direction: column; }
@@ -7758,13 +7760,22 @@ select.settings-select:not(.block-category-select) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px 10px;
+    gap: 10px 12px;
     width: 100%;
+    padding-inline: 2px;
+    box-sizing: border-box;
   }
 
   .settings-page .settings-item.settings-hours input[type="time"] {
     width: 100%;
     min-width: 0;
+    min-height: 40px;
+    padding: 8px 14px;
+    box-sizing: border-box;
+  }
+
+  .settings-page .settings-item.settings-hours input[type="time"]::-webkit-calendar-picker-indicator {
+    margin-right: 4px;
   }
 
   .settings-page .settings-item > .settings-hours {
