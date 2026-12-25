@@ -7827,10 +7827,55 @@ select.settings-select:not(.block-category-select) {
 /* --- Sincronización en la nube (Ajustes) --- */
 .sync-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.sync-connected-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.sync-connected-box[hidden] {
+  display: none !important;
+}
+.sync-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.sync-account-email {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sync-connected-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#settingsView .sync-connected-actions button,
+#settingsView .sync-actions button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.sync-signout-btn:hover {
+  color: var(--lacre);
+  border-color: color-mix(in srgb, var(--lacre) 42%, var(--edge));
+  background: color-mix(in srgb, var(--lacre) 8%, var(--paper-2));
 }
 
 .sync-badge {
@@ -7873,20 +7918,33 @@ select.settings-select:not(.block-category-select) {
 .sync-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  margin-top: 12px;
+}
+.sync-form[hidden] {
+  display: none !important;
 }
 
 .sync-fields-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+  gap: 14px 18px;
 }
 
 .sync-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
+}
+.sync-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+#settingsView .sync-field .settings-input {
+  min-height: 38px;
+  padding: 0 12px;
 }
 
 .sync-field .settings-input {

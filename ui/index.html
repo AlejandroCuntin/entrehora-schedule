@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="../assets/identidad/kora/kora.png" />
   <link rel="preload" as="image" href="../assets/identidad/kora/marca-oscura.svg" />
   <link rel="stylesheet" href="paper.css?v=5" />
-  <link rel="stylesheet" href="views.css?v=100" />
+  <link rel="stylesheet" href="views.css?v=101" />
 </head>
 <body>
   <div id="launchSplash" class="launch-splash" aria-hidden="true">
@@ -425,38 +425,50 @@
           <section class="settings-card settings-card-full" id="syncSettingsCard">
             <div class="sync-card-head">
               <div class="settings-item-info">
-                <h3 class="settings-card-title">Sincronización en la nube (PC ↔ Móvil)</h3>
-                <span class="settings-item-desc" id="syncStatusDetail">Conecta tu proyecto gratuito de Supabase para mantener horario, tareas, categorías y notas sincronizados al instante.</span>
+                <h3 class="settings-card-title">Sincronización en la nube</h3>
+                <span class="settings-item-desc" id="syncStatusDetail">Sincroniza horario, tareas, categorías y notas entre PC y móvil.</span>
               </div>
               <span class="sync-badge" id="syncStatusBadge" data-status="disconnected">Sin conectar</span>
             </div>
+
+            <div class="sync-connected-box" id="syncConnectedBox" hidden>
+              <div class="sync-account-info">
+                <span class="sync-account-email" id="syncConnectedEmail"></span>
+                <span class="settings-item-desc" id="syncConnectedMeta">Actualización automática entre PC y móvil.</span>
+              </div>
+              <div class="sync-connected-actions">
+                <button type="button" class="primary-btn" id="syncNowBtn">Sincronizar ahora</button>
+                <button type="button" class="add-cancel-btn" id="syncEditAccountBtn">Cambiar cuenta</button>
+                <button type="button" class="add-cancel-btn sync-signout-btn" id="syncSignOutBtn">Cerrar sesión</button>
+              </div>
+            </div>
+
             <form id="syncForm" class="sync-form" novalidate>
               <div class="sync-fields-grid">
                 <label class="sync-field">
-                  <span class="settings-item-label">URL de Supabase</span>
+                  <span class="sync-field-label">URL de Supabase</span>
                   <input id="syncUrl" type="url" class="settings-input" placeholder="https://tu-proyecto.supabase.co" autocomplete="off" />
                 </label>
                 <label class="sync-field">
-                  <span class="settings-item-label">Anon Key (clave pública)</span>
+                  <span class="sync-field-label">Anon Key (clave pública)</span>
                   <input id="syncAnonKey" type="password" class="settings-input" placeholder="eyJhbGciOiJIUzI1NiIs..." autocomplete="off" />
                 </label>
                 <label class="sync-field">
-                  <span class="settings-item-label">Correo</span>
+                  <span class="sync-field-label">Correo</span>
                   <input id="syncEmail" type="email" class="settings-input" placeholder="tu@correo.com" autocomplete="email" />
                 </label>
                 <label class="sync-field">
-                  <span class="settings-item-label">Contraseña</span>
+                  <span class="sync-field-label">Contraseña</span>
                   <input id="syncPassword" type="password" class="settings-input" placeholder="••••••••" autocomplete="current-password" />
                 </label>
               </div>
               <div class="settings-inline-actions sync-actions">
                 <button type="submit" class="primary-btn" id="syncConnectBtn">Conectar y sincronizar</button>
                 <button type="button" class="add-cancel-btn" id="syncSignupBtn">Crear cuenta</button>
-                <button type="button" class="add-cancel-btn" id="syncNowBtn" hidden>Sincronizar ahora</button>
-                <button type="button" class="add-cancel-btn" id="syncSignOutBtn" hidden>Cerrar sesión</button>
+                <button type="button" class="add-cancel-btn" id="syncCancelEditBtn" hidden>Cancelar</button>
               </div>
             </form>
-            <details class="sync-setup-details">
+            <details class="sync-setup-details" id="syncSetupDetails">
               <summary>Cómo configurarlo en 2 minutos (Supabase gratis)</summary>
               <ol class="sync-setup-steps">
                 <li>Crea un proyecto gratis en <strong>supabase.com</strong> y copia tu <strong>Project URL</strong> y <strong>anon public key</strong> (Project Settings → API).</li>

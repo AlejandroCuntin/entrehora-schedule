@@ -252,10 +252,14 @@ function renderSyncStatus(state = syncClient?.getState()) {
   const urlInput = $('#syncUrl');
   const keyInput = $('#syncAnonKey');
   const emailInput = $('#syncEmail');
-  const nowBtn = $('#syncNowBtn');
-  const outBtn = $('#syncSignOutBtn');
+  const connectedBox = $('#syncConnectedBox');
+  const connectedEmail = $('#syncConnectedEmail');
+  const connectedMeta = $('#syncConnectedMeta');
+  const formEl = $('#syncForm');
+  const setupDetails = $('#syncSetupDetails');
   const connectBtn = $('#syncConnectBtn');
   const signupBtn = $('#syncSignupBtn');
+  const cancelEditBtn = $('#syncCancelEditBtn');
   const labels = {
     disconnected: 'Sin conectar',
     idle: 'Conectado',
@@ -268,28 +272,39 @@ function renderSyncStatus(state = syncClient?.getState()) {
     badge.dataset.status = state.status || 'disconnected';
     badge.textContent = labels[state.status] || 'Sin conectar';
   }
+  const showConnectedSummary = Boolean(state.connected && !syncEditingCredentials);
+  if (connectedBox) connectedBox.hidden = !showConnectedSummary;
+  if (formEl) formEl.hidden = showConnectedSummary;
+  if (setupDetails) setupDetails.hidden = showConnectedSummary;
+  if (connectedEmail) connectedEmail.textContent = state.email || '';
+  if (connectedMeta) {
+    const timeTxt = state.lastSyncedAt
+      ? `Última sincronización ${new Date(state.lastSyncedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · `
+      : '';
+    connectedMeta.textContent = `${timeTxt}Actualización automática entre PC y móvil.`;
+  }
   if (detail) {
     if (state.status === 'error' || state.status === 'offline') {
+      detail.hidden = false;
       detail.textContent = state.message || 'No se pudo sincronizar.';
-    } else if (state.connected) {
-      const timeTxt = state.lastSyncedAt
-        ? ` · Última sincronización ${new Date(state.lastSyncedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
-        : '';
-      detail.textContent = `Conectado como ${state.email}${timeTxt}. Los cambios se actualizan solos entre PC y móvil.`;
+    } else if (showConnectedSummary) {
+      detail.hidden = true;
     } else {
+      detail.hidden = false;
       detail.textContent = state.message && state.message !== 'Sin conectar' && state.message !== 'Sesión cerrada'
         ? state.message
-        : 'Conecta tu proyecto gratuito de Supabase para mantener horario, tareas, categorías y notas sincronizados al instante.';
+        : 'Sincroniza horario, tareas, categorías y notas entre PC y móvil.';
     }
   }
   if (urlInput && document.activeElement !== urlInput && !urlInput.value && state.url) urlInput.value = state.url;
   if (keyInput && document.activeElement !== keyInput && !keyInput.value && state.anonKey) keyInput.value = state.anonKey;
   if (emailInput && document.activeElement !== emailInput && !emailInput.value && state.email) emailInput.value = state.email;
-  if (nowBtn) nowBtn.hidden = !state.connected;
-  if (outBtn) outBtn.hidden = !state.connected;
   if (connectBtn) connectBtn.textContent = state.connected ? 'Reconectar' : 'Conectar y sincronizar';
   if (signupBtn) signupBtn.hidden = state.connected;
+  if (cancelEditBtn) cancelEditBtn.hidden = !state.connected;
 }
+
+let syncEditingCredentials = false;
 
 function wireSyncSettings() {
   const sqlEl = $('#syncSqlSnippet');
@@ -314,7 +329,9 @@ function wireSyncSettings() {
       mode,
     });
     if (res.ok) {
+      syncEditingCredentials = false;
       if ($('#syncPassword')) $('#syncPassword').value = '';
+      renderSyncStatus();
       toast(res.needsConfirmation ? res.message : 'Sincronización activada.');
     } else if (res.error) {
       toast(res.error);
@@ -327,12 +344,21 @@ function wireSyncSettings() {
   $('#syncSignupBtn')?.addEventListener('click', () => {
     void submitAuth('signup');
   });
+  $('#syncEditAccountBtn')?.addEventListener('click', () => {
+    syncEditingCredentials = true;
+    renderSyncStatus();
+  });
+  $('#syncCancelEditBtn')?.addEventListener('click', () => {
+    syncEditingCredentials = false;
+    renderSyncStatus();
+  });
   $('#syncNowBtn')?.addEventListener('click', async () => {
     const res = await syncClient.syncNow();
     if (res.ok) toast('Agenda sincronizada.');
     else if (res.error) toast(res.error);
   });
   $('#syncSignOutBtn')?.addEventListener('click', () => {
+    syncEditingCredentials = false;
     syncClient.signOut();
     toast('Sesión de sincronización cerrada.');
   });
