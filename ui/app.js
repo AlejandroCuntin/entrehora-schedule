@@ -2879,7 +2879,8 @@ function wire() {
   });
   updateCloseLabel();
 
-  $('#clearCompletedBtn').onclick = () => {
+  const clearCompletedBtn = $('#clearCompletedBtn');
+  if (clearCompletedBtn) clearCompletedBtn.onclick = () => {
     const doneCount = data.things.filter((t) => t.struck).length;
     if (!doneCount) {
       toast('No hay tareas completadas que limpiar.');
@@ -2901,11 +2902,12 @@ function wire() {
           }
         });
         if (!saved) throw new Error('No se pudo guardar la limpieza');
-        await backupSettings.refresh();
+        await backupSettings?.refresh();
       }),
     });
   };
-  $('#resetSettings').onclick = () => confirmRemoval({
+  const resetSettingsBtn = $('#resetSettings');
+  if (resetSettingsBtn) resetSettingsBtn.onclick = () => confirmRemoval({
     title: '¿Restablecer los ajustes?',
     message: 'Se recuperarán las preferencias iniciales, incluido el nombre y los avisos. Tus bloques, tareas y categorías se conservarán.',
     label: 'Restablecer ajustes',
@@ -2915,15 +2917,17 @@ function wire() {
       toast('Ajustes restablecidos. Tu agenda se ha conservado.');
     }),
   });
-  $('#exportDataBtn').onclick = async () => {
+  const exportDataBtn = $('#exportDataBtn');
+  if (exportDataBtn) exportDataBtn.onclick = async () => {
     try {
       if (!await persistence.flush()) return;
       const res = await window.renglon.backup.exportFile();
       if (res?.ok) toast('Copia exportada correctamente.');
     } catch { toast('No se pudo exportar la copia.'); }
   };
-  $('#importDataBtn').onclick = async () => {
-    const button = $('#importDataBtn');
+  const importDataBtn = $('#importDataBtn');
+  if (importDataBtn) importDataBtn.onclick = async () => {
+    const button = importDataBtn;
     button.disabled = true;
     try {
       await withAgendaLock(async () => {
