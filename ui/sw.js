@@ -1,15 +1,15 @@
-const CACHE_NAME = 'kora-pwa-v98';
+const CACHE_NAME = 'kora-pwa-v99';
 const ASSETS = [
   './',
   './index.html',
   './paper.css',
   './views.css',
-  './fonts/sora-1.woff2',
-  './fonts/sora-2.woff2',
-  './fonts/sora-3.woff2',
-  './fonts/sora-4.woff2',
-  './fonts/sora-5.woff2',
-  './fonts/sora-6.woff2',
+  './fonts/instrument-sans-1.woff2',
+  './fonts/instrument-sans-2.woff2',
+  './fonts/instrument-sans-3.woff2',
+  './fonts/instrument-sans-4.woff2',
+  './fonts/instrument-sans-5.woff2',
+  './fonts/instrument-sans-6.woff2',
   './app.js',
   './web-bridge.js',
   './sync-merge.js',
