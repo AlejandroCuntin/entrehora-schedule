@@ -1274,6 +1274,14 @@ function renderNotes() {
       }
     },
     onDeleteNote: (note) => confirmDeleteNote(note),
+    onConfirmDeleteImage: (onConfirm) => {
+      confirmRemoval({
+        title: '¿Eliminar esta imagen?',
+        message: 'Se quitará la imagen seleccionada de la nota.',
+        label: 'Eliminar imagen',
+        onConfirm,
+      });
+    },
   });
 }
 

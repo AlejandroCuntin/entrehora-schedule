@@ -557,6 +557,7 @@ export function renderNotesView(container, ctx) {
     onEditDialog,
     onUpdateNote,
     onDeleteNote,
+    onConfirmDeleteImage,
   } = ctx;
 
   if (container._noteUndoCleanup) {
@@ -810,16 +811,16 @@ export function renderNotesView(container, ctx) {
       syncImageSelectionUi();
     };
 
-    const deleteSelectedImage = () => {
-      if (!selectedImageId) return false;
-      const idx = lines.findIndex((l) => l.type === 'image' && l.id === selectedImageId);
+    const performDeleteSelectedImage = (targetId = selectedImageId) => {
+      if (!targetId) return false;
+      const idx = lines.findIndex((l) => l.type === 'image' && l.id === targetId);
       if (idx === -1) {
-        setSelectedImage(null);
+        if (selectedImageId === targetId) setSelectedImage(null);
         return false;
       }
       lines.splice(idx, 1);
       if (!lines.length) lines.push({ type: 'text', checked: false, text: '' });
-      selectedImageId = null;
+      if (selectedImageId === targetId) selectedImageId = null;
       persistLines(true);
       renderLines(Math.min(idx, lines.length - 1), 'end');
       saveStatus.textContent = 'Imagen eliminada';
@@ -827,6 +828,16 @@ export function renderNotesView(container, ctx) {
         if (saveStatus.textContent === 'Imagen eliminada') saveStatus.textContent = 'Guardado automáticamente';
       }, 1300);
       return true;
+    };
+
+    const deleteSelectedImage = () => {
+      const targetId = selectedImageId;
+      if (!targetId) return false;
+      if (typeof onConfirmDeleteImage === 'function') {
+        onConfirmDeleteImage(() => { performDeleteSelectedImage(targetId); });
+        return true;
+      }
+      return performDeleteSelectedImage(targetId);
     };
 
     delBtn.onclick = (ev) => {
