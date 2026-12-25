@@ -723,8 +723,9 @@ export function renderNotesView(container, ctx) {
 
     const delBtn = el('button', 'note-editor-del');
     delBtn.type = 'button';
-    delBtn.title = 'Eliminar nota';
-    delBtn.setAttribute('aria-label', 'Eliminar nota');
+    delBtn.hidden = true;
+    delBtn.title = 'Eliminar imagen seleccionada';
+    delBtn.setAttribute('aria-label', 'Eliminar imagen seleccionada');
     delBtn.innerHTML = TRASH_SVG;
 
     tools.append(copyBtn, delBtn);
@@ -782,10 +783,8 @@ export function renderNotesView(container, ctx) {
       }
       const hasImg = Boolean(selectedImageId);
       topBar.classList.toggle('has-selected-image', hasImg);
+      delBtn.hidden = !hasImg;
       delBtn.classList.toggle('is-image-selected', hasImg);
-      const label = hasImg ? 'Eliminar imagen seleccionada' : 'Eliminar nota';
-      delBtn.title = label;
-      delBtn.setAttribute('aria-label', label);
       for (const child of imagesHost.children) {
         child.classList.toggle('is-selected', child.dataset.imageId === selectedImageId);
       }
@@ -831,12 +830,9 @@ export function renderNotesView(container, ctx) {
     };
 
     delBtn.onclick = (ev) => {
-      if (selectedImageId) {
-        ev.stopPropagation();
-        deleteSelectedImage();
-        return;
-      }
-      onDeleteNote?.(activeNote);
+      if (!selectedImageId) return;
+      ev.stopPropagation();
+      deleteSelectedImage();
     };
 
     wrap.addEventListener('pointerdown', (ev) => {
