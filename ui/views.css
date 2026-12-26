@@ -2850,12 +2850,13 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   font-size: 12.5px;
   white-space: nowrap;
 }
-.settings-px-wrap {
+.settings-px-wrap,
+.settings-times-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   height: 34px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--rule);
   background: var(--paper-2);
@@ -2863,7 +2864,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   font-size: 12.5px;
   flex: none;
 }
-.settings-px-wrap:focus-within {
+.settings-px-wrap:focus-within,
+.settings-times-wrap:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -7838,6 +7840,13 @@ select.settings-select:not(.block-category-select) {
 
   .settings-page .settings-px-wrap {
     display: none;
+  }
+
+  .settings-page .settings-times-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
   }
 
   .settings-page .settings-days-pills {

@@ -756,10 +756,14 @@ async function syncSettingsPage() {
   const openingFreq = data.settings.openingFrequency || (data.settings.openingReminder === false ? 'never' : 'always');
   const freqSel = $('#setOpeningFrequency');
   if (freqSel) freqSel.value = openingFreq;
+  const maxInp = $('#setOpeningMaxPerDay');
+  if (maxInp) maxInp.value = String(data.settings.openingMaxPerDay ?? 5);
   const startInp = $('#setOpeningWindowStart');
   const endInp = $('#setOpeningWindowEnd');
   if (startInp) startInp.value = D.hhmm(data.settings.openingWindowStart ?? 480);
   if (endInp) endInp.value = D.hhmm(data.settings.openingWindowEnd ?? 720);
+  const maxRow = $('#openingMaxRow');
+  if (maxRow) maxRow.hidden = openingFreq !== 'times';
   const hoursRow = $('#openingHoursRow');
   if (hoursRow) hoursRow.hidden = openingFreq !== 'hours';
   const soundRow = $('#openingSoundRow');
@@ -2105,19 +2109,31 @@ function playLaunchSplash() {
 playLaunchSplash();
 
 const OPENING_SHOWN_KEY = 'kora.opening.lastDay';
+const OPENING_SHOWN_COUNT_KEY = 'kora.opening.shown';
 const LEGACY_OPENING_SHOWN_KEY = 'entrehora.opening.lastDay';
-function getLastOpeningShownDay() {
-  try { return localStorage.getItem(OPENING_SHOWN_KEY) ?? localStorage.getItem(LEGACY_OPENING_SHOWN_KEY); } catch { return null; }
+function getOpeningShownState() {
+  try {
+    const raw = localStorage.getItem(OPENING_SHOWN_COUNT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.day === 'string') return { day: parsed.day, count: Number(parsed.count) || 0 };
+    }
+    const legacyDay = localStorage.getItem(OPENING_SHOWN_KEY) ?? localStorage.getItem(LEGACY_OPENING_SHOWN_KEY);
+    return legacyDay ? { day: legacyDay, count: 1 } : null;
+  } catch { return null; }
 }
 function markOpeningShownDay(day) {
   try {
+    const prev = getOpeningShownState();
+    const count = prev && prev.day === day ? prev.count + 1 : 1;
+    localStorage.setItem(OPENING_SHOWN_COUNT_KEY, JSON.stringify({ day, count }));
     localStorage.setItem(OPENING_SHOWN_KEY, day);
     localStorage.removeItem(LEGACY_OPENING_SHOWN_KEY);
   } catch {}
 }
 
 function showOpeningReminder() {
-  if (!shouldShowOpeningReminder(data?.settings, new Date(), getLastOpeningShownDay())) return;
+  if (!shouldShowOpeningReminder(data?.settings, new Date(), getOpeningShownState())) return;
   clearTimeout(openingReminderTimer);
   launchSplashReady.then(() => {
     clearTimeout(openingReminderTimer);
@@ -2129,7 +2145,7 @@ async function renderOpeningReminder() {
   const today = todayStr();
   const box = $('#openingReminder');
   if (box.open || document.querySelector('dialog[open]')) return;
-  if (!shouldShowOpeningReminder(data?.settings, new Date(), getLastOpeningShownDay())) return;
+  if (!shouldShowOpeningReminder(data?.settings, new Date(), getOpeningShownState())) return;
   const announcement = $('#openingAnnouncement');
   const { isArchived } = agendaContext(data);
   const pending = openingPending(
@@ -2815,6 +2831,8 @@ function wire() {
   };
   const syncOpeningControls = () => {
     const freq = data.settings.openingFrequency || 'always';
+    const maxRow = $('#openingMaxRow');
+    if (maxRow) maxRow.hidden = freq !== 'times';
     const hoursRow = $('#openingHoursRow');
     if (hoursRow) hoursRow.hidden = freq !== 'hours';
     const soundRow = $('#openingSoundRow');
@@ -2825,6 +2843,12 @@ function wire() {
     data.settings.openingFrequency = freq;
     data.settings.openingReminder = freq !== 'never';
     syncOpeningControls();
+    save();
+  });
+  $('#setOpeningMaxPerDay')?.addEventListener('change', (ev) => {
+    const clamped = Math.max(1, Math.min(20, Math.round(Number(ev.target.value) || 5)));
+    data.settings.openingMaxPerDay = clamped;
+    if (Number(ev.target.value) !== clamped) ev.target.value = String(clamped);
     save();
   });
   for (const [id, key] of [['setOpeningWindowStart', 'openingWindowStart'], ['setOpeningWindowEnd', 'openingWindowEnd']]) {

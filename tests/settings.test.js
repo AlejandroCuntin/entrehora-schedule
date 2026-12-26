@@ -80,4 +80,11 @@ test('normalizeSettings y shouldShowOpeningReminder respetan frecuencia y horari
   const overnight = { openingFrequency: 'hours', openingWindowStart: 1200, openingWindowEnd: 540 };
   assert.equal(shouldShowOpeningReminder(overnight, night, null), true);
   assert.equal(shouldShowOpeningReminder(overnight, noon, null), false);
+
+  const fiveTimes = { openingFrequency: 'times', openingMaxPerDay: 5 };
+  assert.equal(normalizeSettings(fiveTimes).openingMaxPerDay, 5);
+  assert.equal(shouldShowOpeningReminder(fiveTimes, noon, null), true);
+  assert.equal(shouldShowOpeningReminder(fiveTimes, noon, { day: '2026-12-20', count: 4 }), true);
+  assert.equal(shouldShowOpeningReminder(fiveTimes, noon, { day: '2026-12-20', count: 5 }), false);
+  assert.equal(shouldShowOpeningReminder(fiveTimes, noon, { day: '2026-12-19', count: 5 }), true);
 });
