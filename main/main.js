@@ -486,7 +486,7 @@ const FONT_SCALES = { normal: 17, large: 19, xlarge: 21 };
 
 function zoomFromSettings(settings) {
   const px = Number(settings?.fontPx) || FONT_SCALES[settings?.fontScale] || 17;
-  const clamped = Math.max(11, Math.min(26, px));
+  const clamped = Math.max(15, Math.min(26, px));
   return Math.round((clamped / 14) * 100) / 100;
 }
 

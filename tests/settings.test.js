@@ -7,6 +7,8 @@ test('migra tamaño antiguo y normaliza preferencias inválidas', () => {
   assert.equal(s.fontPx, 19);
   assert.equal(normalizeSettings({}).fontPx, 17);
   assert.equal(normalizeSettings({ fontScale: 'xlarge' }).fontPx, 21);
+  assert.equal(normalizeSettings({ fontPx: 15 }).fontPx, 15);
+  assert.equal(normalizeSettings({ fontPx: 14 }).fontPx, 17);
   assert.equal(normalizeSettings({ fontPx: 22 }).fontPx, 22);
   assert.equal(normalizeSettings({ fontPx: 23 }).fontPx, 17);
   assert.equal(s.theme, 'dark');

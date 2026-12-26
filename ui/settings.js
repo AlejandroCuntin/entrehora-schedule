@@ -47,7 +47,7 @@ export function normalizeSettings(value) {
     ? source.normalColor.toLowerCase() : null;
   s.defaultView = choice(source.defaultView, ['day', 'week', 'month'], 'week');
   s.closeAction = choice(source.closeAction, ['tray', 'quit'], 'tray');
-  s.fontPx = integer(source.fontPx ?? ({ normal: 17, large: 19, xlarge: 21 }[source.fontScale]), 11, 22, 17);
+  s.fontPx = integer(source.fontPx ?? ({ normal: 17, large: 19, xlarge: 21 }[source.fontScale]), 15, 22, 17);
   s.dayStart = integer(source.dayStart, 0, 1319, 480);
   s.dayEnd = integer(source.dayEnd, s.dayStart + 61, 1440, 1440);
   s.defaultMinutes = choice(source.defaultMinutes, [30, 45, 60, 90, 120], 60);
