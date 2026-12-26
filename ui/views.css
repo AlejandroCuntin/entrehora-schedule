@@ -2614,7 +2614,8 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
   padding-right: 16px;
 }
 .head-bar .brand img {
-  height: 29px;
+  height: 34px;
+  width: auto;
 }
 .head-bar .week {
   width: auto;
@@ -6708,8 +6709,9 @@ select.settings-select:not(.block-category-select) {
     justify-content: space-between;
   }
 
+  .head-bar .brand img,
   .brand img {
-    height: 24px;
+    height: 29px;
     width: auto;
   }
 
