@@ -38,7 +38,7 @@ export function describeSeriesOptions(t, day, changes) {
   const timeBit = time ? ` (${time})` : '';
 
   const showWeekday = Boolean(targetDay && (isSingleWeekdaySeries(t) || isMultiWeekdaySeries(t)));
-  const showAll = Boolean(!targetDay || isMultiWeekdaySeries(t) || t?.repeat?.unit === 'day');
+  const showAll = Boolean(!targetDay || (isMultiWeekdaySeries(t) && toDow === fromDow) || t?.repeat?.unit === 'day');
   const weekdayLabel = toDow !== fromDow
     ? `Todos los ${fromPlural} → ${toPlural}`
     : `Todos los ${fromPlural}`;

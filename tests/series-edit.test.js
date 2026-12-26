@@ -22,6 +22,11 @@ test('cambiar «Todos los lunes» en una serie L+J separa solo los lunes al nuev
   assert.equal(opts.showAll, true);
   assert.equal(opts.weekdayLabel, 'Todos los lunes');
 
+  const moveDayOpts = describeSeriesOptions(ipo, '2026-12-10', { day: '2026-12-09', start: 1230, minutes: 135 });
+  assert.equal(moveDayOpts.showWeekday, true);
+  assert.equal(moveDayOpts.showAll, false);
+  assert.equal(moveDayOpts.weekdayLabel, 'Todos los jueves → miércoles');
+
   let seq = 0;
   applySeriesChange(data, ipo, '2026-12-07', changes, 'weekday', () => `new_${++seq}`);
 
