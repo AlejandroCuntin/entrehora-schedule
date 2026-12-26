@@ -2678,11 +2678,19 @@ function wire() {
   $('#themeDark').onclick = () => { data.settings.theme = 'dark'; renderTheme(); save(); };
   $('#themeLight').onclick = () => { data.settings.theme = 'light'; renderTheme(); save(); };
   $('#themeSystem').onclick = () => { data.settings.theme = 'system'; renderTheme(); save(); };
-  $('#resetAppearance').onclick = async () => {
-    for (const key of ['theme', 'palette', 'fontPx']) data.settings[key] = DEFAULT_SETTINGS[key];
-    renderTheme();
-    if (await save()) toast('Apariencia restablecida.');
-    await syncSettingsPage();
+  $('#resetAppearance').onclick = () => {
+    confirmRemoval({
+      title: '¿Restablecer la apariencia?',
+      message: 'Volverán los valores por defecto de tema, color y tamaño de la interfaz.',
+      label: 'Restablecer',
+      tone: 'primary',
+      onConfirm: async () => {
+        for (const key of ['theme', 'palette', 'normalColor', 'fontPx']) data.settings[key] = DEFAULT_SETTINGS[key];
+        renderTheme();
+        if (await save()) toast('Apariencia restablecida.');
+        await syncSettingsPage();
+      },
+    });
   };
   $('#paletteAmber').onclick = () => { data.settings.palette = 'amber'; renderTheme(); save(); };
   $('#paletteBlue').onclick = () => { data.settings.palette = 'blue'; renderTheme(); save(); };
