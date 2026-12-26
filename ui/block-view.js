@@ -42,7 +42,6 @@ export function createBlockView({
   onSaveBlock,
   onToggleBlockDone,
   onDeleteBlock,
-  onManageSkippedDates,
   onEditSchedule,
   onAddSubtask,
   onToggleSubtask,
@@ -208,16 +207,6 @@ export function createBlockView({
     tasksSec.append(addForm);
 
     body.append(tasksSec);
-
-    if (block.repeat && block.skippedDates?.length) {
-      const metaSec = el('div', 'block-meta-sec');
-      const manage = el('button', 'task-action block-skipped-dates', `Fechas omitidas (${new Set(block.skippedDates).size})`);
-      manage.type = 'button';
-      manage.setAttribute('aria-haspopup', 'dialog');
-      manage.onclick = () => onManageSkippedDates(block);
-      metaSec.append(manage);
-      body.append(metaSec);
-    }
 
     const footer = el('footer', 'block-detail-footer');
     const delBtn = el('button', 'add-delete-btn block-action-danger');

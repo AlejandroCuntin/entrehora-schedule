@@ -478,7 +478,6 @@ async function init() {
     },
     onToggleBlockDone: changeCompletion,
     onDeleteBlock: requestBlockRemoval,
-    onManageSkippedDates: openSkippedDates,
     onEditSchedule: (block) => addModal.open(block),
     onAddSubtask: (block, text, day) => performUndoable(`Tarea añadida: ${text}`, () => {
       const taskDay = day || block.day || todayStr();
@@ -900,62 +899,6 @@ function requestBlockRemoval(block, day) {
   dialog.showModal();
 }
 
-function openSkippedDates(block) {
-  const dialog = $('#skippedDatesDialog');
-  const list = $('#skippedDatesList');
-  const close = $('#skippedDatesClose');
-  close.onclick = () => dialog.close();
-  const renderDates = () => {
-    const seriesList = block ? [thing(block.id)].filter(Boolean) : data.things.filter((item) => item.repeat);
-    const dates = seriesList.flatMap((series) =>
-      [...new Set(series.skippedDates)].map((day) => ({ series, day })),
-    ).sort((a, b) => a.day.localeCompare(b.day) || a.series.text.localeCompare(b.series.text, 'es'));
-    $('#skippedDatesBlock').textContent = block ? seriesList[0]?.text ?? block.text
-      : 'Recupera una fecha sin cambiar el resto de la serie.';
-    $('#skippedDatesEmpty').hidden = dates.length > 0;
-    list.replaceChildren();
-    for (const { series, day } of dates) {
-      const row = el('li');
-      const date = fullDateWithYear.format(D.fromYmd(day));
-      const description = el('div', 'skipped-date-description');
-      if (!block) description.append(el('strong', '', series.text));
-      description.append(el('span', '', date));
-      row.append(description);
-      if (D.occursOn({ ...series, skippedDates: [] }, day)) {
-        const restore = el('button', 'add-cancel-btn', 'Restaurar');
-        restore.type = 'button';
-        restore.setAttribute('aria-label', `Restaurar «${series.text}», ${date}`);
-        restore.onclick = () => {
-          performUndoable(`Fecha restaurada: ${series.text} · ${D.prettyDay(day, todayStr())}`, () => {
-            series.skippedDates = series.skippedDates.filter((value) => value !== day);
-          });
-          renderDates();
-          (list.querySelector('button') ?? close).focus();
-        };
-        row.append(restore);
-      } else {
-        row.append(el('span', 'tasks-subtitle', 'Fuera de la repetición actual'));
-      }
-      list.append(row);
-    }
-  };
-  dialog.addEventListener('close', () => {
-    const detail = $('.block-detail-dialog[open]');
-    if (detail) {
-      blockView.refresh();
-      (detail.querySelector('.block-skipped-dates') ?? detail.querySelector('#blockCategory'))?.focus();
-    } else if (block && activeTab === 'tasks') {
-      focusTaskRow(block.id);
-    } else if ($('#skippedDatesBtn') && !$('#skippedDatesBtn').hidden) {
-      $('#skippedDatesBtn').focus();
-    } else {
-      $('#prev').focus();
-    }
-  }, { once: true });
-  renderDates();
-  dialog.showModal();
-}
-
 function confirmDeleteTask(task, onRemoved) {
   confirmRemoval({
     title: '¿Eliminar esta tarea?',
@@ -993,7 +936,6 @@ function renderTasks() {
     today: todayStr(),
     onJumpToDay: (day, id) => openReminder({ day, id }),
     onSchedule: (task) => addModal.open(task),
-    onManageSkippedDates: openSkippedDates,
     onToggleDone: requestTaskCompletion,
     onDelete: (t, opts) => {
       if (opts?.confirmBlock || (!t.blockId && (t.day || t.repeat || data.things.some((x) => x.blockId === t.id)))) {
@@ -1462,8 +1404,6 @@ function stepView(dir) {
 
 function renderHead() {
   const today = todayStr();
-  const skippedBtn = $('#skippedDatesBtn');
-  if (skippedBtn) skippedBtn.hidden = !data.things.some((item) => item.repeat && item.skippedDates?.length);
   const todayMonday = D.ymd(D.mondayOf(new Date()));
   let isCurrent = false;
   if (viewMode === 'day') {
@@ -2465,8 +2405,6 @@ function undoLastAction() {
   data.things = things;
   data.subjects = subjects;
   data.notes = notes;
-  const skippedDates = $('#skippedDatesDialog');
-  if (skippedDates.open) skippedDates.close();
   void save();
   render();
   if ($('#searchDialog').open) {
