@@ -95,7 +95,7 @@ export function createBlockView({
     const currentKind = block.kind === 'examen' ? 'examen' : 'tarea';
     const KIND_INFO = {
       tarea: { label: 'Normal', dot: 'var(--normal-color)', cls: 'is-normal' },
-      examen: { label: 'Examen', dot: 'var(--lacre)', cls: 'is-exam' },
+      examen: { label: 'Importante', dot: 'var(--lacre)', cls: 'is-exam' },
     }[currentKind];
 
     const top = el('header', 'block-detail-top');

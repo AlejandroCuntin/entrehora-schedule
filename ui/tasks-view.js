@@ -181,7 +181,7 @@ export function renderTasksView(container, ctx) {
     const body = el('div', 'task-clean-body');
     const titleLine = el('div', 'task-clean-head');
     titleLine.append(el('span', `task-clean-text${isCompleted ? ' task-title-struck' : ''}`, task.text));
-    if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
+    if (task.kind === 'examen') titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Importante'));
     if (task.dueDate) {
       const dd = D.diffDays(today, task.dueDate);
       const dueCls = !isCompleted && dd < 0
@@ -270,7 +270,7 @@ export function renderTasksView(container, ctx) {
   const { todayBlocks, upcomingBlocks } = splitBlocksBySchedule(blocksWithTasks, today, linkedByBlock, { horizonDays });
 
   if (!todayBlocks.length && !upcomingBlocks.length) {
-    secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes ni exámenes próximos dentro del rango configurado.'));
+    secBlocks.append(el('p', 'tasks-empty', 'No tienes tareas pendientes ni bloques importantes próximos dentro del rango configurado.'));
   } else {
     const makeBlockCard = ({ block, nextDay, tasks }) => {
       const subj = block.subject ? subjects.get(block.subject) : null;
@@ -287,7 +287,7 @@ export function renderTasksView(container, ctx) {
       const info = el('div', 'task-main');
       const titleLine = el('div', 'task-title-line');
       titleLine.append(el('span', 'task-block-title', block.text));
-      if (isExam) titleLine.append(el('span', 'task-exam-suffix', '· Examen'));
+      if (isExam) titleLine.append(el('span', 'task-exam-suffix', '· Importante'));
       info.append(titleLine);
       left.append(info);
 

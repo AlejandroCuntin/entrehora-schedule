@@ -135,9 +135,9 @@ export function renderDeadlinesView(container, ctx) {
   const titleWrap = el('div', 'tasks-header-title');
   titleWrap.append(
     el('h2', '', 'Importante'),
-    el('p', 'tasks-subtitle', 'Todos tus exámenes ordenados por fecha.'),
+    el('p', 'tasks-subtitle', 'Todos tus bloques importantes ordenados por fecha.'),
   );
-  const addBtn = el('button', 'tasks-add-btn', '+ Nuevo examen');
+  const addBtn = el('button', 'tasks-add-btn', '+ Nuevo importante');
   addBtn.type = 'button';
   addBtn.setAttribute('aria-haspopup', 'dialog');
   addBtn.onclick = () => onAddExam?.();
@@ -167,7 +167,7 @@ export function renderDeadlinesView(container, ctx) {
     const titleLine = el('div', 'deadline-title-line');
     titleLine.append(el('span', `deadline-title${isCompleted ? ' task-title-struck' : ''}`, item.text));
     if (isCompleted) {
-      titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Examen'));
+      titleLine.append(el('span', 'task-kind-tag task-kind-exam', 'Importante'));
     }
     if (subject && subject.name.trim().toLowerCase() !== item.text.trim().toLowerCase()) {
       const catTag = el('span', 'deadline-cat-tag');
@@ -227,7 +227,7 @@ export function renderDeadlinesView(container, ctx) {
 
   const workspace = el('div', 'deadlines-workspace');
   workspace.append(
-    makeColumnSection('Exámenes', examBlocks, 'No tienes exámenes pendientes.'),
+    makeColumnSection('Importantes', examBlocks, 'No tienes bloques importantes pendientes.'),
   );
   root.append(workspace);
 

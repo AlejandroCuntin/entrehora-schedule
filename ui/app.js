@@ -2192,7 +2192,7 @@ async function renderOpeningReminder() {
     const groups = [
       { key: 'urgent', title: 'Para hoy', items: urgent },
       { key: 'due', title: 'Tareas con fecha límite', items: dueTasks },
-      { key: 'exams', title: 'Próximos exámenes', items: exams },
+      { key: 'exams', title: 'Próximos importantes', items: exams },
       { key: 'other', title: 'Recordatorios', items: other },
     ];
 
@@ -2241,7 +2241,7 @@ async function renderOpeningReminder() {
 
         const body = el('span', 'opening-item-body');
         body.append(el('span', 'opening-item-text', text));
-        const kindLabel = group.key === 'urgent' && isExam ? 'Examen' : null;
+        const kindLabel = group.key === 'urgent' && isExam ? 'Importante' : null;
         const catName = s && s.name.toLowerCase() !== text.trim().toLowerCase() ? s.name : null;
         const place = !exactDate ? (parent?.text || (catName ? null : 'Bandeja general')) : null;
         const subBits = [kindLabel, catName, exactDate || place].filter(Boolean);
@@ -2336,7 +2336,7 @@ async function renderOpeningReminder() {
 
   announcement.textContent = pending.length
     ? `Pendiente: ${pending.slice(0, 5).map((item) => item.text).join(', ')}.`
-    : 'No tienes exámenes pendientes.';
+    : 'No tienes avisos importantes pendientes.';
   if (data?.settings?.openingSound !== false) void playOpeningChime();
 }
 

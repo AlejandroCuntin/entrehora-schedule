@@ -119,7 +119,7 @@ export function renderTodayView(container, { data, openBlock, openTasks, openSch
   // --- Panel 2 (Derecha arriba): Entregas y exámenes ---
   let deadlinesBody;
   if (!deadlines.length) {
-    deadlinesBody = el('div', 'today-empty-box', 'Sin entregas ni exámenes en los próximos 7 días.');
+    deadlinesBody = el('div', 'today-empty-box', 'Sin entregas ni importantes en los próximos 7 días.');
   } else {
     deadlinesBody = el('ul', 'today-list');
     for (const d of deadlines) {
@@ -135,7 +135,7 @@ export function renderTodayView(container, { data, openBlock, openTasks, openSch
       const titleLine = el('div', 'today-title-line');
       titleLine.append(
         el('span', 'today-row-title', d.title),
-        el('span', `task-kind-tag ${isExam ? 'task-kind-exam' : 'task-kind-priority'}`, isExam ? 'Examen' : 'Prioritario'),
+        el('span', `task-kind-tag ${isExam ? 'task-kind-exam' : 'task-kind-priority'}`, isExam ? 'Importante' : 'Prioritario'),
       );
       main.append(titleLine);
 
@@ -206,7 +206,7 @@ export function renderTodayView(container, { data, openBlock, openTasks, openSch
   colLeft.append(panel('Por hacer', 'Ver pendientes', openTasks, tasksBody));
   colRight.append(
     panel('Agenda de hoy', 'Ver horario', () => openSchedule(day), blocksBody),
-    panel('Entregas y exámenes', null, null, deadlinesBody),
+    panel('Entregas e importantes', null, null, deadlinesBody),
   );
 
   grid.append(colLeft, colRight);

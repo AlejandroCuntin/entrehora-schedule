@@ -25,7 +25,7 @@ const BLOCK_COLOR_PRESETS = ['#4C86B8', '#4E8F74', '#6E75C4', '#9E5A7B', '#4A8C9
 
 const KINDS = [
   { id: 'tarea', label: 'Normal', dot: 'var(--normal-color)', hint: 'Clase, estudio, gimnasio o cita habitual' },
-  { id: 'examen', label: 'Examen', dot: 'var(--lacre)', hint: 'Examen o evaluación (se destaca en rojo y avisa al abrir)' },
+  { id: 'examen', label: 'Importante', dot: 'var(--lacre)', hint: 'Bloque importante (se destaca en rojo y avisa al abrir)' },
 ];
 
 const DAY_MAX = 24 * 60;

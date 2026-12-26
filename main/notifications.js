@@ -73,7 +73,7 @@ function description(notification) {
   }
   const { id, day, text, start, kind } = notification;
   const title = notification.type === 'appointment'
-    ? (kind === 'examen' ? `Examen a las ${hhmm(start)}` : `Próximo bloque · ${hhmm(start)}`)
+    ? (kind === 'examen' ? `Importante a las ${hhmm(start)}` : `Próximo bloque · ${hhmm(start)}`)
     : 'Recordatorio de Kora';
   return {
     title,
