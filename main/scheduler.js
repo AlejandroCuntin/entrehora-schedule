@@ -156,7 +156,7 @@ export function collectNotifications(data, since, now, { catchUp = false, summar
   return notifications;
 }
 
-export const SUMMARY_DELAY = 4 * MINUTE;
+export const SUMMARY_DELAY = 5 * MINUTE;
 
 export function createScheduler({ store, notify, now = Date.now }) {
   let timer;

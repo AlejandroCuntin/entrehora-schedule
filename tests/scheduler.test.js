@@ -109,8 +109,8 @@ test('el resumen sale una vez al día con lo pendiente de hoy cuando ya pasó la
   assert.deepEqual(during(alreadySent, '2026-12-02T07:04', '2026-12-02T17:00').filter((n) => n.type === 'summary'), []);
 });
 
-test('el resumen diario espera 4 minutos tras encender y solo sale una vez al día', async (t) => {
-  assert.equal(SUMMARY_DELAY, 4 * 60_000);
+test('el resumen diario espera 5 minutos tras encender y solo sale una vez al día', async (t) => {
+  assert.equal(SUMMARY_DELAY, 5 * 60_000);
   let data = {
     things: [{ id: 'a', text: 'Clase', kind: 'tarea', day: '2026-12-02', start: 600 }],
     notificationSettings: { morningSummary: true },
@@ -123,11 +123,11 @@ test('el resumen diario espera 4 minutos tras encender y solo sale una vez al d�
   scheduler.start();
   assert.equal(delivered.length, 0);
 
-  at = time('2026-12-02T08:03:59');
+  at = time('2026-12-02T08:04:59');
   scheduler.settingsChanged();
   assert.equal(delivered.length, 0);
 
-  at = time('2026-12-02T08:04:00');
+  at = time('2026-12-02T08:05:00');
   scheduler.settingsChanged();
   assert.equal(delivered.length, 1);
   assert.equal(delivered[0].type, 'summary');
