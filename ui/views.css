@@ -4810,17 +4810,20 @@ body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; let
 
 /* 14. Diálogo de ámbito al mover/redimensionar bloques repetidos */
 .series-dialog {
-  width: min(560px, calc(100% - 28px));
+  width: min(700px, calc(100% - 32px));
 }
 .series-footer {
   justify-content: space-between;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
+}
+.series-footer button {
+  white-space: nowrap;
 }
 .series-footer-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin-left: auto;
 }
